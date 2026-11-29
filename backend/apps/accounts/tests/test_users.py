@@ -1,0 +1,105 @@
+import pytest
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.db import IntegrityError, transaction
+
+from apps.accounts.models import AuthToken, User
+from apps.accounts.permissions import IsMainManager, IsOwner, IsOwnerOrMainManager, gyms_for
+from apps.audit.models import AuditLog
+from apps.organizations.models import Gym, Organization
+
+
+def test_pin_is_stored_hashed(main_manager):
+    assert main_manager.password != "1234"
+    assert main_manager.check_pin("1234")
+    assert not main_manager.check_pin("9999")
+
+
+@pytest.mark.parametrize("bad_pin", ["123", "1234567", "12a4", "", "    "])
+def test_bad_pins_are_rejected(org, bad_pin):
+    with pytest.raises(ValidationError):
+        User.objects.create_user(organization=org, phone="690000050", pin=bad_pin, name="X", role="owner")
+
+
+def test_phone_is_unique_per_organization(make_user):
+    make_user(phone="690000010")
+    with pytest.raises((ValidationError, IntegrityError)), transaction.atomic():
+        make_user(phone="+237 690 000 010")  # same number, typed differently
+
+
+def test_same_phone_allowed_in_another_organization(make_user, other_org):
+    make_user(phone="690000010")
+    make_user(phone="690000010", organization=other_org)  # no error
+    assert User.objects.filter(phone="+237690000010").count() == 2
+
+
+def test_database_constraint_blocks_duplicate_phone(org, make_user):
+    """Even code that skips validation cannot create a duplicate."""
+    make_user(phone="690000010")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        User.objects.bulk_create([User(organization=org, phone="+237690000010", name="Dup", role="owner")])
+
+
+def test_tokens_are_stored_hashed(main_manager):
+    token, raw = AuthToken.issue(main_manager)
+    assert raw not in token.key_hash
+    assert not AuthToken.objects.filter(key_hash=raw).exists()
+
+
+# --- Permission helpers -------------------------------------------------------
+
+class FakeRequest:
+    def __init__(self, user):
+        self.user = user
+
+
+@pytest.mark.parametrize(
+    "permission, owner_ok, manager_ok, service_ok",
+    [
+        (IsOwner, True, False, False),
+        (IsMainManager, False, True, False),
+        (IsOwnerOrMainManager, True, True, False),
+    ],
+)
+def test_role_permissions(permission, owner_ok, manager_ok, service_ok, owner, main_manager, service_manager):
+    check = permission().has_permission
+    assert check(FakeRequest(owner), None) is owner_ok
+    assert check(FakeRequest(main_manager), None) is manager_ok
+    assert check(FakeRequest(service_manager), None) is service_ok
+
+
+def test_owner_sees_all_active_gyms_of_own_org_only(owner, gym, other_gym, other_org):
+    Gym.objects.create(organization=other_org, name="Foreign gym")
+    Gym.objects.create(organization=owner.organization, name="Closed", active=False)
+    assert set(gyms_for(owner)) == {gym, other_gym}
+
+
+def test_manager_sees_only_assigned_gyms(main_manager, gym, other_gym):
+    assert list(gyms_for(main_manager)) == [gym]
+
+
+# --- bootstrap_org command ----------------------------------------------------
+
+def test_bootstrap_org_creates_everything_and_audits(db):
+    call_command(
+        "bootstrap_org", org="Fusion", gym="Main", city="Douala",
+        owner_name="Owner", owner_phone="690000001", owner_pin="1111",
+        manager_name="Manager", manager_phone="690000002", manager_pin="2222",
+    )
+    org = Organization.objects.get(name="Fusion")
+    manager = User.objects.get(phone="+237690000002")
+    assert manager.role == User.Role.MAIN_MANAGER
+    assert list(manager.gyms.values_list("name", flat=True)) == ["Main"]
+    assert User.objects.get(phone="+237690000001").role == User.Role.OWNER
+    assert AuditLog.objects.filter(action="create").count() == 4
+    assert org.gyms.count() == 1
+
+
+def test_bootstrap_org_refuses_to_run_twice(db):
+    args = dict(org="Fusion", gym="Main", owner_name="O", owner_phone="690000001", owner_pin="1111",
+                manager_name="M", manager_phone="690000002", manager_pin="2222")
+    call_command("bootstrap_org", **args)
+    from django.core.management.base import CommandError
+
+    with pytest.raises(CommandError):
+        call_command("bootstrap_org", **args)
