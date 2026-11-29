@@ -16,15 +16,19 @@ import { MeshSurfaceSampler } from "./vendor/MeshSurfaceSampler.js";
  *    Anything left empty stays hidden on the page; nothing fake is shown.
  * ------------------------------------------------------------------------- */
 const SITE = {
-  phone: "",      // e.g. "+237 6XX XX XX XX"  -> shows a "Call us" button
+  // From the club's Google profile. Facebook and Instagram list other numbers
+  // (689 62 60 04, 697 86 23 13, 677 59 62 07): confirm with the owner which to show.
+  phone: "+237 6 94 05 35 57", // shows a "Call us" button
   whatsapp: "",   // digits only, e.g. "2376XXXXXXXX" -> shows a WhatsApp button
   // Add opening hours when known, e.g. hours: "Mon–Sat 6:00–21:00"
   gyms: [
     { name: "Borne 15", area: "Yaoundé" },
     { name: "Nsam", area: "Yaoundé" },
     { name: "Superette", area: "Yaoundé" },
-    { name: "TKC", area: "Biyem-Assi, Yaoundé" },
+    { name: "TKC", area: "Biyem-Assi, Yaoundé", hours: "05:30–22:00 (7/7)" },
   ],
+  facebook: "https://www.facebook.com/complexefusionfitness/",
+  instagram: "https://www.instagram.com/complexe_fusion_fitness/",
 };
 
 /* ------------------------------------------------------------------------- *
@@ -41,16 +45,20 @@ const TEXT = {
     d1: "Weight room",
     d1t: "Free weights and machines for building strength at your own pace, whether it is your first session or your thousandth.",
     d2: "Fitness room",
-    d2t: "Cardio and conditioning that build stamina session after session. Come for the sweat, stay for the energy of the room.",
+    d2t: "Treadmills, spinning bikes and group sessions that build stamina session after session. Come for the sweat, stay for the energy of the room.",
     d3: "Judo",
-    d3t: "Learn to fall, to grip and to throw on the mat. Respect for your partner comes first, technique follows.",
+    d3t: "Learn to fall, to grip and to throw on the mat. Respect for your partner comes first, technique follows. Classes for children too.",
     d4: "Karate",
     d4t: "Kihon, kata and kumite. Precision and control, from your first white belt onwards.",
     d5: "Boxing",
     d5t: "Footwork, pads and the heavy bag. A workout that also teaches you to stay calm under pressure.",
     afterTitle: "After the session",
     cafeTitle: "Cafeteria",
-    cafeText: "Refuel before you head home: drinks and snacks at the gym.",
+    cafeText: "Fresh fruit, juices and supplements at the bar to refuel before you head home.",
+    hammamTitle: "Hammam",
+    hammamText: "Recover in the steam room after a hard session.",
+    salonTitle: "Beauty salon",
+    salonText: "Get your hair done on site before you head out.",
     laundryTitle: "Laundry",
     laundryText: "Leave your kit with us and pick it up clean.",
     joinTitle: "Join at the front desk",
@@ -59,7 +67,7 @@ const TEXT = {
     cash: "Cash",
     visitTitle: "Four gyms in Yaoundé",
     gymsEmpty: "Addresses and opening hours are coming soon.",
-    hoursSoon: "Opening hours are coming soon. Drop by any of our gyms.",
+    hoursSoon: "Opening hours for the other gyms are coming soon.",
     call: "Call us",
     whatsapp: "Message on WhatsApp",
     footer: "Weight room, fitness, judo, karate and boxing.",
@@ -74,16 +82,20 @@ const TEXT = {
     d1: "Musculation",
     d1t: "Poids libres et machines pour gagner en force à votre rythme, que ce soit votre première séance ou la millième.",
     d2: "Salle de fitness",
-    d2t: "Cardio et renforcement pour gagner en endurance, séance après séance. Venez pour transpirer, restez pour l’énergie de la salle.",
+    d2t: "Tapis de course, vélos de spinning et séances collectives pour gagner en endurance, séance après séance. Venez pour transpirer, restez pour l’énergie de la salle.",
     d3: "Judo",
-    d3t: "Apprenez à chuter, à saisir et à projeter sur le tapis. Le respect du partenaire d’abord, la technique ensuite.",
+    d3t: "Apprenez à chuter, à saisir et à projeter sur le tapis. Le respect du partenaire d’abord, la technique ensuite. Cours pour enfants aussi.",
     d4: "Karaté",
     d4t: "Kihon, kata et kumite. Précision et contrôle, dès votre première ceinture blanche.",
     d5: "Boxe",
     d5t: "Jeu de jambes, pattes d’ours et sac de frappe. Un entraînement qui apprend aussi à rester calme sous pression.",
     afterTitle: "Après la séance",
     cafeTitle: "Cafétéria",
-    cafeText: "Rechargez-vous avant de rentrer : boissons et en-cas sur place.",
+    cafeText: "Fruits frais, jus et compléments au bar pour recharger les batteries avant de rentrer.",
+    hammamTitle: "Hammam",
+    hammamText: "Récupérez dans le hammam après une séance intense.",
+    salonTitle: "Salon de beauté",
+    salonText: "Coiffure sur place avant de repartir.",
     laundryTitle: "Blanchisserie",
     laundryText: "Laissez-nous votre tenue et récupérez-la propre.",
     joinTitle: "Inscription à l’accueil",
@@ -92,7 +104,7 @@ const TEXT = {
     cash: "Espèces",
     visitTitle: "Quatre salles à Yaoundé",
     gymsEmpty: "Adresses et horaires bientôt disponibles.",
-    hoursSoon: "Horaires bientôt disponibles. Passez dans l’une de nos salles.",
+    hoursSoon: "Les horaires des autres salles arrivent bientôt.",
     call: "Appelez-nous",
     whatsapp: "Écrire sur WhatsApp",
     footer: "Musculation, fitness, judo, karaté et boxe.",
@@ -136,9 +148,15 @@ setLanguage(initialLanguage());
     const li = document.createElement("li");
     const name = document.createElement("strong");
     name.textContent = gym.name;
-    const meta = document.createElement("span");
-    meta.textContent = [gym.area, gym.hours].filter(Boolean).join(", ");
-    li.append(name, meta);
+    const area = document.createElement("span");
+    area.textContent = gym.area;
+    li.append(name, area);
+    if (gym.hours) {
+      const hours = document.createElement("span");
+      hours.className = "hours";
+      hours.textContent = gym.hours;
+      li.append(hours);
+    }
     list.append(li);
   });
   // No gyms listed yet -> "addresses coming soon"; listed but no hours -> "hours coming soon".
@@ -159,6 +177,15 @@ setLanguage(initialLanguage());
     wa.hidden = false;
   }
   document.getElementById("contact").hidden = !(SITE.phone || SITE.whatsapp);
+
+  for (const key of ["facebook", "instagram"]) {
+    if (SITE[key]) {
+      const link = document.getElementById(key);
+      link.href = SITE[key];
+      link.hidden = false;
+    }
+  }
+  document.getElementById("social").hidden = !(SITE.facebook || SITE.instagram);
   setLanguage(document.documentElement.lang);
 })();
 

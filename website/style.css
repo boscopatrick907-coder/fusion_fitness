@@ -7,6 +7,8 @@
   --mauve: #8A7390;      /* muted text */
   --gold: #E8B04A;       /* accent */
   --verb: rgba(216, 27, 96, 0.13); /* the giant verbs behind the 3D object */
+  /* The yellow-and-red diagonal stripes painted on the club's walls. */
+  --stripes: repeating-linear-gradient(-45deg, var(--gold) 0 7px, var(--raspberry) 7px 14px);
 
   --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
   --body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -211,11 +213,11 @@ main, .footer, .nav { position: relative; z-index: 1; }
 .d-copy h2::after {
   content: "";
   display: block;
-  width: 56px;
-  height: 6px;
+  width: 84px;
+  height: 10px;
   margin-top: 16px;
-  border-radius: 6px;
-  background: var(--raspberry);
+  border-radius: 3px;
+  background: var(--stripes);
 }
 
 .d-copy p { margin: 0; max-width: 23rem; }
@@ -238,7 +240,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
 
 .after-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 18rem));
+  grid-template-columns: repeat(2, minmax(0, 19rem)); /* four services: 2 x 2 */
   gap: 20px;
 }
 .after-grid article {
@@ -293,7 +295,8 @@ main, .footer, .nav { position: relative; z-index: 1; }
   border-left: 6px solid var(--raspberry);
 }
 .gyms strong { display: block; font-size: 1.125rem; }
-.gyms span { color: var(--mauve); font-size: 0.9375rem; }
+.gyms span { display: block; color: var(--mauve); font-size: 0.9375rem; }
+.gyms .hours { color: var(--plum); font-weight: 600; margin-top: 4px; }
 
 .gyms-empty { color: var(--mauve); margin: 0 0 24px; }
 .contact { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -306,9 +309,12 @@ main, .footer, .nav { position: relative; z-index: 1; }
   padding: 28px var(--gutter);
   font-size: 0.875rem;
   color: var(--mauve);
-  border-top: 1px solid var(--rose);
+  border-top: 10px solid transparent;
+  border-image: var(--stripes) 1;
   background: var(--paper);
 }
+.social { display: flex; gap: 16px; }
+.social a { color: var(--plum); font-weight: 600; }
 .footer p { margin: 0; }
 .footer p:first-child { font-weight: 600; color: var(--plum); }
 
