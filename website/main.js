@@ -1,7 +1,7 @@
 /*
  * Fusion Fitness website.
  *
- * One idea drives the page: a cloud of ink particles that "fuses" into the
+ * One idea drives the page: a cloud of particles that "fuses" into the
  * object of each discipline as you scroll (dumbbell, kettlebell, belt knot,
  * broken boards, punching bag, gold medal). Each page section names its shape with
  * data-shape="...". The particles also scatter away from the mouse or finger.
@@ -52,18 +52,9 @@ const TEXT = {
     scrollCue: "Scroll to see each discipline",
     openNow: (w, close) => `Open now in ${w}, until ${close}`,
     closedNow: (w, open) => `Closed now. ${w} opens at ${open}`,
-    tickerLabel: "Highlights",
-    tickerPause: "Pause",
-    tickerPlay: "Play",
-    ticker: [
-      "Cameroon Judo Cup winners 2020",
-      "4 gold medals at the Kimono d’Or 2025",
-      "4.0 on Google from 144 reviews",
-      "Open every day in Biyem-Assi, 5:30 to 22:00",
-      "Hammam, sauna and massage",
-      "Judo for children",
-      "4 gyms in Yaoundé",
-    ],
+    proof1: "Cameroon Judo Cup winners 2020",
+    proof2: "4.0 on Google, 144 reviews",
+    proof3: "Hammam, sauna and massage",
     v1: "Lift", v2: "Move", v3: "Throw", v4: "Strike", v5: "Box",
     d1: "Weight room",
     d1t: "Free weights and machines for building strength at your own pace, whether it is your first session or your thousandth.",
@@ -135,18 +126,9 @@ const TEXT = {
     scrollCue: "Faites défiler pour découvrir chaque discipline",
     openNow: (w, close) => `Ouvert maintenant à ${w}, jusqu’à ${close}`,
     closedNow: (w, open) => `Fermé pour le moment. ${w} ouvre à ${open}`,
-    tickerLabel: "Points forts",
-    tickerPause: "Pause",
-    tickerPlay: "Lecture",
-    ticker: [
-      "Vainqueurs de la Coupe du Cameroun de judo 2020",
-      "4 médailles d’or au Kimono d’Or 2025",
-      "4,0 sur Google, 144 avis",
-      "Ouvert tous les jours à Biyem-Assi, de 5h30 à 22h",
-      "Hammam, sauna et massage",
-      "Judo pour enfants",
-      "4 salles à Yaoundé",
-    ],
+    proof1: "Vainqueurs de la Coupe du Cameroun de judo 2020",
+    proof2: "4,0 sur Google, 144 avis",
+    proof3: "Hammam, sauna et massage",
     v1: "Soulève", v2: "Bouge", v3: "Projette", v4: "Frappe", v5: "Boxe",
     d1: "Musculation",
     d1t: "Poids libres et machines pour gagner en force à votre rythme, que ce soit votre première séance ou la millième.",
@@ -348,37 +330,6 @@ languageHooks.push(function renderGyms(t) {
   setInterval(update, 60 * 1000);
 })();
 
-/* Stadium ticker: the list is written twice so the loop has no gap. */
-languageHooks.push(function ticker(t) {
-  const track = document.getElementById("ticker");
-  track.replaceChildren();
-  for (let copy = 0; copy < 2; copy++) {
-    t.ticker.forEach((item) => {
-      const li = document.createElement("li");
-      li.textContent = item;
-      if (copy === 1) li.setAttribute("aria-hidden", "true"); // screen readers hear it once
-      track.append(li);
-    });
-  }
-});
-
-/* Ticker pause/play: moving content needs a control anyone can use (touch, keyboard). */
-(function tickerToggle() {
-  const btn = document.getElementById("ticker-toggle");
-  const ticker = btn.closest(".ticker");
-  const label = () => {
-    const paused = btn.getAttribute("aria-pressed") === "true";
-    btn.textContent = paused ? TEXT[currentLang].tickerPlay : TEXT[currentLang].tickerPause;
-  };
-  btn.addEventListener("click", () => {
-    const paused = btn.getAttribute("aria-pressed") !== "true";
-    btn.setAttribute("aria-pressed", String(paused));
-    ticker.classList.toggle("is-paused", paused);
-    label();
-  });
-  languageHooks.push(label);
-})();
-
 /* Quiz: one tap on a goal shows the matching discipline. */
 (function quiz() {
   const options = document.getElementById("quiz-options");
@@ -420,6 +371,36 @@ languageHooks.push(function ticker(t) {
 
 setLanguage(initialLanguage());
 
+/* Night arena: the hero is a dark "night gym". The night sky is a fixed layer
+   (so the particles can glow on top of it) that is sized and moved exactly like
+   the hero, so it scrolls away with it and leaves a clean edge, never a fade.
+   nightLevel (1 = night, 0 = day) recolours the particles as the hero leaves. */
+let nightLevel = 1;
+(function nightSky() {
+  const nav = document.querySelector(".nav");
+  const hero = document.querySelector(".hero");
+  const root = document.documentElement.style;
+  function update() {
+    const vh = window.innerHeight;
+    const heroH = hero.offsetHeight;
+    const y = window.scrollY;
+    root.setProperty("--hero-h", heroH + "px");
+    root.setProperty("--scroll", Math.min(y, heroH + 20) + "px");
+    // Particles switch to day colours while the hero's bottom edge crosses mid-screen.
+    const t = Math.min(1, Math.max(0, (heroH - y - vh * 0.35) / (vh * 0.3)));
+    nightLevel = t * t * (3 - 2 * t);
+    nav.classList.toggle("on-night", y < heroH - 64);
+  }
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  update();
+})();
+
+/* The hero text appears right after the opening "strike". If the 3D cannot run
+   (or motion is reduced), show it at once; never leave it hidden. */
+const showHero = () => document.documentElement.classList.add("is-struck");
+setTimeout(showHero, 2800);
+
 /* Phone action bar: hide it over the intro (the page is self-explanatory there)
    and when the gym list or footer is on screen (the same buttons are visible). */
 (function actionBar() {
@@ -452,6 +433,7 @@ try {
   // No WebGL (very old phone): the page still works, just without the 3D.
   console.warn("WebGL unavailable, showing the page without 3D.", err);
   canvas.remove();
+  showHero();
 }
 
 if (renderer) startScene();
@@ -605,11 +587,14 @@ function startScene() {
     ring() {
       return samplePart([part(new THREE.TorusGeometry(1.05, 0.28, 32, 96), { rx: 1.1 })], COUNT);
     },
-    cloud() {
-      // Where everything starts: loose dust spread across the screen.
+    point() {
+      // Where everything starts: every particle packed into one bright point,
+      // like the instant before a punch lands.
       const out = new Float32Array(COUNT * 3);
+      const v = new THREE.Vector3();
       for (let i = 0; i < COUNT; i++) {
-        out.set([(Math.random() - 0.5) * 10, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4], i * 3);
+        v.randomDirection().multiplyScalar(Math.cbrt(Math.random()) * 0.06);
+        out.set([v.x, v.y, v.z], i * 3);
       }
       return out;
     },
@@ -633,7 +618,7 @@ function startScene() {
         if (data[(y * c.width + x) * 4 + 3] > 128) filled.push(x, y);
       }
     }
-    const worldWidth = Math.min(view.w * (isSmall() ? 0.88 : isShort() ? 0.38 : 0.72), 9);
+    const worldWidth = Math.min(view.w * (isSmall() ? 0.88 : isShort() ? 0.38 : 0.6), 9);
     const k = worldWidth / textWidth;
     const out = new Float32Array(COUNT * 3);
     for (let i = 0; i < COUNT; i++) {
@@ -653,7 +638,9 @@ function startScene() {
     const small = isSmall();
     if (name === "word") {
       if (isShort()) return { x: view.w * 0.24, y: view.h * 0.05, s: 1, spin: 0, swing: 0, fade: 1 };
-      return { x: 0, y: view.h * (small ? 0.16 : 0.12), s: 1, spin: 0, swing: 0, fade: 1 };
+      // Desktop: upper right, clear of the headline. Phone: near the top, above the text.
+      if (small) return { x: 0, y: view.h * 0.3, s: 1, spin: 0, swing: 0, fade: 1 };
+      return { x: view.w * 0.13, y: view.h * 0.2, s: 1, spin: 0, swing: 0, fade: 1 };
     }
     const short = isShort();
     const s = small ? Math.min(view.w * 0.42, view.h * 0.22) : short ? view.h * 0.24 : view.h * 0.27;
@@ -685,6 +672,8 @@ function startScene() {
   const uniforms = {
     uMix: { value: 0 },
     uTurb: { value: reduceMotion ? 0 : 1 },
+    uBurst: { value: 1 },  // how far particles fly mid-morph (bigger for the opening strike)
+    uNight: { value: 1 },  // 1 over the night hero (glowing colours), 0 on the pink page (ink)
     uTime: { value: 0 },
     uSize: { value: isSmall() ? 15 : 19 },
     uPixelRatio: { value: renderer.getPixelRatio() },
@@ -695,6 +684,10 @@ function startScene() {
     uPlum: { value: new THREE.Color("#2A1030") },
     uRaspberry: { value: new THREE.Color("#D81B60") },
     uGold: { value: new THREE.Color("#E8B04A") },
+    // Night palette: light colours that glow against the dark hero.
+    uGlowPink: { value: new THREE.Color("#FF3D8A") },
+    uGlowGold: { value: new THREE.Color("#FFC453") },
+    uGlowWhite: { value: new THREE.Color("#FFE1EC") },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -705,9 +698,9 @@ function startScene() {
       attribute vec3 aFrom;
       attribute vec3 aTo;
       attribute vec4 aRand;
-      uniform float uMix, uTurb, uTime, uSize, uPixelRatio, uPointerForce, uScale;
+      uniform float uMix, uTurb, uBurst, uNight, uTime, uSize, uPixelRatio, uPointerForce, uScale;
       uniform vec3 uPointer;
-      uniform vec3 uPlum, uRaspberry, uGold;
+      uniform vec3 uPlum, uRaspberry, uGold, uGlowPink, uGlowGold, uGlowWhite;
       varying vec3 vColor;
       varying float vAlpha;
 
@@ -721,7 +714,7 @@ function startScene() {
 
         // "Fusion": mid-journey the particles burst outwards and swirl.
         vec3 dir = normalize(aRand.xyz * 2.0 - 1.0 + 0.0001);
-        float burst = sin(m * 3.14159) * uTurb;
+        float burst = sin(m * 3.14159) * uTurb * uBurst;
         p += dir * burst * (0.6 + aRand.w * 0.9) / max(uScale, 0.0001);
         float a = burst * (aRand.w - 0.5) * 2.4;
         p.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * p.xz;
@@ -737,22 +730,27 @@ function startScene() {
         mv.xy += normalize(d + 0.0001) * falloff * 0.45 * uPointerForce;
 
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = uSize * uPixelRatio * (0.55 + aRand.z * 0.9) / -mv.z;
+        gl_PointSize = uSize * uPixelRatio * (0.55 + aRand.z * 0.9) * (1.0 + 0.3 * uNight) / -mv.z;
 
-        // Mostly plum ink, with raspberry and a few gold sparks.
-        vColor = aRand.x < 0.72 ? uPlum : (aRand.x < 0.93 ? uRaspberry : uGold);
+        // Day: mostly plum ink, with raspberry and a few gold sparks.
+        vec3 day = aRand.x < 0.72 ? uPlum : (aRand.x < 0.93 ? uRaspberry : uGold);
+        // Night: glowing pink, pale rose and gold, like spotlights in a dark arena.
+        vec3 night = aRand.x < 0.45 ? uGlowPink : (aRand.x < 0.75 ? uGlowWhite : uGlowGold);
+        vColor = mix(day, night, uNight);
         // Particles further back are paler: a cheap depth cue.
         vAlpha = mix(0.3, 0.95, smoothstep(-8.0, -4.6, mv.z));
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uFade;
+      uniform float uFade, uNight;
       varying vec3 vColor;
       varying float vAlpha;
       void main() {
         float d = length(gl_PointCoord - 0.5);
         if (d > 0.5) discard;
-        gl_FragColor = vec4(vColor, smoothstep(0.5, 0.25, d) * vAlpha * uFade);
+        // Crisp dots by day, soft glowing dots by night.
+        float edge = mix(smoothstep(0.5, 0.25, d), smoothstep(0.5, 0.0, d), uNight);
+        gl_FragColor = vec4(vColor, edge * vAlpha * uFade);
       }
     `,
   });
@@ -815,11 +813,14 @@ function startScene() {
 
   /* ---- Animation loop ---- */
   let smoothScroll = window.scrollY;
-  let intro = reduceMotion ? 1 : 0; // the opening moment: dust fuses into FUSION
+  // The opening "strike": hold the packed point for a beat, then burst into FUSION.
+  const HOLD = 0.35, STRIKE = 1.15; // seconds
+  let introTime = 0;
+  let introDone = reduceMotion;
+  if (introDone) showHero();
   const smooth = new THREE.Vector3(); // x, y, scale of the object (eased)
   let smoothSpin = 0, smoothSwing = 0, smoothFade = 1, spinAngle = 0;
   const clock = new THREE.Clock();
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
 
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -838,20 +839,28 @@ function startScene() {
     let mix = THREE.MathUtils.clamp((t - 0.3) / 0.6, 0, 1);
 
     let fromName = a.name, toName = b.name;
-    if (intro < 1) {
-      if (i > 0 || mix > 0) intro = 1; // visitor scrolled straight away: skip the intro
-      else {
-        intro = Math.min(1, intro + dt / 2.4);
-        fromName = "cloud";
+    if (!introDone) {
+      if (i > 0 || mix > 0) {
+        introDone = true; // visitor scrolled straight away: skip the intro
+        showHero();
+      } else {
+        introTime += dt;
+        const p = THREE.MathUtils.clamp((introTime - HOLD) / STRIKE, 0, 1);
+        if (introTime >= HOLD) showHero(); // the headline arrives with the impact
+        fromName = "point";
         toName = "word";
-        mix = ease(intro);
+        mix = 1 - Math.pow(1 - p, 4); // fast out, soft landing
+        if (p >= 1) introDone = true;
       }
     }
+    // A wider burst for the strike, the normal one for scroll morphs.
+    uniforms.uBurst.value += ((fromName === "point" ? 2.2 : 1) - uniforms.uBurst.value) * 0.2;
+    uniforms.uNight.value = nightLevel;
     usePair(fromName, toName);
     uniforms.uMix.value = mix;
 
     // Blend position, size, spin and opacity between the two layouts.
-    const la = layoutFor(fromName === "cloud" ? "word" : fromName, a.faint), lb = layoutFor(toName, b.faint);
+    const la = layoutFor(fromName === "point" ? "word" : fromName, a.faint), lb = layoutFor(toName, b.faint);
     const k = mix * mix * (3 - 2 * mix);
     const target = new THREE.Vector3(
       THREE.MathUtils.lerp(la.x, lb.x, k),

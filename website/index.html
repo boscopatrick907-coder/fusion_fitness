@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Complexe Fusion Fitness</title>
   <meta name="description" content="Weight room, fitness, judo, karate and boxing, plus hammam, sauna and massage. Home of the 2020 Cameroon Judo Cup winners. Four gyms in Yaoundé, open every day.">
-  <meta name="theme-color" content="#FFFAFB">
+  <meta name="theme-color" content="#1C0B21">
+  <!-- Lets CSS hide the hero text until the opening "strike", only when JavaScript runs. -->
+  <script>document.documentElement.classList.add("js");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
@@ -18,6 +20,8 @@
 <body>
   <a class="skip" href="#disciplines" data-i18n="skip">Skip to content</a>
 
+  <!-- Night sky behind the hero; it lifts as the visitor scrolls (see main.js). -->
+  <div class="night-sky" aria-hidden="true"></div>
   <!-- The 3D particle scene sits behind everything. -->
   <canvas id="scene" aria-hidden="true"></canvas>
 
@@ -28,7 +32,6 @@
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="fr" aria-pressed="false">FR</button>
       </div>
-      <a class="nav-phone phone-link" hidden></a>
       <a class="pill" href="#visit" data-i18n="navVisit">Find a gym</a>
     </div>
   </header>
@@ -44,15 +47,14 @@
           <a class="pill pill-solid" id="call-hero" hidden data-i18n="call">Call us</a>
           <a class="pill" href="#quiz" data-i18n="heroQuiz">Find your discipline</a>
         </div>
+        <ul class="proof">
+          <li data-i18n="proof1">Cameroon Judo Cup winners 2020</li>
+          <li data-i18n="proof2">4.0 on Google, 144 reviews</li>
+          <li data-i18n="proof3">Hammam, sauna and massage</li>
+        </ul>
       </div>
       <p class="scroll-cue" data-i18n="scrollCue">Scroll to see each discipline</p>
     </section>
-
-    <!-- Credentials, like an LED board around a stadium. Filled by main.js. -->
-    <div class="ticker" aria-label="Highlights" data-i18n-aria="tickerLabel">
-      <ul class="ticker-track" id="ticker"></ul>
-      <button class="ticker-toggle" id="ticker-toggle" type="button" aria-pressed="false" data-i18n="tickerPause">Pause</button>
-    </div>
 
     <!-- DISCIPLINES: each section re-forms the particles into its own object -->
     <div id="disciplines">
