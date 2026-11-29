@@ -142,7 +142,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
   font-weight: 900;
   text-transform: uppercase;
   font-size: clamp(2.5rem, 6vw, 4.5rem);
-  line-height: 0.92;
+  line-height: 1.1; /* room for accents: YAOUNDÉ, KARATÉ */
   letter-spacing: 0.005em;
   margin: 0 0 16px;
 }
@@ -205,7 +205,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
   font-weight: 900;
   text-transform: uppercase;
   font-size: clamp(2.75rem, 5.5vw, 4.75rem);
-  line-height: 0.9;
+  line-height: 1.1; /* room for accents */
   margin: 0 0 16px;
 }
 .d-copy h2::after {
@@ -231,7 +231,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
   font-weight: 900;
   text-transform: uppercase;
   font-size: clamp(2.5rem, 5vw, 4.25rem);
-  line-height: 0.92;
+  line-height: 1.1; /* room for accents: YAOUNDÉ, KARATÉ */
   margin: 0 0 32px;
   max-width: 14ch;
 }
@@ -282,9 +282,9 @@ main, .footer, .nav { position: relative; z-index: 1; }
   padding: 0;
   margin: 0 0 24px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* four gyms: a 2 x 2 grid */
   gap: 16px;
-  max-width: 62rem;
+  max-width: 40rem;
 }
 .gyms li {
   background: rgba(255, 255, 255, 0.9);
@@ -324,6 +324,6 @@ main, .footer, .nav { position: relative; z-index: 1; }
     padding: 20px;
     margin: 0 -4px;
   }
-  .after-grid { grid-template-columns: 1fr; }
+  .after-grid, .gyms { grid-template-columns: 1fr; }
   .nav .pill { display: none; }
 }

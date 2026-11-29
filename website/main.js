@@ -18,8 +18,12 @@ import { MeshSurfaceSampler } from "./vendor/MeshSurfaceSampler.js";
 const SITE = {
   phone: "",      // e.g. "+237 6XX XX XX XX"  -> shows a "Call us" button
   whatsapp: "",   // digits only, e.g. "2376XXXXXXXX" -> shows a WhatsApp button
+  // Add opening hours when known, e.g. hours: "Mon–Sat 6:00–21:00"
   gyms: [
-    // { name: "Fusion Fitness Biyem-Assi", area: "Yaoundé", hours: "Mon–Sat 6:00–21:00" },
+    { name: "Borne 15", area: "Yaoundé" },
+    { name: "Nsam", area: "Yaoundé" },
+    { name: "Superette", area: "Yaoundé" },
+    { name: "TKC", area: "Biyem-Assi, Yaoundé" },
   ],
 };
 
@@ -31,7 +35,7 @@ const TEXT = {
     skip: "Skip to content",
     navVisit: "Find a gym",
     heroTitle: "Five ways to train. One house.",
-    heroLede: "Weight room, fitness, judo, karate and boxing under one roof, with four gyms in Cameroon.",
+    heroLede: "Weight room, fitness, judo, karate and boxing under one roof, with four gyms in Yaoundé.",
     scrollCue: "Scroll to see each discipline",
     v1: "Lift", v2: "Move", v3: "Throw", v4: "Strike", v5: "Box",
     d1: "Weight room",
@@ -53,8 +57,9 @@ const TEXT = {
     joinText: "Choose a plan for the discipline you want, pay, and train the same day. Ask at reception for current prices.",
     payLabel: "Ways to pay",
     cash: "Cash",
-    visitTitle: "Four gyms in Cameroon",
+    visitTitle: "Four gyms in Yaoundé",
     gymsEmpty: "Addresses and opening hours are coming soon.",
+    hoursSoon: "Opening hours are coming soon. Drop by any of our gyms.",
     call: "Call us",
     whatsapp: "Message on WhatsApp",
     footer: "Weight room, fitness, judo, karate and boxing.",
@@ -63,7 +68,7 @@ const TEXT = {
     skip: "Aller au contenu",
     navVisit: "Trouver une salle",
     heroTitle: "Cinq façons de s’entraîner. Une seule maison.",
-    heroLede: "Musculation, fitness, judo, karaté et boxe sous un même toit, dans quatre salles au Cameroun.",
+    heroLede: "Musculation, fitness, judo, karaté et boxe sous un même toit, dans quatre salles à Yaoundé.",
     scrollCue: "Faites défiler pour découvrir chaque discipline",
     v1: "Soulève", v2: "Bouge", v3: "Projette", v4: "Frappe", v5: "Boxe",
     d1: "Musculation",
@@ -85,8 +90,9 @@ const TEXT = {
     joinText: "Choisissez une formule pour la discipline de votre choix, payez et entraînez-vous le jour même. Demandez les tarifs actuels à l’accueil.",
     payLabel: "Moyens de paiement",
     cash: "Espèces",
-    visitTitle: "Quatre salles au Cameroun",
+    visitTitle: "Quatre salles à Yaoundé",
     gymsEmpty: "Adresses et horaires bientôt disponibles.",
+    hoursSoon: "Horaires bientôt disponibles. Passez dans l’une de nos salles.",
     call: "Appelez-nous",
     whatsapp: "Écrire sur WhatsApp",
     footer: "Musculation, fitness, judo, karaté et boxe.",
@@ -135,7 +141,12 @@ setLanguage(initialLanguage());
     li.append(name, meta);
     list.append(li);
   });
-  document.getElementById("gyms-empty").hidden = SITE.gyms.length > 0;
+  // No gyms listed yet -> "addresses coming soon"; listed but no hours -> "hours coming soon".
+  const note = document.getElementById("gyms-empty");
+  if (SITE.gyms.length > 0) {
+    note.dataset.i18n = "hoursSoon";
+    note.hidden = SITE.gyms.every((g) => g.hours);
+  }
 
   const call = document.getElementById("call");
   const wa = document.getElementById("whatsapp");
@@ -148,6 +159,7 @@ setLanguage(initialLanguage());
     wa.hidden = false;
   }
   document.getElementById("contact").hidden = !(SITE.phone || SITE.whatsapp);
+  setLanguage(document.documentElement.lang);
 })();
 
 /* ------------------------------------------------------------------------- *
