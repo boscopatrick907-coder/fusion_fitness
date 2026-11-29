@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#FFFAFB">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <!-- Lets main.js write `import ... from "three"` without a build tool. -->
   <script type="importmap">
@@ -28,6 +28,7 @@
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="fr" aria-pressed="false">FR</button>
       </div>
+      <a class="nav-phone phone-link" hidden></a>
       <a class="pill" href="#visit" data-i18n="navVisit">Find a gym</a>
     </div>
   </header>
@@ -50,6 +51,7 @@
     <!-- Credentials, like an LED board around a stadium. Filled by main.js. -->
     <div class="ticker" aria-label="Highlights" data-i18n-aria="tickerLabel">
       <ul class="ticker-track" id="ticker"></ul>
+      <button class="ticker-toggle" id="ticker-toggle" type="button" aria-pressed="false" data-i18n="tickerPause">Pause</button>
     </div>
 
     <!-- DISCIPLINES: each section re-forms the particles into its own object -->
@@ -106,7 +108,7 @@
           <p id="quiz-why"></p>
           <div class="quiz-actions">
             <a class="pill pill-solid" id="call-quiz" hidden data-i18n="quizCall">Call to start</a>
-            <a class="pill" id="quiz-see" data-i18n="quizSee">See this discipline</a>
+            <a class="pill" id="quiz-see" >See it</a>
           </div>
         </div>
       </div>
@@ -139,11 +141,11 @@
     </section>
 
     <!-- KIDS -->
-    <section class="kids" data-shape="medal" data-backdrop>
+    <section class="kids" id="kids" data-shape="medal" data-backdrop>
       <div class="panel">
         <h2 data-i18n="kidsTitle">Kids on the mat</h2>
         <p data-i18n="kidsText">Judo teaches children to fall without fear, to respect their partner and to keep their temper. The same club’s young judokas brought home gold in 2025.</p>
-        <ul class="tags">
+        <ul class="ticks">
           <li data-i18n="kidsTag1">Children’s judo classes</li>
           <li data-i18n="kidsTag2">Ask about school-holiday programmes</li>
         </ul>
@@ -188,14 +190,13 @@
         <p class="voice-translation" data-i18n="voiceTranslation">“A real pro of a coach who follows you with a personal programme. In 3 months I already saw real changes!”</p>
         <figcaption data-i18n="voiceCite">A member, review on Ayila’a, February 2025</figcaption>
       </figure>
-      <p class="rating"><span class="stars" aria-hidden="true">★★★★</span><span data-i18n="rating">4.0 on Google, from 144 reviews</span></p>
     </section>
 
     <!-- FIRST VISIT: a real sequence, so the steps are numbered -->
     <section class="join" data-shape="ring">
       <h2 data-i18n="joinTitle">Your first visit</h2>
       <ol class="steps">
-        <li><strong data-i18n="s1">Come to reception</strong><span data-i18n="s1t">At any of our four gyms, any day from 5:30.</span></li>
+        <li><strong data-i18n="s1">Come to reception</strong><span data-i18n="s1t">At any of our four gyms in Yaoundé.</span></li>
         <li><strong data-i18n="s2">Tell us your goal</strong><span data-i18n="s2t">We help you choose the discipline and the plan.</span></li>
         <li><strong data-i18n="s3">Pay your way</strong><span data-i18n="s3t">Cash, MTN Mobile Money or Orange Money.</span></li>
         <li><strong data-i18n="s4">Train the same day</strong><span data-i18n="s4t">Bring sportswear, a towel and water.</span></li>
@@ -207,12 +208,13 @@
     <section class="visit" id="visit" data-shape="ring">
       <h2 data-i18n="visitTitle">Four gyms in Yaoundé</h2>
       <ul class="gyms" id="gyms"></ul>
-      <p class="gyms-empty" id="gyms-empty" data-i18n="gymsEmpty">Addresses and opening hours are coming soon.</p>
       <p class="best-time" data-i18n="bestTime">Want a quiet session? Mornings are calm. Evenings from 18:00 to 20:00 are usually the busiest.</p>
       <div class="contact" id="contact" hidden>
         <a class="pill pill-solid" id="call" hidden data-i18n="call">Call us</a>
         <a class="pill" id="whatsapp" hidden target="_blank" rel="noopener" data-i18n="whatsapp">Message on WhatsApp</a>
+        <a class="contact-number phone-link" hidden></a>
       </div>
+      <p class="rating"><span class="stars" aria-hidden="true">★★★★</span><span data-i18n="rating">4.0 on Google, from 144 reviews</span></p>
     </section>
   </main>
 
@@ -223,7 +225,7 @@
   </nav>
 
   <footer class="footer">
-    <p>Complexe Fusion Fitness</p>
+    <p>Complexe Fusion Fitness <a class="phone-link" hidden></a></p>
     <p class="social" id="social" hidden>
       <a id="facebook" hidden target="_blank" rel="noopener">Facebook</a>
       <a id="instagram" hidden target="_blank" rel="noopener">Instagram</a>

@@ -21,11 +21,17 @@ const SITE = {
   // (689 62 60 04, 697 86 23 13, 677 59 62 07): confirm with the owner which to show.
   phone: "+237 6 94 05 35 57", // shows the "Call us" buttons
   whatsapp: "", // digits only, e.g. "2376XXXXXXXX" -> shows a WhatsApp button
+  // `maps` is what the Directions button searches for in Google Maps.
+  // Add `hours` and a `landmark` for each gym as soon as the owner confirms them.
   gyms: [
-    { name: "Borne 15", area: "Yaoundé" },
-    { name: "Nsam", area: "Yaoundé" },
-    { name: "Superette", area: "Yaoundé" },
-    { name: "TKC", area: "Biyem-Assi, Yaoundé", hours: "05:30–22:00 (7/7)" },
+    { name: "Borne 15", area: "Yaoundé", maps: "Borne 15, Yaoundé, Cameroun" },
+    { name: "Nsam", area: "Yaoundé", maps: "Nsam, Yaoundé, Cameroun" },
+    { name: "Superette", area: "Yaoundé", maps: "Superette, Biyem-Assi, Yaoundé, Cameroun" },
+    {
+      name: "TKC", area: "Biyem-Assi, Yaoundé", hours: "05:30–22:00 (7/7)",
+      landmark: { en: "Near the Express roundabout", fr: "Près du rond-point Express" },
+      maps: "Complexe Fusion Fitness Club, Yaoundé",
+    },
   ],
   // Drives the live "Open now" badge (Yaoundé time).
   openNow: { where: "Biyem-Assi", open: "05:30", close: "22:00" },
@@ -47,6 +53,8 @@ const TEXT = {
     openNow: (w, close) => `Open now in ${w}, until ${close}`,
     closedNow: (w, open) => `Closed now. ${w} opens at ${open}`,
     tickerLabel: "Highlights",
+    tickerPause: "Pause",
+    tickerPlay: "Play",
     ticker: [
       "Cameroon Judo Cup winners 2020",
       "4 gold medals at the Kimono d’Or 2025",
@@ -70,14 +78,12 @@ const TEXT = {
     quizTitle: "What brings you here?",
     quizHint: "Pick your goal and we will point you to the right room.",
     quizCall: "Call to start",
-    quizSee: "See it",
+    // [goal, recommendation, why, link label]
     quiz: {
-      strong: ["Get stronger", "Weight room", "Free weights and machines at your own pace. Ask a coach for a programme built around you."],
-      fit: ["Lose weight, get fit", "Fitness room", "Treadmills, spinning bikes and group sessions that burn energy and build stamina, week after week."],
-      defend: ["Learn to defend myself", "Karate", "Precision, control and confidence, step by step from your first white belt."],
-      steam: ["Let off steam", "Boxing", "An hour on the pads and the heavy bag, and you leave lighter than you came in."],
-      child: ["Something for my child", "Children’s judo", "Respect, balance and confidence, in a club whose young judokas win gold."],
-      relax: ["Relax and recover", "Hammam, sauna and massage", "Heat, steam and skilled hands. Your muscles will thank you."],
+      fit: ["Get fit and strong", "Weight room and fitness", "Free weights, machines, treadmills and spinning bikes. Ask a coach for a programme built around you.", "See the weight room"],
+      fight: ["Learn to fight", "Boxing or karate", "Boxing to let off steam and build stamina, karate for precision and control. Try both.", "See boxing"],
+      child: ["Something for my child", "Children’s judo", "Respect, balance and confidence, in a club whose young judokas win gold.", "See children’s judo"],
+      relax: ["Relax and recover", "Hammam, sauna and massage", "Heat, steam and skilled hands. Your muscles will thank you.", "See recovery"],
     },
     champTitle: "Champions train here",
     champLede: "Fusion Judo Club ended a ten-year wait by beating ten-time champions Panthers in a golden-score final.",
@@ -112,8 +118,8 @@ const TEXT = {
     s4: "Train the same day", s4t: "Bring sportswear, a towel and water.",
     joinText: "Ask at reception for current prices.",
     visitTitle: "Four gyms in Yaoundé",
-    gymsEmpty: "Addresses and opening hours are coming soon.",
-    hoursSoon: "Opening hours for the other gyms are coming soon.",
+    directions: "Directions",
+    callHours: "Call to confirm hours",
     bestTime: "Want a quiet session? Mornings are calm. Evenings from 18:00 to 20:00 are usually the busiest.",
     call: "Call us",
     quickActions: "Quick actions",
@@ -130,6 +136,8 @@ const TEXT = {
     openNow: (w, close) => `Ouvert maintenant à ${w}, jusqu’à ${close}`,
     closedNow: (w, open) => `Fermé pour le moment. ${w} ouvre à ${open}`,
     tickerLabel: "Points forts",
+    tickerPause: "Pause",
+    tickerPlay: "Lecture",
     ticker: [
       "Vainqueurs de la Coupe du Cameroun de judo 2020",
       "4 médailles d’or au Kimono d’Or 2025",
@@ -153,14 +161,11 @@ const TEXT = {
     quizTitle: "Qu’est-ce qui vous amène ?",
     quizHint: "Choisissez votre objectif, on vous indique la bonne salle.",
     quizCall: "Appeler pour commencer",
-    quizSee: "Voir",
     quiz: {
-      strong: ["Prendre de la force", "Musculation", "Poids libres et machines à votre rythme. Demandez à un coach un programme fait pour vous."],
-      fit: ["Perdre du poids, me remettre en forme", "Salle de fitness", "Tapis, vélos de spinning et séances collectives pour brûler de l’énergie et gagner en endurance, semaine après semaine."],
-      defend: ["Apprendre à me défendre", "Karaté", "Précision, contrôle et confiance en soi, pas à pas dès la ceinture blanche."],
-      steam: ["Évacuer le stress", "Boxe", "Une heure aux pattes d’ours et au sac, et vous repartez plus léger."],
-      child: ["Une activité pour mon enfant", "Judo pour enfants", "Respect, équilibre et confiance, dans un club dont les jeunes judokas gagnent l’or."],
-      relax: ["Me détendre et récupérer", "Hammam, sauna et massage", "Chaleur, vapeur et mains expertes. Vos muscles vous remercieront."],
+      fit: ["Me remettre en forme", "Musculation et fitness", "Poids libres, machines, tapis et vélos de spinning. Demandez à un coach un programme fait pour vous.", "Voir la musculation"],
+      fight: ["Apprendre à me battre", "Boxe ou karaté", "La boxe pour évacuer le stress et gagner en endurance, le karaté pour la précision et le contrôle. Essayez les deux.", "Voir la boxe"],
+      child: ["Une activité pour mon enfant", "Judo pour enfants", "Respect, équilibre et confiance, dans un club dont les jeunes judokas gagnent l’or.", "Voir le judo enfants"],
+      relax: ["Me détendre et récupérer", "Hammam, sauna et massage", "Chaleur, vapeur et mains expertes. Vos muscles vous remercieront.", "Voir la récupération"],
     },
     champTitle: "Ici s’entraînent des champions",
     champLede: "Le Fusion Judo Club a mis fin à dix ans d’attente en battant Panthers, dix fois champion, au golden score.",
@@ -195,8 +200,8 @@ const TEXT = {
     s4: "Entraînez-vous le jour même", s4t: "Apportez une tenue de sport, une serviette et de l’eau.",
     joinText: "Demandez les tarifs actuels à l’accueil.",
     visitTitle: "Quatre salles à Yaoundé",
-    gymsEmpty: "Adresses et horaires bientôt disponibles.",
-    hoursSoon: "Les horaires des autres salles arrivent bientôt.",
+    directions: "Itinéraire",
+    callHours: "Appelez pour les horaires",
     bestTime: "Envie de calme ? Le matin est tranquille. Le soir, de 18h à 20h, c’est en général l’heure de pointe.",
     call: "Appelez-nous",
     quickActions: "Actions rapides",
@@ -205,8 +210,9 @@ const TEXT = {
   },
 };
 
-// Which section each quiz answer points to.
-const QUIZ_TARGET = { strong: "d-weight", fit: "d-fitness", defend: "d-karate", steam: "d-boxing", child: "d-judo", relax: "recover" };
+// Where each quiz answer points, and the object the particles become when it is picked.
+const QUIZ_TARGET = { fit: "d-weight", fight: "d-boxing", child: "kids", relax: "recover" };
+const QUIZ_SHAPE = { fit: "dumbbell", fight: "bag", child: "knot", relax: "cup" };
 
 const languageHooks = []; // parts of the page that rebuild themselves when the language changes
 let currentLang = "en";
@@ -244,9 +250,13 @@ document.querySelectorAll("[data-lang]").forEach((btn) =>
   btn.addEventListener("click", () => setLanguage(btn.dataset.lang)),
 );
 
-/* Gym list, contact buttons and social links, from SITE above */
-(function renderGymDetails() {
+const tel = SITE.phone ? "tel:" + SITE.phone.replace(/\s/g, "") : "";
+
+/* Gym cards: name, area, landmark, hours (or a call link when hours are not
+   confirmed yet) and a Directions button. Rebuilt when the language changes. */
+languageHooks.push(function renderGyms(t) {
   const list = document.getElementById("gyms");
+  list.replaceChildren();
   SITE.gyms.forEach((gym) => {
     const li = document.createElement("li");
     const name = document.createElement("strong");
@@ -254,28 +264,51 @@ document.querySelectorAll("[data-lang]").forEach((btn) =>
     const area = document.createElement("span");
     area.textContent = gym.area;
     li.append(name, area);
+    const landmark = gym.landmark && (gym.landmark[currentLang] || gym.landmark.en);
+    if (landmark) {
+      const el = document.createElement("span");
+      el.textContent = landmark;
+      li.append(el);
+    }
     if (gym.hours) {
       const hours = document.createElement("span");
       hours.className = "hours";
       hours.textContent = gym.hours;
       li.append(hours);
+    } else if (tel) {
+      const ask = document.createElement("a");
+      ask.className = "hours";
+      ask.href = tel;
+      ask.textContent = t.callHours;
+      li.append(ask);
+    }
+    if (gym.maps) {
+      const dir = document.createElement("a");
+      dir.className = "pill pill-small";
+      dir.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(gym.maps);
+      dir.target = "_blank";
+      dir.rel = "noopener";
+      dir.textContent = t.directions;
+      li.append(dir);
     }
     list.append(li);
   });
-  // No gyms listed yet -> "addresses coming soon"; listed but some without hours -> "hours coming soon".
-  const note = document.getElementById("gyms-empty");
-  if (SITE.gyms.length > 0) {
-    note.dataset.i18n = "hoursSoon";
-    note.hidden = SITE.gyms.every((g) => g.hours);
-  }
+});
 
+/* Contact buttons, visible phone numbers and social links, from SITE above */
+(function renderContact() {
   if (SITE.phone) {
-    const tel = "tel:" + SITE.phone.replace(/\s/g, "");
     for (const id of ["call", "call-bar", "call-hero", "call-quiz"]) {
       const el = document.getElementById(id);
       el.href = tel;
       el.hidden = false;
     }
+    // The number itself, readable and copyable (not only inside tel: links).
+    document.querySelectorAll(".phone-link").forEach((el) => {
+      el.href = tel;
+      el.textContent = SITE.phone;
+      el.hidden = false;
+    });
   }
   const wa = document.getElementById("whatsapp");
   if (SITE.whatsapp) {
@@ -329,6 +362,23 @@ languageHooks.push(function ticker(t) {
   }
 });
 
+/* Ticker pause/play: moving content needs a control anyone can use (touch, keyboard). */
+(function tickerToggle() {
+  const btn = document.getElementById("ticker-toggle");
+  const ticker = btn.closest(".ticker");
+  const label = () => {
+    const paused = btn.getAttribute("aria-pressed") === "true";
+    btn.textContent = paused ? TEXT[currentLang].tickerPlay : TEXT[currentLang].tickerPause;
+  };
+  btn.addEventListener("click", () => {
+    const paused = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(paused));
+    ticker.classList.toggle("is-paused", paused);
+    label();
+  });
+  languageHooks.push(label);
+})();
+
 /* Quiz: one tap on a goal shows the matching discipline. */
 (function quiz() {
   const options = document.getElementById("quiz-options");
@@ -337,10 +387,12 @@ languageHooks.push(function ticker(t) {
 
   function showResult(t) {
     if (!chosen) return;
-    const [, pick, why] = t.quiz[chosen];
+    const [, pick, why, see] = t.quiz[chosen];
     document.getElementById("quiz-pick").textContent = pick;
     document.getElementById("quiz-why").textContent = why;
-    document.getElementById("quiz-see").href = "#" + QUIZ_TARGET[chosen];
+    const link = document.getElementById("quiz-see");
+    link.href = "#" + QUIZ_TARGET[chosen];
+    link.textContent = see;
     result.hidden = false;
   }
 
@@ -356,6 +408,9 @@ languageHooks.push(function ticker(t) {
         chosen = key;
         options.querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
         showResult(TEXT[currentLang]);
+        // The particles re-form into the object of the answer.
+        document.getElementById("quiz").dataset.shape = QUIZ_SHAPE[key];
+        window.dispatchEvent(new Event("fusion:shapes"));
       });
       options.append(btn);
     });
@@ -811,7 +866,14 @@ function startScene() {
     points.position.set(smooth.x, smooth.y, 0);
     points.scale.setScalar(smooth.z);
     uniforms.uScale.value = smooth.z;
-    uniforms.uFade.value = smoothFade;
+    // Phones: the hero word fades as soon as the visitor starts scrolling, so it
+    // never sits on top of the opening text; it comes back as it re-forms below.
+    let heroFade = 1;
+    if (isSmall() && fromName === "word") {
+      const start = THREE.MathUtils.clamp((smoothScroll - window.innerHeight * 0.04) / (window.innerHeight * 0.22), 0, 1);
+      heroFade = 1 - 0.85 * start * (1 - mix);
+    }
+    uniforms.uFade.value = smoothFade * heroFade;
 
     // Objects turn slowly; the word stays readable. Pointer tilts gently.
     if (!reduceMotion) spinAngle += dt * 0.35;
@@ -836,6 +898,7 @@ function startScene() {
   }
 
   window.addEventListener("resize", resize);
+  window.addEventListener("fusion:shapes", () => { measure(); currentPair = null; });
 
   // Wait for the display font (the hero word is drawn with it), max 2.5 s.
   const fontReady = document.fonts
