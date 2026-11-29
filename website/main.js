@@ -69,6 +69,7 @@ const TEXT = {
     gymsEmpty: "Addresses and opening hours are coming soon.",
     hoursSoon: "Opening hours for the other gyms are coming soon.",
     call: "Call us",
+    quickActions: "Quick actions",
     whatsapp: "Message on WhatsApp",
     footer: "Weight room, fitness, judo, karate and boxing.",
   },
@@ -106,6 +107,7 @@ const TEXT = {
     gymsEmpty: "Adresses et horaires bientôt disponibles.",
     hoursSoon: "Les horaires des autres salles arrivent bientôt.",
     call: "Appelez-nous",
+    quickActions: "Actions rapides",
     whatsapp: "Écrire sur WhatsApp",
     footer: "Musculation, fitness, judo, karaté et boxe.",
   },
@@ -168,9 +170,10 @@ setLanguage(initialLanguage());
 
   const call = document.getElementById("call");
   const wa = document.getElementById("whatsapp");
+  const callBar = document.getElementById("call-bar");
   if (SITE.phone) {
-    call.href = "tel:" + SITE.phone.replace(/\s/g, "");
-    call.hidden = false;
+    call.href = callBar.href = "tel:" + SITE.phone.replace(/\s/g, "");
+    call.hidden = callBar.hidden = false;
   }
   if (SITE.whatsapp) {
     wa.href = "https://wa.me/" + SITE.whatsapp.replace(/\D/g, "");
@@ -189,11 +192,28 @@ setLanguage(initialLanguage());
   setLanguage(document.documentElement.lang);
 })();
 
+/* Phone action bar: hide it over the intro (the page is self-explanatory there)
+   and when the gym list or footer is on screen (the same buttons are visible). */
+(function actionBar() {
+  const bar = document.getElementById("action-bar");
+  if (!("IntersectionObserver" in window)) return;
+  const watched = [document.querySelector(".hero"), document.getElementById("visit"), document.querySelector(".footer")];
+  const visible = new Set();
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+    bar.classList.toggle("is-away", visible.size > 0);
+  }, { threshold: 0.15 });
+  watched.forEach((el) => io.observe(el));
+  bar.classList.add("is-away");
+})();
+
 /* ------------------------------------------------------------------------- *
  * 3. The 3D scene
  * ------------------------------------------------------------------------- */
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isSmall = () => window.innerWidth <= 760;
+// Landscape phones and other short screens: put the particles beside the text, not behind it.
+const isShort = () => !isSmall() && window.innerHeight <= 560;
 const COUNT = window.innerWidth <= 760 ? 6000 : 9000;
 
 const canvas = document.getElementById("scene");
@@ -209,7 +229,8 @@ try {
 if (renderer) startScene();
 
 function startScene() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Phones: cap the resolution a little to save battery; the dots stay sharp.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmall() ? 1.5 : 2));
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
@@ -373,7 +394,7 @@ function startScene() {
         if (data[(y * c.width + x) * 4 + 3] > 128) filled.push(x, y);
       }
     }
-    const worldWidth = Math.min(view.w * (isSmall() ? 0.88 : 0.72), 9);
+    const worldWidth = Math.min(view.w * (isSmall() ? 0.88 : isShort() ? 0.38 : 0.72), 9);
     const k = worldWidth / textWidth;
     const out = new Float32Array(COUNT * 3);
     for (let i = 0; i < COUNT; i++) {
@@ -390,16 +411,21 @@ function startScene() {
   /* ---- Where and how big each shape appears, per screen size ---- */
   function layoutFor(name) {
     const small = isSmall();
-    if (name === "word") return { x: 0, y: view.h * (small ? 0.16 : 0.12), s: 1, spin: 0, fade: 1 };
-    const s = small ? Math.min(view.w * 0.42, view.h * 0.22) : view.h * 0.27;
+    if (name === "word") {
+      if (isShort()) return { x: view.w * 0.24, y: view.h * 0.05, s: 1, spin: 0, fade: 1 };
+      return { x: 0, y: view.h * (small ? 0.16 : 0.12), s: 1, spin: 0, fade: 1 };
+    }
+    const short = isShort();
+    const s = small ? Math.min(view.w * 0.42, view.h * 0.22) : short ? view.h * 0.24 : view.h * 0.27;
     // Shapes behind text-heavy sections: on phones they become a faint backdrop.
     const backdrop = name === "ring" || name === "cup";
     return {
-      x: small ? 0 : view.w * 0.2,
+      x: small ? 0 : short ? view.w * 0.3 : view.w * 0.2,
       y: small ? (backdrop ? 0 : view.h * 0.2) : 0,
       s: name === "ring" ? s * 1.15 : s,
       spin: 1,
-      fade: backdrop ? (small ? 0.18 : name === "ring" ? 0.5 : 0.85) : 1,
+      // Behind text on phones and short screens: barely there, so text stays easy to read.
+      fade: backdrop ? (small ? 0.1 : short ? 0.25 : name === "ring" ? 0.5 : 0.85) : 1,
     };
   }
 
@@ -539,6 +565,10 @@ function startScene() {
     pointer.active = true;
   }, { passive: true });
   document.addEventListener("pointerleave", () => { pointer.active = false; });
+  // A finger leaving the screen (or starting a scroll) must not keep pushing particles away.
+  const release = (e) => { if (e.pointerType !== "mouse") pointer.active = false; };
+  window.addEventListener("pointerup", release, { passive: true });
+  window.addEventListener("pointercancel", release, { passive: true });
   window.addEventListener("blur", () => { pointer.active = false; });
 
   /* ---- Animation loop ---- */
