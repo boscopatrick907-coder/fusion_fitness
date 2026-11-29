@@ -1,0 +1,329 @@
+/* Fusion Fitness website. Colours come from the app's design system (CLAUDE.md section 13). */
+:root {
+  --paper: #FFFAFB;      /* background */
+  --rose: #FCE4EC;       /* soft rose */
+  --raspberry: #D81B60;  /* primary */
+  --plum: #2A1030;       /* text and particle ink */
+  --mauve: #8A7390;      /* muted text */
+  --gold: #E8B04A;       /* accent */
+  --verb: rgba(216, 27, 96, 0.13); /* the giant verbs behind the 3D object */
+
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --gutter: clamp(16px, 5vw, 72px);
+  --radius: 20px;
+}
+
+* { box-sizing: border-box; }
+
+/* Elements with the hidden attribute stay hidden even if a class sets display. */
+[hidden] { display: none !important; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--plum);
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The 3D canvas fills the screen and stays put while the page scrolls over it. */
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+main, .footer, .nav { position: relative; z-index: 1; }
+
+:focus-visible {
+  outline: 3px solid var(--raspberry);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 10;
+  background: var(--plum);
+  color: var(--paper);
+  padding: 10px 16px;
+  border-radius: 999px;
+}
+.skip:focus { top: 16px; }
+
+/* --- Navigation ------------------------------------------------------------ */
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px var(--gutter);
+  background: linear-gradient(var(--paper) 40%, rgba(255, 250, 251, 0));
+}
+
+.brand {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--plum);
+  text-decoration: none;
+  line-height: 1;
+}
+.brand span { color: var(--raspberry); margin-left: 0.18em; }
+
+.nav-right { display: flex; align-items: center; gap: 12px; }
+
+.lang {
+  display: flex;
+  border: 1.5px solid var(--plum);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.lang button {
+  font: 600 0.8125rem var(--body);
+  background: transparent;
+  color: var(--plum);
+  border: 0;
+  padding: 8px 12px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.lang button[aria-pressed="true"] { background: var(--plum); color: var(--paper); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid var(--plum);
+  color: var(--plum);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  background: rgba(255, 250, 251, 0.8);
+  transition: background-color 0.2s, color 0.2s;
+}
+.pill:hover { background: var(--plum); color: var(--paper); }
+.pill-solid { background: var(--raspberry); border-color: var(--raspberry); color: #fff; }
+.pill-solid:hover { background: var(--plum); border-color: var(--plum); }
+
+/* --- Hero ------------------------------------------------------------------ */
+.hero {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 var(--gutter) 40px;
+}
+
+.hero-copy { max-width: 34rem; }
+
+.hero-title {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 0.92;
+  letter-spacing: 0.005em;
+  margin: 0 0 16px;
+}
+
+.lede { margin: 0; max-width: 30rem; color: var(--plum); }
+
+.scroll-cue {
+  margin: 32px 0 0;
+  font-size: 0.875rem;
+  color: var(--mauve);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.scroll-cue::before {
+  content: "";
+  width: 1.5px;
+  height: 28px;
+  background: var(--raspberry);
+  transform-origin: top;
+  animation: cue 1.8s ease-in-out infinite;
+}
+@keyframes cue { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue::before { animation: none; } }
+
+/* --- Disciplines ----------------------------------------------------------- */
+.discipline {
+  position: relative;
+  overflow-x: clip; /* the giant verb may run past the edge, but never causes sideways scrolling */
+  min-height: 115svh;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gutter);
+}
+
+/* The verb is the type treatment: enormous, pale, sitting behind the particles. */
+.verb {
+  position: absolute;
+  z-index: -1;
+  right: calc(var(--gutter) * -0.4);
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(9rem, 30vw, 30rem);
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--verb);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.d-copy { max-width: 25rem; }
+
+.d-copy h2 {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(2.75rem, 5.5vw, 4.75rem);
+  line-height: 0.9;
+  margin: 0 0 16px;
+}
+.d-copy h2::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 6px;
+  margin-top: 16px;
+  border-radius: 6px;
+  background: var(--raspberry);
+}
+
+.d-copy p { margin: 0; max-width: 23rem; }
+
+/* --- After the session, join, visit ------------------------------------------ */
+.after, .join, .visit {
+  position: relative;
+  padding: 18vh var(--gutter);
+}
+
+.after h2, .join h2, .visit h2 {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  line-height: 0.92;
+  margin: 0 0 32px;
+  max-width: 14ch;
+}
+
+.after-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 18rem));
+  gap: 20px;
+}
+.after-grid article {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(6px);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: 0 14px 40px -18px rgba(216, 27, 96, 0.35);
+}
+.after-grid h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.75rem;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+  line-height: 1;
+}
+.after-grid p { margin: 0; color: var(--plum); }
+
+.join-text { max-width: 30rem; margin: 0 0 24px; }
+
+.pay {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pay li {
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--rose);
+  font-weight: 600;
+}
+.pay li:nth-child(2) { background: #FFF1CC; } /* MTN yellow, softened */
+.pay li:nth-child(3) { background: #FFE3CC; } /* Orange, softened */
+
+.gyms {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 16px;
+  max-width: 62rem;
+}
+.gyms li {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  border-left: 6px solid var(--raspberry);
+}
+.gyms strong { display: block; font-size: 1.125rem; }
+.gyms span { color: var(--mauve); font-size: 0.9375rem; }
+
+.gyms-empty { color: var(--mauve); margin: 0 0 24px; }
+.contact { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 28px var(--gutter);
+  font-size: 0.875rem;
+  color: var(--mauve);
+  border-top: 1px solid var(--rose);
+  background: var(--paper);
+}
+.footer p { margin: 0; }
+.footer p:first-child { font-weight: 600; color: var(--plum); }
+
+/* --- Phones: the 3D object sits in the top half, text in the bottom half ------ */
+@media (max-width: 760px) {
+  .hero { padding-bottom: 32px; }
+  .discipline { align-items: flex-end; padding-bottom: 12svh; min-height: 105svh; }
+  .verb { top: 30%; right: 50%; transform: translate(50%, -50%); font-size: 42vw; }
+  .d-copy {
+    background: rgba(255, 250, 251, 0.88);
+    backdrop-filter: blur(6px);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 0 -4px;
+  }
+  .after-grid { grid-template-columns: 1fr; }
+  .nav .pill { display: none; }
+}

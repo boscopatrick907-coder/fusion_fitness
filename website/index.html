@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fusion Fitness</title>
+  <meta name="description" content="Weight room, fitness, judo, karate and boxing under one roof. Four gyms in Cameroon.">
+  <meta name="theme-color" content="#FFFAFB">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Lets main.js write `import ... from "three"` without a build tool. -->
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#disciplines" data-i18n="skip">Skip to content</a>
+
+  <!-- The 3D particle scene sits behind everything. -->
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Fusion Fitness, back to top">Fusion<span>Fitness</span></a>
+    <div class="nav-right">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <a class="pill" href="#visit" data-i18n="navVisit">Find a gym</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO: the particles spell FUSION here -->
+    <section class="hero" data-shape="word">
+      <div class="hero-copy">
+        <h1 class="hero-title" data-i18n="heroTitle">Five ways to train. One house.</h1>
+        <p class="lede" data-i18n="heroLede">Weight room, fitness, judo, karate and boxing under one roof, with four gyms in Cameroon.</p>
+      </div>
+      <p class="scroll-cue" data-i18n="scrollCue">Scroll to see each discipline</p>
+    </section>
+
+    <!-- DISCIPLINES: each section re-forms the particles into its own object -->
+    <div id="disciplines">
+      <section class="discipline" data-shape="dumbbell">
+        <p class="verb" aria-hidden="true" data-i18n="v1">Lift</p>
+        <div class="d-copy">
+          <h2 data-i18n="d1">Weight room</h2>
+          <p data-i18n="d1t">Free weights and machines for building strength at your own pace, whether it is your first session or your thousandth.</p>
+        </div>
+      </section>
+
+      <section class="discipline" data-shape="kettlebell">
+        <p class="verb" aria-hidden="true" data-i18n="v2">Move</p>
+        <div class="d-copy">
+          <h2 data-i18n="d2">Fitness room</h2>
+          <p data-i18n="d2t">Cardio and conditioning that build stamina session after session. Come for the sweat, stay for the energy of the room.</p>
+        </div>
+      </section>
+
+      <section class="discipline" data-shape="knot">
+        <p class="verb" aria-hidden="true" data-i18n="v3">Throw</p>
+        <div class="d-copy">
+          <h2 data-i18n="d3">Judo</h2>
+          <p data-i18n="d3t">Learn to fall, to grip and to throw on the mat. Respect for your partner comes first, technique follows.</p>
+        </div>
+      </section>
+
+      <section class="discipline" data-shape="boards">
+        <p class="verb" aria-hidden="true" data-i18n="v4">Strike</p>
+        <div class="d-copy">
+          <h2 data-i18n="d4">Karate</h2>
+          <p data-i18n="d4t">Kihon, kata and kumite. Precision and control, from your first white belt onwards.</p>
+        </div>
+      </section>
+
+      <section class="discipline" data-shape="bag">
+        <p class="verb" aria-hidden="true" data-i18n="v5">Box</p>
+        <div class="d-copy">
+          <h2 data-i18n="d5">Boxing</h2>
+          <p data-i18n="d5t">Footwork, pads and the heavy bag. A workout that also teaches you to stay calm under pressure.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- AFTER THE SESSION -->
+    <section class="after" data-shape="cup">
+      <h2 data-i18n="afterTitle">After the session</h2>
+      <div class="after-grid">
+        <article>
+          <h3 data-i18n="cafeTitle">Cafeteria</h3>
+          <p data-i18n="cafeText">Refuel before you head home: drinks and snacks at the gym.</p>
+        </article>
+        <article>
+          <h3 data-i18n="laundryTitle">Laundry</h3>
+          <p data-i18n="laundryText">Leave your kit with us and pick it up clean.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- JOIN -->
+    <section class="join" data-shape="ring">
+      <h2 data-i18n="joinTitle">Join at the front desk</h2>
+      <p class="join-text" data-i18n="joinText">Choose a plan for the discipline you want, pay, and train the same day. Ask at reception for current prices.</p>
+      <ul class="pay" aria-label="Ways to pay" data-i18n-aria="payLabel">
+        <li data-i18n="cash">Cash</li>
+        <li>MTN Mobile Money</li>
+        <li>Orange Money</li>
+      </ul>
+    </section>
+
+    <!-- LOCATIONS: filled from SITE.gyms in main.js -->
+    <section class="visit" id="visit" data-shape="ring">
+      <h2 data-i18n="visitTitle">Four gyms in Cameroon</h2>
+      <ul class="gyms" id="gyms"></ul>
+      <p class="gyms-empty" id="gyms-empty" data-i18n="gymsEmpty">Addresses and opening hours are coming soon.</p>
+      <div class="contact" id="contact" hidden>
+        <a class="pill pill-solid" id="call" hidden data-i18n="call">Call us</a>
+        <a class="pill" id="whatsapp" hidden target="_blank" rel="noopener" data-i18n="whatsapp">Message on WhatsApp</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Fusion Fitness</p>
+    <p data-i18n="footer">Weight room, fitness, judo, karate and boxing.</p>
+  </footer>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
