@@ -1,0 +1,170 @@
+# Gym Manager: project brief for Claude Code
+
+Read this file fully before writing any code. Work in small steps, write tests with each feature, and ask me before making a decision that is not covered here.
+
+See also `SETUP.md` for tools, packages, accounts and setup order.
+
+## 1. Context
+- A management system for a gym business in Cameroon. The client has **4 gym locations**.
+- **Version 1 serves ONE location**, but the data model must already support several gyms and one organization (owner).
+- The client has no website and no on-site server. The app runs in the cloud.
+- I am a student developer who knows Python and HTML/CSS/JavaScript, and I am learning React and Django REST. Keep code simple, readable and commented where the logic is not obvious. Explain non-trivial choices briefly.
+- Currency: **FCFA (XAF)**, stored as **integers** (no decimals). Timezone: `Africa/Douala`. UI language: English first, structured so French can be added later (i18n-ready strings).
+
+## 2. Top priority: reliability
+When in doubt, choose the more reliable option over the faster or fancier one.
+1. **Check-in must work offline.** The door never stops because of internet or server problems.
+2. **Money data must be trustworthy.** Use DB transactions and constraints. Never hard-delete payments, sales, subscriptions or check-ins. Cancel with a reason. Log every change.
+3. **Business rules live on the server.** The frontend is never the only protection.
+4. **Everything critical has automated tests** (see section 10).
+5. **Failures are visible.** Structured logging, error handling with clear messages, health-check endpoint.
+
+## 3. Stack (decided)
+- **Backend:** Python, Django, Django REST Framework, token or session-based auth with phone number + PIN.
+- **Database:** PostgreSQL in production (target: managed Postgres such as Neon), SQLite allowed for local development. No SQLite-only features. Configure through `DATABASE_URL`.
+- **Frontend:** React + Vite, React Router, TanStack Query, Zustand (or Context) for light shared state. Plain CSS with CSS variables or CSS Modules. No paid UI kit.
+- **Offline/PWA:** `vite-plugin-pwa` (service worker) + Dexie (IndexedDB).
+- **Hosting target:** always-on cloud host for Django (serving the built React app as static files or separately), HTTPS only. Secrets in environment variables.
+- Cost rule: prefer free and open-source tools. Production hosting is paid by the client.
+
+## 4. Repository structure
+```
+gym-manager/
+  CLAUDE.md
+  backend/
+    manage.py
+    config/            settings (base/dev/prod), urls
+    apps/
+      accounts/        users, roles, auth
+      organizations/   organization, gyms
+      catalog/         services, plans
+      members/         members
+      subscriptions/   subscriptions, renewals
+      payments/        payments
+      checkins/        check-ins, offline sync
+      sales/           daily sales, day closing
+      audit/           audit log
+      reports/         dashboard endpoints
+  frontend/
+    src/
+      pages/           Login, Dashboard, Members, MemberProfile, CheckIn, Sales, Payments, Services, Staff
+      components/      Card, StatusChip, RingProgress, Button, Modal, Toast...
+      api/             API client and query hooks
+      offline/         Dexie schema, sync queue
+      styles/          design tokens
+      auth/            session store, route guards
+```
+
+## 5. Roles and permissions
+| Role | Scope |
+|---|---|
+| **owner** | Whole organization. Read dashboards and reports across gyms. Can edit plan prices and manage the main manager account. |
+| **main_manager** | One gym (later several). Everything in the gym: members, subscriptions, payments, services, plans, staff accounts, corrections, reports. |
+| **service_manager** | Only the services assigned to them (one or several). Can register members, create and renew subscriptions, record payments, check members in, view their services' members and revenue. Cannot change prices, cannot cancel payments, cannot see other services' revenue. |
+| **sales_manager** | Same as service_manager but for daily-sales services (cafeteria, laundry): enter and close daily sales for their assigned services only. (Implement as a service_manager assigned to daily-sales services.) |
+| **member** | Phase 2. Only their own data. |
+
+Enforce with DRF permission classes and queryset filtering by gym and assigned services. Every endpoint needs a permission test.
+
+## 6. Services
+- **Subscription services:** weight room, fitness room, judo, karate, boxing. Members have subscriptions with plans and expiry dates. Check-in applies.
+- **Daily-sales services:** cafeteria, laundry. No members, no plans, no check-in. The manager enters a daily total with a payment-method split, then closes the day.
+- Services are data, not code. The main manager can add or deactivate services.
+- A user can manage **several services**.
+
+## 7. Data model
+All tables have `id`, `created_at`, `updated_at`. All gym data carries `gym_id`.
+
+- **Organization**: name
+- **Gym**: organization, name, city, active
+- **User**: organization, name, phone (unique per organization), hashed PIN, role, active
+- **UserService**: user, service (many-to-many: services a user manages)
+- **Service**: gym, name, type (`subscription` | `daily_sales`), active
+- **Plan**: service (subscription only), name, duration_days, price (int FCFA), active
+- **Member**: gym, name, phone (unique per organization), photo (optional), qr_token (random, regenerable), created_by
+- **Subscription**: member, service, plan, start_date, end_date, status (`active` | `frozen` | `cancelled`), created_by
+- **Payment**: gym, member (nullable), subscription (nullable), amount (int), method (`cash` | `mtn_momo` | `orange_money`), plan_price_snapshot, status (`valid` | `cancelled`), cancel_reason, recorded_by
+- **CheckIn**: gym, member, service, checked_by, client_uuid (unique, for idempotent sync), checked_at (device time), synced_at
+- **DailySale**: gym, service, date, amount_cash, amount_momo, amount_orange, counted_cash, difference, status (`open` | `closed`), entered_by, closed_by. Unique on (service, date).
+- **AuditLog**: user, action, model, object_id, before (JSON), after (JSON), created_at. Append-only.
+
+## 8. Business rules (must be implemented and tested)
+1. **Duplicate prevention:** member phone is unique per organization. Registering an existing phone returns the existing member instead of creating a new one.
+2. **One active subscription per member per service.** Renewing extends it.
+3. **Renewal date:** if the subscription is still active, `new_end = old_end + plan.duration_days`. If expired, `new_end = today + plan.duration_days`.
+4. **Status:** active if `end_date >= today`; "expiring soon" if within 7 days; expired otherwise.
+5. **Check-in is allowed only** if the member has an active, non-frozen subscription to that service. Otherwise return a clear reason (`expired`, `no_subscription`, `frozen`). Only one check-in per member per service per day counts; repeats return the existing one.
+6. **Payments are never deleted.** Cancelling needs a reason and sets status `cancelled`. Only `main_manager` (and owner if configured) may cancel.
+7. **Price snapshot:** a payment stores the plan price at that time. Changing a plan price affects future renewals only.
+8. **Daily sales:** one entry per service per day. After closing, only `main_manager` can edit it, and the edit is logged. `difference = counted_cash - amount_cash`.
+9. **Permissions** are enforced server-side by gym and assigned services.
+10. **Audit log:** every create, update and cancel on members, subscriptions, payments, sales and users.
+11. **Soft deactivation** for users, services and plans instead of deletion.
+
+## 9. API (REST, JSON, versioned under `/api/v1/`)
+- `POST /auth/login` (phone + PIN), `POST /auth/logout`, `GET /auth/me`
+- `GET/POST /members`, `GET/PATCH /members/{id}`; `GET /members?search=` (name or phone)
+- `GET/POST /services`, `GET/POST /plans`
+- `GET/POST /subscriptions`, `POST /subscriptions/{id}/renew`
+- `GET/POST /payments`, `POST /payments/{id}/cancel`
+- `POST /checkins` (single), `POST /checkins/sync` (batch from offline queue, idempotent by `client_uuid`), `GET /checkins/active-members?service=` (list for offline cache)
+- `GET/POST /daily-sales`, `POST /daily-sales/{id}/close`
+- `GET /reports/dashboard` (revenue today/month per service, expiring this week, check-ins today)
+- `GET/POST /staff`, `PATCH /staff/{id}`
+- `GET /health`
+Use pagination, consistent error format `{code, message, details}`, and OpenAPI docs.
+
+## 10. Testing requirements
+- Unit tests for every business rule in section 8.
+- Permission tests: each role against each endpoint (allowed and forbidden, other gym, other service).
+- Sync tests: duplicate `client_uuid`, out-of-order batches, expired-while-offline cases.
+- A minimal frontend test for the check-in screen and the offline queue.
+- CI-ready: one command runs all tests.
+
+## 11. Offline check-in design
+- After login and periodically, the app downloads the active-members list per assigned service into IndexedDB (member id, name, phone, qr_token, end_date per service).
+- Check-in decides locally using that list, shows green or red instantly, and stores the check-in in a queue with a `client_uuid`.
+- When online, the queue syncs to `POST /checkins/sync`. The server re-validates and returns per-item results. Show a "pending sync" indicator and never lose queued items.
+- Everything else may require connection, but fail gracefully with clear messages.
+
+## 12. Security
+- Hash PINs (Django password hashers), rate-limit login, lock after repeated failures.
+- HTTPS only in production, secure cookies or token storage, CORS restricted.
+- No secrets in the repo. Provide `.env.example`.
+- Validate all input server-side. Never trust the client for role, gym or price.
+
+## 13. UI design system (pink and white)
+- Tokens: background `#FFFAFB`, surface `#FFFFFF`, primary raspberry `#D81B60`, soft rose `#FCE4EC`, text plum `#2A1030`, muted mauve `#8A7390`, gold accent `#E8B04A`. Status: green (active), amber (expiring soon), coral red (expired).
+- Typography: heavy condensed uppercase for titles and big numbers, clean sans for body.
+- Shapes: 20px rounded cards, soft pink-tinted shadows, pill buttons and chips, large tap targets (mobile first, 390px).
+- Define tokens once as CSS variables. All pages share the same components.
+- Screens: Login, Owner dashboard, Members list, Member profile, Check-in, Daily sales, Services and plans, Staff, Payments.
+- Accessibility: readable contrast, labels on inputs, keyboard focus visible.
+
+## 14. Build order and acceptance criteria
+1. **Foundation:** Django project, settings split, Postgres via `DATABASE_URL`, users and roles, login, audit log base, health endpoint, tests.
+2. **Catalog and members:** services, plans, members with duplicate check.
+3. **Subscriptions and payments:** renewal rule, price snapshot, cancellation.
+4. **Check-in:** online endpoint, then offline queue and sync endpoint.
+5. **Daily sales:** entry, closing, difference.
+6. **Dashboard reports.**
+7. **React app:** auth and route guards, then screens in the order above, then PWA and offline.
+8. **Hardening:** backups script, logging, error tracking hooks, deployment guide, runbook.
+
+Acceptance targets: register and pay a member in under 1 minute; check-in under 5 seconds even offline; the owner sees today's revenue per service without asking anyone; every critical rule has a passing test.
+
+## 15. Out of scope for version 1
+Member-facing app and rotating QR, reminders by SMS or WhatsApp, real mobile-money integration (payments are recorded manually), frozen subscriptions and refunds UI, discounts, item-level cafeteria sales and stock, multi-gym "All locations" dashboard, public website. Keep the data model ready for them.
+
+## 16. Open decisions (ask me before assuming)
+- Final plan names and prices per service.
+- Whether the owner can edit data or only view reports.
+- Hosting provider and region for production.
+- Backup destination for nightly exports.
+- Gym name and branding assets.
+
+## 17. How to work with me
+- Start with step 1 of the build order. Propose the plan, then implement.
+- After each step: run tests, summarize what changed, list what I should review.
+- Prefer small, reviewable commits with clear messages.
+- If a requirement here conflicts with reliability or security, tell me before deciding.
