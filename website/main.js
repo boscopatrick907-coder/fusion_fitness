@@ -3,7 +3,7 @@
  *
  * One idea drives the page: a cloud of ink particles that "fuses" into the
  * object of each discipline as you scroll (dumbbell, kettlebell, belt knot,
- * broken boards, punching bag). Each page section names its shape with
+ * broken boards, punching bag, gold medal). Each page section names its shape with
  * data-shape="...". The particles also scatter away from the mouse or finger.
  *
  * No build step: open with any static server (see website/README.md).
@@ -12,21 +12,23 @@ import * as THREE from "three";
 import { MeshSurfaceSampler } from "./vendor/MeshSurfaceSampler.js";
 
 /* ------------------------------------------------------------------------- *
- * 1. Gym details. FILL THESE IN with the client's real information.
+ * 1. Gym details. Real information, from the club's Google profile, its
+ *    Facebook and Instagram pages, and press and federation results.
  *    Anything left empty stays hidden on the page; nothing fake is shown.
  * ------------------------------------------------------------------------- */
 const SITE = {
-  // From the club's Google profile. Facebook and Instagram list other numbers
+  // From the Google profile. Facebook and Instagram list other numbers
   // (689 62 60 04, 697 86 23 13, 677 59 62 07): confirm with the owner which to show.
-  phone: "+237 6 94 05 35 57", // shows a "Call us" button
-  whatsapp: "",   // digits only, e.g. "2376XXXXXXXX" -> shows a WhatsApp button
-  // Add opening hours when known, e.g. hours: "Mon–Sat 6:00–21:00"
+  phone: "+237 6 94 05 35 57", // shows the "Call us" buttons
+  whatsapp: "", // digits only, e.g. "2376XXXXXXXX" -> shows a WhatsApp button
   gyms: [
     { name: "Borne 15", area: "Yaoundé" },
     { name: "Nsam", area: "Yaoundé" },
     { name: "Superette", area: "Yaoundé" },
     { name: "TKC", area: "Biyem-Assi, Yaoundé", hours: "05:30–22:00 (7/7)" },
   ],
+  // Drives the live "Open now" badge (Yaoundé time).
+  openNow: { where: "Biyem-Assi", open: "05:30", close: "22:00" },
   facebook: "https://www.facebook.com/complexefusionfitness/",
   instagram: "https://www.instagram.com/complexe_fusion_fitness/",
 };
@@ -39,35 +41,80 @@ const TEXT = {
     skip: "Skip to content",
     navVisit: "Find a gym",
     heroTitle: "Five ways to train. One house.",
-    heroLede: "Weight room, fitness, judo, karate and boxing under one roof, with four gyms in Yaoundé.",
+    heroLede: "Weight room, fitness, judo, karate and boxing, then hammam, sauna and massage to recover. Four gyms in Yaoundé.",
+    heroQuiz: "Find your discipline",
     scrollCue: "Scroll to see each discipline",
+    openNow: (w, close) => `Open now in ${w}, until ${close}`,
+    closedNow: (w, open) => `Closed now. ${w} opens at ${open}`,
+    tickerLabel: "Highlights",
+    ticker: [
+      "Cameroon Judo Cup winners 2020",
+      "4 gold medals at the Kimono d’Or 2025",
+      "4.0 on Google from 144 reviews",
+      "Open every day in Biyem-Assi, 5:30 to 22:00",
+      "Hammam, sauna and massage",
+      "Judo for children",
+      "4 gyms in Yaoundé",
+    ],
     v1: "Lift", v2: "Move", v3: "Throw", v4: "Strike", v5: "Box",
     d1: "Weight room",
     d1t: "Free weights and machines for building strength at your own pace, whether it is your first session or your thousandth.",
     d2: "Fitness room",
-    d2t: "Treadmills, spinning bikes and group sessions that build stamina session after session. Come for the sweat, stay for the energy of the room.",
+    d2t: "Treadmills, spinning bikes and group sessions that build stamina session after session.",
     d3: "Judo",
-    d3t: "Learn to fall, to grip and to throw on the mat. Respect for your partner comes first, technique follows. Classes for children too.",
+    d3t: "Learn to fall, to grip and to throw on the mat, with the club that won the Cameroon Judo Cup.",
     d4: "Karate",
     d4t: "Kihon, kata and kumite. Precision and control, from your first white belt onwards.",
     d5: "Boxing",
     d5t: "Footwork, pads and the heavy bag. A workout that also teaches you to stay calm under pressure.",
-    afterTitle: "After the session",
-    cafeTitle: "Cafeteria",
-    cafeText: "Fresh fruit, juices and supplements at the bar to refuel before you head home.",
-    hammamTitle: "Hammam",
-    hammamText: "Recover in the steam room after a hard session.",
+    quizTitle: "What brings you here?",
+    quizHint: "Pick your goal and we will point you to the right room.",
+    quizCall: "Call to start",
+    quizSee: "See it",
+    quiz: {
+      strong: ["Get stronger", "Weight room", "Free weights and machines at your own pace. Ask a coach for a programme built around you."],
+      fit: ["Lose weight, get fit", "Fitness room", "Treadmills, spinning bikes and group sessions that burn energy and build stamina, week after week."],
+      defend: ["Learn to defend myself", "Karate", "Precision, control and confidence, step by step from your first white belt."],
+      steam: ["Let off steam", "Boxing", "An hour on the pads and the heavy bag, and you leave lighter than you came in."],
+      child: ["Something for my child", "Children’s judo", "Respect, balance and confidence, in a club whose young judokas win gold."],
+      relax: ["Relax and recover", "Hammam, sauna and massage", "Heat, steam and skilled hands. Your muscles will thank you."],
+    },
+    champTitle: "Champions train here",
+    champLede: "Fusion Judo Club ended a ten-year wait by beating ten-time champions Panthers in a golden-score final.",
+    c1: "Cameroon Judo Cup winners", c1t: "Mixed teams, Mfandena gymnasium, Yaoundé",
+    c2: "Third at the Cameroon Judo Cup", c2t: "Plus 1 gold and 2 silver at the national championships",
+    c3: "4 gold medals at the Kimono d’Or", c3t: "Second club overall at the youth tournament",
+    champSource: "Results reported by Cameroon Tribune and the Cameroon Judo Federation.",
+    kidsTitle: "Kids on the mat",
+    kidsText: "Judo teaches children to fall without fear, to respect their partner and to keep their temper. The same club’s young judokas brought home gold in 2025.",
+    kidsTag1: "Children’s judo classes",
+    kidsTag2: "Ask about school-holiday programmes",
+    afterTitle: "Recover like an athlete",
+    hammamTitle: "Hammam and sauna",
+    hammamText: "Heat and steam to loosen tired muscles after a hard session.",
+    massageTitle: "Massage",
+    massageText: "Book a massage and let someone else do the work.",
+    cafeTitle: "Juice bar",
+    cafeText: "Fresh fruit, juices and supplements to refuel before you head home.",
     salonTitle: "Beauty salon",
     salonText: "Get your hair done on site before you head out.",
+    healthTitle: "Health check",
+    healthText: "Check your health before you start training, so your programme fits you.",
     laundryTitle: "Laundry",
     laundryText: "Leave your kit with us and pick it up clean.",
-    joinTitle: "Join at the front desk",
-    joinText: "Choose a plan for the discipline you want, pay, and train the same day. Ask at reception for current prices.",
-    payLabel: "Ways to pay",
-    cash: "Cash",
+    voiceTranslation: "“A real pro of a coach who follows you with a personal programme. In 3 months I already saw real changes!”",
+    voiceCite: "A member, review on Ayila’a, February 2025",
+    rating: "4.0 on Google, from 144 reviews",
+    joinTitle: "Your first visit",
+    s1: "Come to reception", s1t: "At any of our four gyms in Yaoundé.",
+    s2: "Tell us your goal", s2t: "We help you choose the discipline and the plan.",
+    s3: "Pay your way", s3t: "Cash, MTN Mobile Money or Orange Money.",
+    s4: "Train the same day", s4t: "Bring sportswear, a towel and water.",
+    joinText: "Ask at reception for current prices.",
     visitTitle: "Four gyms in Yaoundé",
     gymsEmpty: "Addresses and opening hours are coming soon.",
     hoursSoon: "Opening hours for the other gyms are coming soon.",
+    bestTime: "Want a quiet session? Mornings are calm. Evenings from 18:00 to 20:00 are usually the busiest.",
     call: "Call us",
     quickActions: "Quick actions",
     whatsapp: "Message on WhatsApp",
@@ -77,35 +124,80 @@ const TEXT = {
     skip: "Aller au contenu",
     navVisit: "Trouver une salle",
     heroTitle: "Cinq façons de s’entraîner. Une seule maison.",
-    heroLede: "Musculation, fitness, judo, karaté et boxe sous un même toit, dans quatre salles à Yaoundé.",
+    heroLede: "Musculation, fitness, judo, karaté et boxe, puis hammam, sauna et massage pour récupérer. Quatre salles à Yaoundé.",
+    heroQuiz: "Trouver ma discipline",
     scrollCue: "Faites défiler pour découvrir chaque discipline",
+    openNow: (w, close) => `Ouvert maintenant à ${w}, jusqu’à ${close}`,
+    closedNow: (w, open) => `Fermé pour le moment. ${w} ouvre à ${open}`,
+    tickerLabel: "Points forts",
+    ticker: [
+      "Vainqueurs de la Coupe du Cameroun de judo 2020",
+      "4 médailles d’or au Kimono d’Or 2025",
+      "4,0 sur Google, 144 avis",
+      "Ouvert tous les jours à Biyem-Assi, de 5h30 à 22h",
+      "Hammam, sauna et massage",
+      "Judo pour enfants",
+      "4 salles à Yaoundé",
+    ],
     v1: "Soulève", v2: "Bouge", v3: "Projette", v4: "Frappe", v5: "Boxe",
     d1: "Musculation",
     d1t: "Poids libres et machines pour gagner en force à votre rythme, que ce soit votre première séance ou la millième.",
     d2: "Salle de fitness",
-    d2t: "Tapis de course, vélos de spinning et séances collectives pour gagner en endurance, séance après séance. Venez pour transpirer, restez pour l’énergie de la salle.",
+    d2t: "Tapis de course, vélos de spinning et séances collectives pour gagner en endurance, séance après séance.",
     d3: "Judo",
-    d3t: "Apprenez à chuter, à saisir et à projeter sur le tapis. Le respect du partenaire d’abord, la technique ensuite. Cours pour enfants aussi.",
+    d3t: "Apprenez à chuter, à saisir et à projeter sur le tapis, avec le club vainqueur de la Coupe du Cameroun.",
     d4: "Karaté",
     d4t: "Kihon, kata et kumite. Précision et contrôle, dès votre première ceinture blanche.",
     d5: "Boxe",
     d5t: "Jeu de jambes, pattes d’ours et sac de frappe. Un entraînement qui apprend aussi à rester calme sous pression.",
-    afterTitle: "Après la séance",
-    cafeTitle: "Cafétéria",
-    cafeText: "Fruits frais, jus et compléments au bar pour recharger les batteries avant de rentrer.",
-    hammamTitle: "Hammam",
-    hammamText: "Récupérez dans le hammam après une séance intense.",
+    quizTitle: "Qu’est-ce qui vous amène ?",
+    quizHint: "Choisissez votre objectif, on vous indique la bonne salle.",
+    quizCall: "Appeler pour commencer",
+    quizSee: "Voir",
+    quiz: {
+      strong: ["Prendre de la force", "Musculation", "Poids libres et machines à votre rythme. Demandez à un coach un programme fait pour vous."],
+      fit: ["Perdre du poids, me remettre en forme", "Salle de fitness", "Tapis, vélos de spinning et séances collectives pour brûler de l’énergie et gagner en endurance, semaine après semaine."],
+      defend: ["Apprendre à me défendre", "Karaté", "Précision, contrôle et confiance en soi, pas à pas dès la ceinture blanche."],
+      steam: ["Évacuer le stress", "Boxe", "Une heure aux pattes d’ours et au sac, et vous repartez plus léger."],
+      child: ["Une activité pour mon enfant", "Judo pour enfants", "Respect, équilibre et confiance, dans un club dont les jeunes judokas gagnent l’or."],
+      relax: ["Me détendre et récupérer", "Hammam, sauna et massage", "Chaleur, vapeur et mains expertes. Vos muscles vous remercieront."],
+    },
+    champTitle: "Ici s’entraînent des champions",
+    champLede: "Le Fusion Judo Club a mis fin à dix ans d’attente en battant Panthers, dix fois champion, au golden score.",
+    c1: "Vainqueurs de la Coupe du Cameroun", c1t: "Par équipes mixtes, gymnase de Mfandena, Yaoundé",
+    c2: "Troisièmes à la Coupe du Cameroun", c2t: "Et 1 or et 2 argent au championnat national",
+    c3: "4 médailles d’or au Kimono d’Or", c3t: "Deuxième club au classement du tournoi jeunes",
+    champSource: "Résultats publiés par Cameroon Tribune et la Fédération camerounaise de judo.",
+    kidsTitle: "Les enfants sur le tapis",
+    kidsText: "Le judo apprend aux enfants à chuter sans peur, à respecter leur partenaire et à garder leur calme. Les jeunes judokas du club ont ramené de l’or en 2025.",
+    kidsTag1: "Cours de judo pour enfants",
+    kidsTag2: "Renseignez-vous sur les programmes de vacances",
+    afterTitle: "Récupérez comme un athlète",
+    hammamTitle: "Hammam et sauna",
+    hammamText: "Chaleur et vapeur pour détendre les muscles après une séance intense.",
+    massageTitle: "Massage",
+    massageText: "Réservez un massage et laissez quelqu’un d’autre travailler.",
+    cafeTitle: "Bar à jus",
+    cafeText: "Fruits frais, jus et compléments pour recharger les batteries avant de rentrer.",
     salonTitle: "Salon de beauté",
     salonText: "Coiffure sur place avant de repartir.",
+    healthTitle: "Bilan de santé",
+    healthText: "Faites un point santé avant de commencer, pour un programme adapté.",
     laundryTitle: "Blanchisserie",
     laundryText: "Laissez-nous votre tenue et récupérez-la propre.",
-    joinTitle: "Inscription à l’accueil",
-    joinText: "Choisissez une formule pour la discipline de votre choix, payez et entraînez-vous le jour même. Demandez les tarifs actuels à l’accueil.",
-    payLabel: "Moyens de paiement",
-    cash: "Espèces",
+    voiceTranslation: "",
+    voiceCite: "Un membre, avis sur Ayila’a, février 2025",
+    rating: "4,0 sur Google, 144 avis",
+    joinTitle: "Votre première visite",
+    s1: "Passez à l’accueil", s1t: "Dans l’une de nos quatre salles à Yaoundé.",
+    s2: "Dites-nous votre objectif", s2t: "On vous aide à choisir la discipline et la formule.",
+    s3: "Payez comme vous voulez", s3t: "Espèces, MTN Mobile Money ou Orange Money.",
+    s4: "Entraînez-vous le jour même", s4t: "Apportez une tenue de sport, une serviette et de l’eau.",
+    joinText: "Demandez les tarifs actuels à l’accueil.",
     visitTitle: "Quatre salles à Yaoundé",
     gymsEmpty: "Adresses et horaires bientôt disponibles.",
     hoursSoon: "Les horaires des autres salles arrivent bientôt.",
+    bestTime: "Envie de calme ? Le matin est tranquille. Le soir, de 18h à 20h, c’est en général l’heure de pointe.",
     call: "Appelez-nous",
     quickActions: "Actions rapides",
     whatsapp: "Écrire sur WhatsApp",
@@ -113,21 +205,31 @@ const TEXT = {
   },
 };
 
+// Which section each quiz answer points to.
+const QUIZ_TARGET = { strong: "d-weight", fit: "d-fitness", defend: "d-karate", steam: "d-boxing", child: "d-judo", relax: "recover" };
+
+const languageHooks = []; // parts of the page that rebuild themselves when the language changes
+let currentLang = "en";
+
 function setLanguage(lang) {
   const t = TEXT[lang] || TEXT.en;
-  document.documentElement.lang = lang;
+  currentLang = TEXT[lang] ? lang : "en";
+  document.documentElement.lang = currentLang;
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const value = t[el.dataset.i18n];
-    if (value) el.textContent = value;
+    if (typeof value === "string" && value) el.textContent = value;
   });
   document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
     const value = t[el.dataset.i18nAria];
     if (value) el.setAttribute("aria-label", value);
   });
   document.querySelectorAll("[data-lang]").forEach((btn) => {
-    btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
+    btn.setAttribute("aria-pressed", String(btn.dataset.lang === currentLang));
   });
-  try { localStorage.setItem("lang", lang); } catch { /* private mode: fine */ }
+  // The quote's English translation is only useful in English.
+  document.querySelector(".voice-translation").hidden = !t.voiceTranslation;
+  languageHooks.forEach((hook) => hook(t));
+  try { localStorage.setItem("lang", currentLang); } catch { /* private mode: fine */ }
 }
 
 function initialLanguage() {
@@ -141,9 +243,8 @@ function initialLanguage() {
 document.querySelectorAll("[data-lang]").forEach((btn) =>
   btn.addEventListener("click", () => setLanguage(btn.dataset.lang)),
 );
-setLanguage(initialLanguage());
 
-/* Gym list and contact buttons, from SITE above */
+/* Gym list, contact buttons and social links, from SITE above */
 (function renderGymDetails() {
   const list = document.getElementById("gyms");
   SITE.gyms.forEach((gym) => {
@@ -161,20 +262,22 @@ setLanguage(initialLanguage());
     }
     list.append(li);
   });
-  // No gyms listed yet -> "addresses coming soon"; listed but no hours -> "hours coming soon".
+  // No gyms listed yet -> "addresses coming soon"; listed but some without hours -> "hours coming soon".
   const note = document.getElementById("gyms-empty");
   if (SITE.gyms.length > 0) {
     note.dataset.i18n = "hoursSoon";
     note.hidden = SITE.gyms.every((g) => g.hours);
   }
 
-  const call = document.getElementById("call");
-  const wa = document.getElementById("whatsapp");
-  const callBar = document.getElementById("call-bar");
   if (SITE.phone) {
-    call.href = callBar.href = "tel:" + SITE.phone.replace(/\s/g, "");
-    call.hidden = callBar.hidden = false;
+    const tel = "tel:" + SITE.phone.replace(/\s/g, "");
+    for (const id of ["call", "call-bar", "call-hero", "call-quiz"]) {
+      const el = document.getElementById(id);
+      el.href = tel;
+      el.hidden = false;
+    }
   }
+  const wa = document.getElementById("whatsapp");
   if (SITE.whatsapp) {
     wa.href = "https://wa.me/" + SITE.whatsapp.replace(/\D/g, "");
     wa.hidden = false;
@@ -189,8 +292,78 @@ setLanguage(initialLanguage());
     }
   }
   document.getElementById("social").hidden = !(SITE.facebook || SITE.instagram);
-  setLanguage(document.documentElement.lang);
 })();
+
+/* Live "Open now" badge, in Yaoundé time whatever the visitor's phone says. */
+(function openNowBadge() {
+  const badge = document.getElementById("open-now");
+  const text = document.getElementById("open-now-text");
+  if (!SITE.openNow) return;
+  const toMinutes = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+  const pretty = (hhmm) => (currentLang === "fr" ? hhmm.replace(":", "h").replace(/^0/, "").replace(/h00$/, "h") : hhmm.replace(/^0/, ""));
+  function update() {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Douala", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const now = Number(parts.find((p) => p.type === "hour").value) * 60 + Number(parts.find((p) => p.type === "minute").value);
+    const { where, open, close } = SITE.openNow;
+    const isOpen = now >= toMinutes(open) && now < toMinutes(close);
+    const t = TEXT[currentLang];
+    text.textContent = isOpen ? t.openNow(where, pretty(close)) : t.closedNow(where, pretty(open));
+    badge.classList.toggle("is-closed", !isOpen);
+    badge.hidden = false;
+  }
+  languageHooks.push(update);
+  setInterval(update, 60 * 1000);
+})();
+
+/* Stadium ticker: the list is written twice so the loop has no gap. */
+languageHooks.push(function ticker(t) {
+  const track = document.getElementById("ticker");
+  track.replaceChildren();
+  for (let copy = 0; copy < 2; copy++) {
+    t.ticker.forEach((item) => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      if (copy === 1) li.setAttribute("aria-hidden", "true"); // screen readers hear it once
+      track.append(li);
+    });
+  }
+});
+
+/* Quiz: one tap on a goal shows the matching discipline. */
+(function quiz() {
+  const options = document.getElementById("quiz-options");
+  const result = document.getElementById("quiz-result");
+  let chosen = null;
+
+  function showResult(t) {
+    if (!chosen) return;
+    const [, pick, why] = t.quiz[chosen];
+    document.getElementById("quiz-pick").textContent = pick;
+    document.getElementById("quiz-why").textContent = why;
+    document.getElementById("quiz-see").href = "#" + QUIZ_TARGET[chosen];
+    result.hidden = false;
+  }
+
+  languageHooks.push((t) => {
+    options.replaceChildren();
+    Object.entries(t.quiz).forEach(([key, [label]]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.textContent = label;
+      btn.setAttribute("aria-pressed", String(key === chosen));
+      btn.addEventListener("click", () => {
+        chosen = key;
+        options.querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        showResult(TEXT[currentLang]);
+      });
+      options.append(btn);
+    });
+    showResult(t);
+  });
+})();
+
+setLanguage(initialLanguage());
 
 /* Phone action bar: hide it over the intro (the page is self-explanatory there)
    and when the gym list or footer is on screen (the same buttons are visible). */
@@ -345,6 +518,17 @@ function startScene() {
       }
       return samplePart(parts, COUNT);
     },
+    medal() {
+      // Gold medal for the champions: a disc with a raised rim, hanging from a V-shaped ribbon.
+      return samplePart([
+        part(Cyl(0.58, 0.58, 0.1, 64), { y: -0.35, rx: HALF_PI }),
+        part(new THREE.TorusGeometry(0.5, 0.035, 8, 64), { y: -0.35, z: 0.06 }),
+        part(new THREE.TorusGeometry(0.26, 0.03, 8, 48), { y: -0.35, z: 0.06 }),
+        part(new THREE.BoxGeometry(0.3, 1.05, 0.02), { x: -0.27, y: 0.62, rz: -0.32 }),
+        part(new THREE.BoxGeometry(0.3, 1.05, 0.02), { x: 0.27, y: 0.62, rz: 0.32 }),
+        part(new THREE.TorusGeometry(0.12, 0.025, 8, 24), { y: 0.26 }),
+      ], COUNT);
+    },
     cup() {
       // Cafeteria: a cup with rising steam.
       const steam = [-0.15, 0.05, 0.22].map((x, k) => {
@@ -409,21 +593,24 @@ function startScene() {
   }
 
   /* ---- Where and how big each shape appears, per screen size ---- */
-  function layoutFor(name) {
+  // `faint`: the section asked (data-backdrop) for its shape to stay in the background on phones.
+  function layoutFor(name, faint = false) {
     const small = isSmall();
     if (name === "word") {
-      if (isShort()) return { x: view.w * 0.24, y: view.h * 0.05, s: 1, spin: 0, fade: 1 };
-      return { x: 0, y: view.h * (small ? 0.16 : 0.12), s: 1, spin: 0, fade: 1 };
+      if (isShort()) return { x: view.w * 0.24, y: view.h * 0.05, s: 1, spin: 0, swing: 0, fade: 1 };
+      return { x: 0, y: view.h * (small ? 0.16 : 0.12), s: 1, spin: 0, swing: 0, fade: 1 };
     }
     const short = isShort();
     const s = small ? Math.min(view.w * 0.42, view.h * 0.22) : short ? view.h * 0.24 : view.h * 0.27;
     // Shapes behind text-heavy sections: on phones they become a faint backdrop.
-    const backdrop = name === "ring" || name === "cup";
+    const backdrop = name === "ring" || name === "cup" || (faint && small);
     return {
       x: small ? 0 : short ? view.w * 0.3 : view.w * 0.2,
       y: small ? (backdrop ? 0 : view.h * 0.2) : 0,
       s: name === "ring" ? s * 1.15 : s,
       spin: 1,
+      // Flat objects (the medal) swing gently instead of turning edge-on.
+      swing: name === "medal" ? 1 : 0,
       // Behind text on phones and short screens: barely there, so text stays easy to read.
       fade: backdrop ? (small ? 0.1 : short ? 0.25 : name === "ring" ? 0.5 : 0.85) : 1,
     };
@@ -530,7 +717,7 @@ function startScene() {
   function measure() {
     stops = sections.map((el) => {
       const r = el.getBoundingClientRect();
-      return { name: el.dataset.shape, center: r.top + window.scrollY + r.height / 2 };
+      return { name: el.dataset.shape, faint: el.hasAttribute("data-backdrop"), center: r.top + window.scrollY + r.height / 2 };
     });
   }
 
@@ -575,7 +762,7 @@ function startScene() {
   let smoothScroll = window.scrollY;
   let intro = reduceMotion ? 1 : 0; // the opening moment: dust fuses into FUSION
   const smooth = new THREE.Vector3(); // x, y, scale of the object (eased)
-  let smoothSpin = 0, smoothFade = 1, spinAngle = 0;
+  let smoothSpin = 0, smoothSwing = 0, smoothFade = 1, spinAngle = 0;
   const clock = new THREE.Clock();
   const ease = (t) => 1 - Math.pow(1 - t, 3);
 
@@ -609,7 +796,7 @@ function startScene() {
     uniforms.uMix.value = mix;
 
     // Blend position, size, spin and opacity between the two layouts.
-    const la = layoutFor(fromName === "cloud" ? "word" : fromName), lb = layoutFor(toName);
+    const la = layoutFor(fromName === "cloud" ? "word" : fromName, a.faint), lb = layoutFor(toName, b.faint);
     const k = mix * mix * (3 - 2 * mix);
     const target = new THREE.Vector3(
       THREE.MathUtils.lerp(la.x, lb.x, k),
@@ -619,6 +806,7 @@ function startScene() {
     smooth.lerp(target, reduceMotion ? 1 : 0.12);
     smoothSpin += (THREE.MathUtils.lerp(la.spin, lb.spin, k) - smoothSpin) * 0.08;
     smoothFade += (THREE.MathUtils.lerp(la.fade, lb.fade, k) - smoothFade) * 0.08;
+    smoothSwing += (THREE.MathUtils.lerp(la.swing, lb.swing, k) - smoothSwing) * 0.08;
 
     points.position.set(smooth.x, smooth.y, 0);
     points.scale.setScalar(smooth.z);
@@ -629,7 +817,8 @@ function startScene() {
     if (!reduceMotion) spinAngle += dt * 0.35;
     const tiltX = pointer.active && !reduceMotion ? pointer.y * 0.25 : 0;
     const tiltY = pointer.active && !reduceMotion ? pointer.x * 0.3 : 0;
-    points.rotation.y = (spinAngle % (Math.PI * 2)) * smoothSpin + tiltY;
+    const turn = THREE.MathUtils.lerp(spinAngle % (Math.PI * 2), Math.sin(spinAngle * 1.6) * 0.55, smoothSwing);
+    points.rotation.y = turn * smoothSpin + tiltY;
     points.rotation.x = 0.18 * smoothSpin + tiltX;
 
     // Pointer position in camera space, at the object's depth.

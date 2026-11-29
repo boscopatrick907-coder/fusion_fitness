@@ -6,6 +6,7 @@
   --plum: #2A1030;       /* text and particle ink */
   --mauve: #8A7390;      /* muted text */
   --gold: #E8B04A;       /* accent */
+  --green: #1E8E55;      /* "open now" */
   --verb: rgba(216, 27, 96, 0.13); /* the giant verbs behind the 3D object */
   /* The yellow-and-red diagonal stripes painted on the club's walls. */
   --stripes: repeating-linear-gradient(-45deg, var(--gold) 0 7px, var(--raspberry) 7px 14px);
@@ -228,12 +229,12 @@ main, .footer, .nav { position: relative; z-index: 1; }
 .d-copy p { margin: 0; max-width: 23rem; }
 
 /* --- After the session, join, visit ------------------------------------------ */
-.after, .join, .visit {
+.after, .join, .visit, .quiz, .champions, .kids, .voice {
   position: relative;
   padding: 18vh var(--gutter);
 }
 
-.after h2, .join h2, .visit h2 {
+.after h2, .join h2, .visit h2, .quiz h2, .champions h2, .kids h2 {
   font-family: var(--display);
   font-weight: 900;
   text-transform: uppercase;
@@ -245,7 +246,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
 
 .after-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 19rem)); /* four services: 2 x 2 */
+  grid-template-columns: repeat(2, minmax(0, 19rem)); /* six services: 2 columns, beside the 3D cup */
   gap: 20px;
 }
 .after-grid article {
@@ -330,6 +331,191 @@ main, .footer, .nav { position: relative; z-index: 1; }
 .footer p { margin: 0; }
 .footer p:first-child { font-weight: 600; color: var(--plum); }
 
+/* --- Hero extras --------------------------------------------------------------- */
+.open-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 8px 16px 8px 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 6px 20px -10px rgba(42, 16, 48, 0.4);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.open-now .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 0 rgba(30, 142, 85, 0.5);
+  animation: pulse 2s ease-out infinite;
+}
+.open-now.is-closed .dot { background: var(--mauve); animation: none; }
+@keyframes pulse { to { box-shadow: 0 0 0 10px rgba(30, 142, 85, 0); } }
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+/* --- Ticker: an LED board around a stadium, edged with the club's stripes ------ */
+.ticker {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--plum);
+  border-block: 6px solid transparent;
+  border-image: var(--stripes) 1;
+}
+.ticker-track {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 14px 0;
+  list-style: none;
+  animation: ticker 48s linear infinite;
+}
+.ticker-track li {
+  display: flex;
+  align-items: center;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #fff;
+  white-space: nowrap;
+}
+.ticker-track li::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin: 0 28px;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+.ticker-track li:nth-child(odd) { color: var(--gold); }
+@keyframes ticker { to { transform: translateX(-50%); } }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; flex-wrap: wrap; width: auto; padding-inline: var(--gutter); }
+  .open-now .dot { animation: none; }
+  .ticker-track li[aria-hidden="true"] { display: none; }
+}
+
+/* --- Quiz ------------------------------------------------------------------- */
+.panel { max-width: 36rem; }
+.quiz-hint { margin: -16px 0 20px; color: var(--mauve); }
+.quiz-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip {
+  font: 600 0.9375rem var(--body);
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--plum);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--plum);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.chip:hover { border-color: var(--raspberry); }
+.chip[aria-pressed="true"] { background: var(--raspberry); border-color: var(--raspberry); color: #fff; }
+
+.quiz-result {
+  margin-top: 24px;
+  padding: 24px;
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: 0 18px 44px -20px rgba(216, 27, 96, 0.45);
+  border-top: 8px solid transparent;
+  border-image: var(--stripes) 1;
+}
+.quiz-pick {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1.1;
+}
+.quiz-result p:not(.quiz-pick) { margin: 0; }
+.quiz-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+
+/* --- Champions ---------------------------------------------------------------- */
+.champ-lede { margin: -12px 0 28px; max-width: 30rem; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.timeline li {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  column-gap: 16px;
+  align-items: baseline;
+}
+.timeline .year {
+  grid-row: span 2;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 2.75rem;
+  line-height: 1;
+  color: var(--raspberry);
+}
+.timeline strong { font-size: 1.125rem; }
+.timeline li > span:last-child { color: var(--mauve); font-size: 0.9375rem; }
+.source { margin: 28px 0 0; font-size: 0.8125rem; color: var(--mauve); }
+
+/* --- Kids --------------------------------------------------------------------- */
+.kids p { max-width: 30rem; margin: -12px 0 20px; }
+.tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.tags li { padding: 10px 18px; border-radius: 999px; background: var(--rose); font-weight: 600; }
+
+/* --- A member's words ----------------------------------------------------------- */
+.voice figure { margin: 0; max-width: 40rem; } /* left, so the 3D ring sits beside it */
+.voice blockquote {
+  margin: 0;
+  padding-left: 20px;
+  border-left: 6px solid transparent;
+  border-image: var(--stripes) 1;
+  font-style: italic;
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  line-height: 1.3;
+  color: var(--plum);
+}
+.voice-translation { margin: 16px 0 0; color: var(--mauve); }
+.voice figcaption { margin-top: 16px; font-size: 0.875rem; font-weight: 600; }
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 28px 0 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+}
+.stars { color: var(--gold); letter-spacing: 2px; white-space: nowrap; }
+
+/* --- First visit: a real sequence, so it is numbered ------------------------------ */
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 17rem));
+  gap: 24px 28px;
+}
+.steps li { counter-increment: step; display: grid; gap: 4px; }
+.steps li::before {
+  content: counter(step);
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--raspberry);
+}
+.steps strong { font-size: 1.125rem; }
+.steps span { color: var(--plum); }
+
+.best-time { margin: 0 0 24px; max-width: 34rem; color: var(--plum); }
+
 /* --- Phone action bar ------------------------------------------------------ */
 .action-bar { display: none; }
 
@@ -345,7 +531,20 @@ main, .footer, .nav { position: relative; z-index: 1; }
     padding: 20px;
     margin: 0 -4px;
   }
-  .after-grid, .gyms { grid-template-columns: 1fr; }
+  .after-grid, .gyms, .steps { grid-template-columns: 1fr; }
+  /* Long sections become readable cards over the particles. */
+  .quiz .panel, .champions .panel, .kids .panel {
+    background: rgba(255, 250, 251, 0.92);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin: 0 -4px;
+  }
+  /* Leave room above the champions card so the gold medal is seen first. */
+  .champions { padding-top: 52svh; }
+  .timeline li { grid-template-columns: 4.5rem 1fr; }
+  .timeline .year { font-size: 2.25rem; }
   .nav .pill { display: none; }
 
   .action-bar {
