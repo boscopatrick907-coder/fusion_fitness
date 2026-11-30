@@ -22,11 +22,12 @@ const SITE = {
   phone: "+237 6 94 05 35 57", // shows the "Call us" buttons
   whatsapp: "", // digits only, e.g. "2376XXXXXXXX" -> shows a WhatsApp button
   // `maps` is what the Directions button searches for in Google Maps.
-  // Add `hours` and a `landmark` for each gym as soon as the owner confirms them.
+  // All four gyms keep the same hours (confirmed by the client). Add a `landmark`
+  // for each gym when known.
   gyms: [
-    { name: "Borne 15", area: "Yaoundé", maps: "Borne 15, Yaoundé, Cameroun" },
-    { name: "Nsam", area: "Yaoundé", maps: "Nsam, Yaoundé, Cameroun" },
-    { name: "Superette", area: "Yaoundé", maps: "Superette, Biyem-Assi, Yaoundé, Cameroun" },
+    { name: "Borne 15", area: "Yaoundé", hours: "05:30–22:00 (7/7)", maps: "Borne 15, Yaoundé, Cameroun" },
+    { name: "Nsam", area: "Yaoundé", hours: "05:30–22:00 (7/7)", maps: "Nsam, Yaoundé, Cameroun" },
+    { name: "Superette", area: "Yaoundé", hours: "05:30–22:00 (7/7)", maps: "Superette, Biyem-Assi, Yaoundé, Cameroun" },
     {
       name: "TKC", area: "Biyem-Assi, Yaoundé", hours: "05:30–22:00 (7/7)",
       landmark: { en: "Near the Express roundabout", fr: "Près du rond-point Express" },
@@ -34,7 +35,8 @@ const SITE = {
     },
   ],
   // Drives the live "Open now" badge (Yaoundé time).
-  openNow: { where: "Biyem-Assi", open: "05:30", close: "22:00" },
+  // Same hours in all four gyms.
+  openNow: { open: "05:30", close: "22:00" },
   facebook: "https://www.facebook.com/complexefusionfitness/",
   instagram: "https://www.instagram.com/complexe_fusion_fitness/",
 };
@@ -52,8 +54,8 @@ const TEXT = {
     scrollCue: "Scroll to see each discipline",
     openState: "Open",
     closedState: "Closed",
-    openDetail: (w, close) => `${w}, until ${close}`,
-    closedDetail: (w, open) => `${w} opens at ${open}`,
+    openDetail: (close) => `All 4 gyms, until ${close}`,
+    closedDetail: (open) => `All 4 gyms open at ${open}`,
     proof1: "Cameroon Judo Cup winners 2020",
     proof2: "4.0 on Google, 144 reviews",
     proof3: "Hammam, sauna and massage",
@@ -69,6 +71,22 @@ const TEXT = {
     d5: "Boxing",
     d5t: "Footwork, pads and the heavy bag. A workout that also teaches you to stay calm under pressure.",
     dCall: "Call to ask about times and prices",
+    insideLabel: "In this room",
+    in_weight1: "Free weights",
+    in_weight2: "Machines",
+    in_weight3: "Benches",
+    in_fitness1: "Treadmills",
+    in_fitness2: "Spinning bikes",
+    in_fitness3: "Group sessions",
+    in_judo1: "Tatami mats",
+    in_judo2: "Kids’ classes",
+    in_judo3: "Competition club",
+    in_karate1: "Kihon",
+    in_karate2: "Kata",
+    in_karate3: "Kumite",
+    in_boxing1: "Pads",
+    in_boxing2: "Heavy bags",
+    in_boxing3: "Footwork",
     quizTitle: "What brings you here?",
     quizHint: "Pick your goal and we will point you to the right room.",
     quizCall: "Call to start",
@@ -129,8 +147,8 @@ const TEXT = {
     scrollCue: "Faites défiler pour découvrir chaque discipline",
     openState: "Ouvert",
     closedState: "Fermé",
-    openDetail: (w, close) => `${w}, jusqu’à ${close}`,
-    closedDetail: (w, open) => `${w} ouvre à ${open}`,
+    openDetail: (close) => `Nos 4 salles, jusqu’à ${close}`,
+    closedDetail: (open) => `Nos 4 salles ouvrent à ${open}`,
     proof1: "Vainqueurs de la Coupe du Cameroun de judo 2020",
     proof2: "4,0 sur Google, 144 avis",
     proof3: "Hammam, sauna et massage",
@@ -146,6 +164,22 @@ const TEXT = {
     d5: "Boxe",
     d5t: "Jeu de jambes, pattes d’ours et sac de frappe. Un entraînement qui apprend aussi à rester calme sous pression.",
     dCall: "Appelez pour les horaires et les tarifs",
+    insideLabel: "Dans cette salle",
+    in_weight1: "Poids libres",
+    in_weight2: "Machines",
+    in_weight3: "Bancs",
+    in_fitness1: "Tapis de course",
+    in_fitness2: "Vélos de spinning",
+    in_fitness3: "Séances collectives",
+    in_judo1: "Tatamis",
+    in_judo2: "Cours enfants",
+    in_judo3: "Club de compétition",
+    in_karate1: "Kihon",
+    in_karate2: "Kata",
+    in_karate3: "Kumite",
+    in_boxing1: "Pattes d’ours",
+    in_boxing2: "Sacs de frappe",
+    in_boxing3: "Jeu de jambes",
     quizTitle: "Qu’est-ce qui vous amène ?",
     quizHint: "Choisissez votre objectif, on vous indique la bonne salle.",
     quizCall: "Appeler pour commencer",
@@ -331,11 +365,11 @@ languageHooks.push(function renderGyms(t) {
   function update() {
     const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Douala", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
     const now = Number(parts.find((p) => p.type === "hour").value) * 60 + Number(parts.find((p) => p.type === "minute").value);
-    const { where, open, close } = SITE.openNow;
+    const { open, close } = SITE.openNow;
     const isOpen = now >= toMinutes(open) && now < toMinutes(close);
     const t = TEXT[currentLang];
     state.textContent = isOpen ? t.openState : t.closedState;
-    text.textContent = isOpen ? t.openDetail(where, pretty(close)) : t.closedDetail(where, pretty(open));
+    text.textContent = isOpen ? t.openDetail(pretty(close)) : t.closedDetail(pretty(open));
     badge.classList.toggle("is-closed", !isOpen);
     badge.hidden = false;
   }
@@ -392,6 +426,7 @@ setLanguage(initialLanguage());
    the hero, so it scrolls away with it and leaves a clean edge, never a fade.
    nightLevel (1 = night, 0 = day) recolours the particles as the hero leaves. */
 let nightLevel = 1;
+let wordReveal = 0; // 0 = solid opening title, 1 = particle word (set by scrolling)
 (function nightSky() {
   const nav = document.querySelector(".nav");
   const hero = document.querySelector(".hero");
@@ -406,13 +441,134 @@ let nightLevel = 1;
     const t = Math.min(1, Math.max(0, (heroH - y - vh * 0.35) / (vh * 0.3)));
     nightLevel = t * t * (3 - 2 * t);
     nav.classList.toggle("on-night", y < heroH - 64);
+    // The solid title fades over the first bit of scrolling; the particles take over.
+    const solid = 1 - Math.min(1, y / (vh * 0.12));
+    root.setProperty("--word-solid", solid.toFixed(3));
+    wordReveal = 1 - solid;
   }
   window.addEventListener("scroll", update, { passive: true });
   window.addEventListener("resize", update);
   update();
 })();
 
-/* The hero text appears right after the opening "strike". If the 3D cannot run
+/* ---- The opening title ----
+   FUSION appears as real letters rising through a mask, one after another, like
+   the title card of a fight-night broadcast. When the visitor starts to scroll,
+   the solid letters fade and the 3D particles take their place (same font, same
+   spot), then re-form into each discipline's object. */
+const WORD = "FUSION";
+let ink = null;       // the letters' real ink box, measured once the font is loaded
+
+// Measure FUSION as drawn at 300px, relative to its alphabetic baseline point.
+function measureInk() {
+  const c = document.createElement("canvas");
+  c.width = 1400;
+  c.height = 420;
+  const ctx = c.getContext("2d");
+  ctx.font = '900 300px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const ox = c.width / 2, oy = 320;
+  ctx.fillText(WORD, ox, oy);
+  const data = ctx.getImageData(0, 0, c.width, c.height).data;
+  let minX = Infinity, maxX = 0, minY = Infinity, maxY = 0;
+  for (let y = 0; y < c.height; y += 2) {
+    for (let x = 0; x < c.width; x += 2) {
+      if (data[(y * c.width + x) * 4 + 3] > 128) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+  const left = ox - ctx.measureText(WORD).width / 2;
+  ink = {
+    w: maxX - minX,
+    h: maxY - minY,
+    left: minX - ox,
+    top: minY - oy,
+    bottom: maxY - oy,
+    cx: (minX + maxX) / 2 - ox,
+    cy: (minY + maxY) / 2 - oy,
+    starts: [...WORD].map((_, i) => left + ctx.measureText(WORD.slice(0, i)).width - ox),
+  };
+}
+
+// The free space for the word, in px: above the hero text or beside it,
+// whichever lets it be biggest (French text is longer; phones differ).
+function wordSlot() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const aspect = ink ? ink.w / ink.h : 3.4;
+  const gutter = Math.max(16, vw * 0.05);
+  const r = document.querySelector(".hero-copy").getBoundingClientRect();
+  const copyTop = r.top + window.scrollY; // as at the top of the page
+  const top = document.querySelector(".nav").offsetHeight + 12;
+  const fit = (l, t, rr, b) => {
+    const w = rr - l, h = b - t;
+    if (w < 120 || h < 50) return null;
+    const width = Math.min(w * 0.92, h * 0.8 * aspect, 1100);
+    return { width, cx: (l + rr) / 2, cy: (t + b) / 2 };
+  };
+  const options = [
+    fit(gutter, top, vw - gutter, Math.min(copyTop - 20, vh - 20)), // above the text
+    fit(r.right + 32, top, vw - gutter, vh - 32),                   // beside the text
+  ].filter(Boolean).sort((a, b) => b.width - a.width);
+  return options[0] || { width: vw * 0.6, cx: vw / 2, cy: vh * 0.3 };
+}
+
+const titleSvg = document.getElementById("title-word");
+const SVG_NS = "http://www.w3.org/2000/svg";
+function drawTitle() {
+  if (!ink) return;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const slot = wordSlot();
+  const k = slot.width / ink.w;
+  const ox = slot.cx - ink.cx * k, oy = slot.cy - ink.cy * k; // baseline point
+  titleSvg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
+  const pad = 30 * k;
+  const clip = document.createElementNS(SVG_NS, "clipPath");
+  clip.id = "title-clip";
+  const rect = document.createElementNS(SVG_NS, "rect");
+  rect.setAttribute("x", ox + ink.left * k - pad);
+  rect.setAttribute("y", oy + ink.top * k - pad);
+  rect.setAttribute("width", ink.w * k + 2 * pad);
+  rect.setAttribute("height", (ink.bottom - ink.top) * k + pad + 2); // ends at the baseline
+  clip.append(rect);
+  const defs = document.createElementNS(SVG_NS, "defs");
+  defs.append(clip);
+  const g = document.createElementNS(SVG_NS, "g");
+  g.setAttribute("clip-path", "url(#title-clip)");
+  [...WORD].forEach((ch, i) => {
+    const t = document.createElementNS(SVG_NS, "text");
+    t.setAttribute("x", ox + ink.starts[i] * k);
+    t.setAttribute("y", oy);
+    t.setAttribute("font-size", 300 * k);
+    t.setAttribute("class", "letter");
+    t.style.transitionDelay = `${i * 70}ms`; // one letter after another
+    t.textContent = ch;
+    g.append(t);
+  });
+  titleSvg.replaceChildren(defs, g);
+}
+
+// Start once the fonts are in (the letters and the hero text depend on them).
+(function startTitle() {
+  const fonts = document.fonts
+    ? Promise.race([
+        document.fonts.load('900 100px "Big Shoulders Display"').then(() => document.fonts.ready),
+        new Promise((r) => setTimeout(r, 2500)),
+      ])
+    : Promise.resolve();
+  fonts.then(() => {
+    measureInk();
+    drawTitle();
+    requestAnimationFrame(() => requestAnimationFrame(() => titleSvg.classList.add("is-in")));
+    setTimeout(() => showHero(), 450); // the headline follows the title
+  });
+  window.addEventListener("resize", drawTitle);
+  window.addEventListener("fusion:relayout", drawTitle);
+})();
+
+/* The hero text appears right after the opening title. If the 3D cannot run
    (or motion is reduced), show it at once; never leave it hidden. */
 const showHero = () => document.documentElement.classList.add("is-struck");
 setTimeout(showHero, 2800);
@@ -627,18 +783,11 @@ function startScene() {
         }
       }
     }
-    wordAspect = (maxX - minX) / Math.max(1, maxY - minY);
-    // Where each letter of FUSION ends on the canvas, so every particle knows its letter
-    // (the opening lands the letters one by one).
-    const left = c.width / 2 - ctx.measureText("FUSION").width / 2;
-    const ends = [1, 2, 3, 4, 5, 6].map((n) => left + ctx.measureText("FUSION".slice(0, n)).width);
     const k = wordBox.width / (maxX - minX); // fit the measured slot exactly
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const out = new Float32Array(COUNT * 3);
     for (let i = 0; i < COUNT; i++) {
       const j = Math.floor(Math.random() * (filled.length / 2)) * 2;
-      const letter = ends.findIndex((end) => filled[j] < end);
-      wordLetters[i] = letter < 0 ? 5 : letter;
       out.set([
         (filled[j] + Math.random() * 2 - cx) * k,
         -(filled[j + 1] + Math.random() * 2 - cy) * k,
@@ -648,34 +797,12 @@ function startScene() {
     return out;
   }
 
-  /* ---- Where the hero word goes ----
-     Measured from the real page, not guessed: the free space above the hero
-     text, or beside it, whichever lets FUSION be biggest. French text is longer
-     than English, phones differ in size; this keeps the word visible for all. */
-  let wordAspect = 3.4; // width / height of the inked letters (updated by wordShape)
-  const wordLetters = new Float32Array(COUNT); // 0..5: which letter of FUSION each particle belongs to
+  /* ---- Where the hero word goes: the same spot as the solid title (wordSlot). ---- */
   let wordBox = { x: 0, y: 0, width: 4 }; // world units
-  const heroCopy = document.querySelector(".hero-copy");
-  const navBar = document.querySelector(".nav");
 
   function measureWord() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const gutter = Math.max(16, vw * 0.05);
-    const r = heroCopy.getBoundingClientRect();
-    const copyTop = r.top + window.scrollY; // as at the top of the page
-    const top = navBar.offsetHeight + 12;
-    // Fit the word into a free rectangle (px), keeping a little air around it.
-    const fit = (l, t, rr, b) => {
-      const w = rr - l, h = b - t;
-      if (w < 120 || h < 50) return null;
-      const width = Math.min(w * 0.92, h * 0.8 * wordAspect, 1100);
-      return { width, cx: (l + rr) / 2, cy: (t + b) / 2 };
-    };
-    const options = [
-      fit(gutter, top, vw - gutter, Math.min(copyTop - 20, vh - 20)), // above the text
-      fit(r.right + 32, top, vw - gutter, vh - 32),                   // beside the text
-    ].filter(Boolean).sort((a, b) => b.width - a.width);
-    const best = options[0] || { width: vw * 0.6, cx: vw / 2, cy: vh * 0.3 };
+    const best = wordSlot();
     wordBox = {
       x: (best.cx / vw - 0.5) * view.w,
       y: (0.5 - best.cy / vh) * view.h,
@@ -714,22 +841,11 @@ function startScene() {
   geometry.setAttribute("aFrom", aFrom);
   geometry.setAttribute("aTo", aTo);
   geometry.setAttribute("aRand", new THREE.BufferAttribute(aRand, 4));
-  const aLetter = new THREE.BufferAttribute(new Float32Array(COUNT), 1);
-  geometry.setAttribute("aLetter", aLetter);
-
-  // Opening timing (seconds): a short beat, then one letter every LETTER_GAP.
-  // Each letter travels for FLIGHT seconds; letters overlap, so the whole word
-  // lands in about a second.
-  const HOLD = 0.1, LETTER_GAP = 0.09, FLIGHT = 0.55;
-  const LAST_HIT = 5 * LETTER_GAP + FLIGHT; // when N lands
-  const INTRO_END = LAST_HIT + 0.3;         // after the last dust settles
 
   const uniforms = {
     uMix: { value: 0 },
     uTurb: { value: reduceMotion ? 0 : 1 },
     uBurst: { value: 1 },  // how far particles fly mid-morph
-    uIntroOn: { value: 0 },   // 1 while the opening plays
-    uIntroTime: { value: -1 }, // seconds since the first letter set off
     uNight: { value: 1 },  // 1 over the night hero (glowing colours), 0 on the pink page (ink)
     uTime: { value: 0 },
     uSize: { value: isSmall() ? 15 : 19 },
@@ -755,8 +871,6 @@ function startScene() {
       attribute vec3 aFrom;
       attribute vec3 aTo;
       attribute vec4 aRand;
-      attribute float aLetter;
-      uniform float uIntroOn, uIntroTime;
       uniform float uMix, uTurb, uBurst, uNight, uTime, uSize, uPixelRatio, uPointerForce, uScale;
       uniform vec3 uPointer;
       uniform vec3 uPlum, uRaspberry, uGold, uGlowPink, uGlowGold, uGlowWhite;
@@ -781,18 +895,6 @@ function startScene() {
         // A gentle breathing so the shape feels alive.
         p += dir * 0.012 * sin(uTime * 1.4 + aRand.w * 6.2831) * uTurb;
 
-        // Opening: F, U, S, I, O, N fly in from in front of the camera one after
-        // another and land like punches, each with a small puff of dust.
-        float introAlpha = 1.0;
-        if (uIntroOn > 0.5) {
-          float t = (uIntroTime - aLetter * ${LETTER_GAP.toFixed(3)}) / ${FLIGHT.toFixed(3)};
-          float k = clamp(t, 0.0, 1.0);
-          vec3 start = aFrom * 1.5 + vec3(0.0, 0.0, 3.2) + dir * 0.6;
-          float e = 1.0 - pow(1.0 - k, 3.0);                      // glides in, settles softly
-          p = mix(start, aFrom, e);
-          p += dir * 0.04 * exp(-max(t - 1.0, 0.0) * 6.0) * step(1.0, t); // soft dust on landing
-          introAlpha = smoothstep(0.0, 0.3, t);
-        }
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
 
@@ -810,7 +912,7 @@ function startScene() {
         vec3 night = aRand.x < 0.45 ? uGlowPink : (aRand.x < 0.75 ? uGlowWhite : uGlowGold);
         vColor = mix(day, night, uNight);
         // Particles further back are paler: a cheap depth cue.
-        vAlpha = mix(0.3, 0.95, smoothstep(-8.0, -4.6, mv.z)) * introAlpha;
+        vAlpha = mix(0.3, 0.95, smoothstep(-8.0, -4.6, mv.z));
       }
     `,
     fragmentShader: /* glsl */ `
@@ -871,10 +973,6 @@ function startScene() {
     if (key === currentPair) return;
     currentPair = key;
     aFrom.array.set(getShape(fromName));
-    if (fromName === "word") {
-      aLetter.array.set(wordLetters);
-      aLetter.needsUpdate = true;
-    }
     aTo.array.set(getShape(toName));
     aFrom.needsUpdate = aTo.needsUpdate = true;
   }
@@ -895,9 +993,6 @@ function startScene() {
 
   /* ---- Animation loop ---- */
   let smoothScroll = window.scrollY;
-  let introTime = 0;
-  let introDone = reduceMotion;
-  if (introDone) showHero();
   const smooth = new THREE.Vector3(); // x, y, scale of the object (eased)
   let smoothSpin = 0, smoothSwing = 0, smoothFade = 1, spinAngle = 0;
   const clock = new THREE.Clock();
@@ -919,27 +1014,6 @@ function startScene() {
     let mix = THREE.MathUtils.clamp((t - 0.3) / 0.6, 0, 1);
 
     let fromName = a.name, toName = b.name;
-    let shake = 0;
-    if (!introDone) {
-      if (i > 0 || mix > 0) {
-        introDone = true; // visitor scrolled straight away: skip the intro
-        showHero();
-      } else {
-        introTime += dt;
-        const tt = introTime - HOLD;
-        uniforms.uIntroTime.value = tt;
-        // A small shake on each impact, fading fast.
-        for (let L = 0; L < 6; L++) {
-          const since = tt - (L * LETTER_GAP + FLIGHT);
-          if (since >= 0 && since < 0.4) shake = Math.max(shake, Math.exp(-since * 8));
-        }
-        if (tt >= LAST_HIT) showHero(); // the headline arrives with the last letter
-        if (tt >= INTRO_END) introDone = true;
-      }
-    }
-    uniforms.uIntroOn.value = introDone ? 0 : 1;
-    camera.position.x = (Math.random() - 0.5) * 0.018 * shake; // a gentle bump, not a jolt
-    camera.position.y = (Math.random() - 0.5) * 0.018 * shake;
     uniforms.uNight.value = nightLevel;
     usePair(fromName, toName);
     uniforms.uMix.value = mix;
@@ -967,7 +1041,9 @@ function startScene() {
       const start = THREE.MathUtils.clamp((smoothScroll - window.innerHeight * 0.04) / (window.innerHeight * 0.22), 0, 1);
       heroFade = 1 - 0.85 * start * (1 - mix);
     }
-    uniforms.uFade.value = smoothFade * heroFade;
+    // At the top the solid title shows; the particle word appears as the visitor scrolls.
+    const reveal = fromName === "word" ? Math.max(wordReveal, mix) : 1;
+    uniforms.uFade.value = smoothFade * heroFade * reveal;
 
     // Objects turn slowly; the word stays readable. Pointer tilts gently.
     if (!reduceMotion) spinAngle += dt * 0.35;
@@ -995,7 +1071,7 @@ function startScene() {
   window.addEventListener("fusion:shapes", () => { measure(); currentPair = null; });
   // During the opening the word must not slide: snap it to its new place instead.
   const snapWord = () => { const l = layoutFor("word"); smooth.set(l.x, l.y, 1); };
-  const onRelayout = () => { relayoutWord(); measure(); if (!introDone) snapWord(); };
+  const onRelayout = () => { relayoutWord(); measure(); snapWord(); };
   window.addEventListener("fusion:relayout", onRelayout);
   if (document.fonts) document.fonts.ready.then(onRelayout);
 

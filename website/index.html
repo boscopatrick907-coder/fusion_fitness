@@ -24,6 +24,8 @@
   <div class="night-sky" aria-hidden="true"></div>
   <!-- The 3D particle scene sits behind everything. -->
   <canvas id="scene" aria-hidden="true"></canvas>
+  <!-- Opening title: real letters that rise into place (drawn by main.js). -->
+  <svg class="title-word" id="title-word" aria-hidden="true"></svg>
 
   <header class="nav">
     <a class="brand" href="#top" aria-label="Fusion Fitness, back to top">Fusion<span>Fitness</span></a>
@@ -40,7 +42,7 @@
     <!-- HERO: the particles spell FUSION here -->
     <section class="hero" data-shape="word">
       <div class="hero-copy">
-        <!-- Opening status, set like the sign on a gym door: "OPEN ── Biyem-Assi, until 22:00" -->
+        <!-- Opening status, set like the sign on a gym door: "OPEN ── All 4 gyms, until 22:00" -->
         <p class="status" id="status" hidden><span class="status-state" id="status-state"></span><span class="status-rule" aria-hidden="true"></span><span id="status-detail"></span></p>
         <h1 class="hero-title" data-i18n="heroTitle">Five ways to train. One house.</h1>
         <p class="lede" data-i18n="heroLede">Weight room, fitness, judo, karate and boxing, then hammam, sauna and massage to recover. Four gyms in Yaoundé.</p>
@@ -64,7 +66,12 @@
           <p class="verb" aria-hidden="true" data-i18n="v1">Lift</p>
           <h2 data-i18n="d1">Weight room</h2>
           <p data-i18n="d1t">Free weights and machines for building strength at your own pace, whether it is your first session or your thousandth.</p>
-          <a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_weight1">Free weights</li>
+            <li data-i18n="in_weight2">Machines</li>
+            <li data-i18n="in_weight3">Benches</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
         </div>
       </section>
 
@@ -73,7 +80,12 @@
           <p class="verb" aria-hidden="true" data-i18n="v2">Move</p>
           <h2 data-i18n="d2">Fitness room</h2>
           <p data-i18n="d2t">Treadmills, spinning bikes and group sessions that build stamina session after session.</p>
-          <a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_fitness1">Treadmills</li>
+            <li data-i18n="in_fitness2">Spinning bikes</li>
+            <li data-i18n="in_fitness3">Group sessions</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
         </div>
       </section>
 
@@ -82,7 +94,12 @@
           <p class="verb" aria-hidden="true" data-i18n="v3">Throw</p>
           <h2 data-i18n="d3">Judo</h2>
           <p data-i18n="d3t">Learn to fall, to grip and to throw on the mat, with the club that won the Cameroon Judo Cup.</p>
-          <a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_judo1">Tatami mats</li>
+            <li data-i18n="in_judo2">Kids’ classes</li>
+            <li data-i18n="in_judo3">Competition club</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
         </div>
       </section>
 
@@ -91,7 +108,12 @@
           <p class="verb" aria-hidden="true" data-i18n="v4">Strike</p>
           <h2 data-i18n="d4">Karate</h2>
           <p data-i18n="d4t">Kihon, kata and kumite. Precision and control, from your first white belt onwards.</p>
-          <a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_karate1">Kihon</li>
+            <li data-i18n="in_karate2">Kata</li>
+            <li data-i18n="in_karate3">Kumite</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
         </div>
       </section>
 
@@ -100,7 +122,12 @@
           <p class="verb" aria-hidden="true" data-i18n="v5">Box</p>
           <h2 data-i18n="d5">Boxing</h2>
           <p data-i18n="d5t">Footwork, pads and the heavy bag. A workout that also teaches you to stay calm under pressure.</p>
-          <a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_boxing1">Pads</li>
+            <li data-i18n="in_boxing2">Heavy bags</li>
+            <li data-i18n="in_boxing3">Footwork</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
         </div>
       </section>
     </div>
