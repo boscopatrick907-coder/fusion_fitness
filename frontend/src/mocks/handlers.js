@@ -437,6 +437,14 @@ function diffDaysIso(endIso, startIso) {
   );
 }
 
+let mockSyncedUuids = new Set();
+let nextCheckinId = 100;
+
+export function resetMockCheckins() {
+  mockSyncedUuids = new Set();
+  nextCheckinId = 100;
+}
+
 export const handlers = [
   http.post("/api/v1/auth/login", async ({ request }) => {
     const body = await request.json().catch(() => ({}));
@@ -1498,5 +1506,139 @@ export const handlers = [
     };
     mockPayments[index] = updated;
     return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.get("/api/v1/checkins/active-members", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (!canWriteMembersMock(auth.user)) {
+      return HttpResponse.json(
+        {
+          code: "forbidden_role",
+          message: "You do not work the door of this service.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const url = new URL(request.url);
+    const serviceId = Number(url.searchParams.get("service") || 0);
+    if (!serviceId) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Choose a service.",
+          details: { service: ["Required."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    const todayIso = getTodayIsoDouala();
+    return HttpResponse.json(
+      {
+        service: serviceId,
+        today: todayIso,
+        generated_at: "2026-11-30T16:00:00Z",
+        members: [
+          {
+            member: 1,
+            name: "Jean-Baptiste Nguepi Tchatchouang",
+            phone: "+237690111222",
+            qr_token: "ff-qr-member-1-v1",
+            subscription: 1,
+            start_date: addDaysIso(todayIso, -10),
+            end_date: addDaysIso(todayIso, 20),
+            status: "active",
+          },
+          {
+            member: 2,
+            name: "Clarisse Bella",
+            phone: "+237677223344",
+            qr_token: "ff-qr-member-2-v1",
+            subscription: 2,
+            start_date: addDaysIso(todayIso, -35),
+            end_date: addDaysIso(todayIso, -5),
+            status: "active",
+          },
+          {
+            member: 3,
+            name: "Brice Moukoko",
+            phone: "+237655889900",
+            qr_token: "ff-qr-member-3-v1",
+            subscription: 3,
+            start_date: addDaysIso(todayIso, -27),
+            end_date: addDaysIso(todayIso, 3),
+            status: "active",
+          },
+          {
+            member: 4,
+            name: "Mireille Frozen",
+            phone: "+237699776655",
+            qr_token: "ff-qr-member-4-v1",
+            subscription: 4,
+            start_date: addDaysIso(todayIso, -15),
+            end_date: addDaysIso(todayIso, 15),
+            status: "frozen",
+          },
+        ],
+      },
+      { status: 200 }
+    );
+  }),
+
+  http.post("/api/v1/checkins/sync", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (!canWriteMembersMock(auth.user)) {
+      return HttpResponse.json(
+        {
+          code: "forbidden_role",
+          message: "You do not work the door of this service.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const items = Array.isArray(body?.items) ? body.items : [];
+
+    const results = items.map((item) => {
+      if (mockSyncedUuids.has(item.client_uuid)) {
+        return {
+          client_uuid: item.client_uuid,
+          outcome: "duplicate",
+          result: "accepted",
+          reason: "",
+          checkin: nextCheckinId,
+        };
+      }
+
+      mockSyncedUuids.add(item.client_uuid);
+
+      if (item.qr_token === "ff-qr-server-expired") {
+        return {
+          client_uuid: item.client_uuid,
+          outcome: "created",
+          result: "rejected",
+          reason: "expired",
+          checkin: 999,
+        };
+      }
+
+      return {
+        client_uuid: item.client_uuid,
+        outcome: "created",
+        result: "accepted",
+        reason: "",
+        checkin: nextCheckinId++,
+      };
+    });
+
+    return HttpResponse.json({ results }, { status: 200 });
   }),
 ];

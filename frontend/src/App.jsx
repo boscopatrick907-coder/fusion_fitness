@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useLiveQuery } from "dexie-react-hooks";
 import { LogOut } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
 import { logoutApi } from "./api/auth.js";
@@ -17,6 +18,9 @@ import {
 import { useSessionStore } from "./auth/sessionStore.js";
 import { AppShell, Button, useToastStore } from "./components/index.js";
 import { t } from "./i18n/index.js";
+import { db } from "./offline/db.js";
+import { flushCheckinQueue } from "./offline/syncEngine.js";
+import CheckInPage from "./pages/CheckInPage.jsx";
 import DesignSystemPage from "./pages/DesignSystemPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import MemberProfilePage from "./pages/MemberProfilePage.jsx";
@@ -38,9 +42,47 @@ function ProtectedLayout() {
   const clearSession = useSessionStore((state) => state.clearSession);
 
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isSyncingQueue, setIsSyncingQueue] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const addToast = useToastStore((state) => state.addToast);
+
+  const pendingCount = useLiveQuery(
+    () => db.checkinQueue.where("status").equals("pending").count(),
+    [],
+    0
+  );
+
+  const handleGlobalSync = useCallback(async () => {
+    if (!token || isSyncingQueue) return;
+    setIsSyncingQueue(true);
+    try {
+      await flushCheckinQueue(token);
+    } catch {
+      // Pending check-ins stay queued in Dexie until connectivity recovers.
+    } finally {
+      setIsSyncingQueue(false);
+    }
+  }, [token, isSyncingQueue]);
+
+  useEffect(() => {
+    function handleReconnectOrFocus() {
+      if (token && pendingCount > 0 && (typeof navigator === "undefined" || navigator.onLine)) {
+        handleGlobalSync();
+      }
+    }
+
+    window.addEventListener("online", handleReconnectOrFocus);
+    window.addEventListener("focus", handleReconnectOrFocus);
+    return () => {
+      window.removeEventListener("online", handleReconnectOrFocus);
+      window.removeEventListener("focus", handleReconnectOrFocus);
+    };
+  }, [token, pendingCount, handleGlobalSync]);
+
+  const navItems = getNavItemsForUser(user).map((item) =>
+    item.to === "/checkin" ? { ...item, badge: pendingCount } : item
+  );
 
   async function handleSignOut() {
     if (isSigningOut) return;
@@ -72,7 +114,12 @@ function ProtectedLayout() {
         user?.organization?.name ||
         t("common.subtitle")
       }
-      navItems={getNavItemsForUser(user)}
+      navItems={navItems}
+      offlineBannerProps={{
+        pendingCount,
+        isSyncing: isSyncingQueue,
+        onSyncNow: handleGlobalSync,
+      }}
       headerAction={
         <Button
           variant="ghost"
@@ -140,7 +187,7 @@ export default function App() {
               allowedRoles={[ROLES.MAIN_MANAGER, ROLES.SERVICE_MANAGER]}
               allowSalesOnly={false}
             >
-              <PlaceholderPage title={t("nav.checkin")} />
+              <CheckInPage />
             </RequireRole>
           }
         />
