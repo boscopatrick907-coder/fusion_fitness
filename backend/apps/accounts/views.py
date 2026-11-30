@@ -1,14 +1,23 @@
 from django.db import transaction
 from drf_spectacular.utils import extend_schema, inline_serializer
-from rest_framework import serializers, status
+from rest_framework import generics, serializers, status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
+from apps.catalog.permissions import parse_bool_param
+
 from .models import AuthToken
-from .serializers import LoginSerializer, MeSerializer
-from .services import login_with_pin
+from .permissions import IsOwnerOrMainManager
+from .serializers import (
+    LoginSerializer,
+    MeSerializer,
+    StaffCreateSerializer,
+    StaffSerializer,
+    StaffUpdateSerializer,
+)
+from .services import create_staff, login_with_pin, readable_staff_for, update_staff
 
 
 class LoginRateThrottle(AnonRateThrottle):
@@ -61,3 +70,55 @@ def logout(request):
 @permission_classes([IsAuthenticated])
 def me(request):
     return Response(MeSerializer(request.user).data)
+
+
+class StaffListCreateView(generics.ListCreateAPIView):
+    permission_classes = [IsOwnerOrMainManager]
+    serializer_class = StaffSerializer
+
+    def get_queryset(self):
+        qs = readable_staff_for(self.request.user).prefetch_related("gyms", "service_assignments__service").order_by(
+            "name", "id"
+        )
+        role = self.request.query_params.get("role")
+        if role:
+            qs = qs.filter(role=role)
+        gym_id = self.request.query_params.get("gym")
+        if gym_id:
+            qs = qs.filter(gyms__id=gym_id).distinct()
+        is_active = parse_bool_param(self.request, "is_active")
+        if is_active is not None:
+            qs = qs.filter(is_active=is_active)
+        return qs
+
+    @extend_schema(request=StaffCreateSerializer, responses={201: StaffSerializer})
+    def post(self, request, *args, **kwargs):
+        serializer = StaffCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = create_staff(
+            actor=request.user,
+            name=serializer.validated_data["name"],
+            phone=serializer.validated_data["phone"],
+            pin=serializer.validated_data["pin"],
+            role=serializer.validated_data["role"],
+            gyms=serializer.validated_data["gyms"],
+            services=serializer.validated_data.get("services", []),
+        )
+        return Response(StaffSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+class StaffDetailView(generics.RetrieveUpdateAPIView):
+    http_method_names = ["get", "patch", "head", "options"]
+    permission_classes = [IsOwnerOrMainManager]
+    serializer_class = StaffSerializer
+
+    def get_queryset(self):
+        return readable_staff_for(self.request.user).prefetch_related("gyms", "service_assignments__service")
+
+    @extend_schema(request=StaffUpdateSerializer, responses={200: StaffSerializer})
+    def patch(self, request, *args, **kwargs):
+        target = self.get_object()
+        serializer = StaffUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        target = update_staff(actor=request.user, target=target, data=serializer.validated_data)
+        return Response(StaffSerializer(target).data)

@@ -69,6 +69,36 @@ def service_manager(make_user, gym):
 
 
 @pytest.fixture
+def subscription_service(gym):
+    from apps.catalog.models import Service
+
+    return Service.objects.create(gym=gym, name="Weight Room", type=Service.ServiceType.SUBSCRIPTION)
+
+
+@pytest.fixture
+def daily_sales_service(gym):
+    from apps.catalog.models import Service
+
+    return Service.objects.create(gym=gym, name="Cafeteria", type=Service.ServiceType.DAILY_SALES)
+
+
+@pytest.fixture
+def plan(subscription_service):
+    from apps.catalog.models import Plan
+
+    return Plan.objects.create(service=subscription_service, name="Monthly", duration_days=30, price=15000)
+
+
+@pytest.fixture
+def sales_manager(make_user, gym, daily_sales_service):
+    from apps.catalog.models import UserService
+
+    user = make_user(User.Role.SERVICE_MANAGER, phone="690000004", gyms=[gym])
+    UserService.objects.create(user=user, service=daily_sales_service)
+    return user
+
+
+@pytest.fixture
 def api():
     return APIClient()
 
