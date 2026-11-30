@@ -6,9 +6,9 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from apps.catalog.permissions import parse_bool_param
+from apps.core.params import parse_bool_param, parse_choice_param, parse_int_param
 
-from .models import AuthToken
+from .models import AuthToken, User
 from .permissions import IsOwnerOrMainManager
 from .serializers import (
     LoginSerializer,
@@ -80,10 +80,10 @@ class StaffListCreateView(generics.ListCreateAPIView):
         qs = readable_staff_for(self.request.user).prefetch_related("gyms", "service_assignments__service").order_by(
             "name", "id"
         )
-        role = self.request.query_params.get("role")
+        role = parse_choice_param(self.request, "role", User.Role.values)
         if role:
             qs = qs.filter(role=role)
-        gym_id = self.request.query_params.get("gym")
+        gym_id = parse_int_param(self.request, "gym")
         if gym_id:
             qs = qs.filter(gyms__id=gym_id).distinct()
         is_active = parse_bool_param(self.request, "is_active")

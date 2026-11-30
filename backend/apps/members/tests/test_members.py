@@ -145,3 +145,17 @@ def test_members_permissions_matrix(
     assert client_for(sales_only_manager).post(MEMBERS, {"name": "X", "phone": "690444004"}, format="json").status_code == 403
     member_user = make_user(User.Role.MEMBER, phone="690000089")
     assert client_for(member_user).get(MEMBERS).status_code == 403
+
+
+def test_qr_token_never_copied_to_audit_log(client_for, main_manager, gym):
+    """The QR token opens the door at check-in, like a key: keep it out of the history."""
+    from apps.audit.models import AuditLog
+
+    c = client_for(main_manager)
+    member_id = c.post("/api/v1/members", {"name": "Awa", "phone": "690003333"}, format="json").json()["id"]
+    c.post(f"/api/v1/members/{member_id}/regenerate-qr")
+    entries = AuditLog.objects.filter(model="members.Member", object_id=str(member_id))
+    assert entries.count() == 2  # created, then QR regenerated: both still logged
+    for entry in entries:
+        assert "qr_token" not in (entry.before or {})
+        assert "qr_token" not in (entry.after or {})

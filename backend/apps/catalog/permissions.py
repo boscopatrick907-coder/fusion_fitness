@@ -57,14 +57,5 @@ def resolve_gym_for_user(user, gym_id=None):
     return gym
 
 
-def parse_bool_param(request, name):
-    """Parse an optional query string boolean (?active=true/false) or raise ValidationError."""
-    raw = request.query_params.get(name)
-    if raw is None or raw == "":
-        return None
-    lowered = raw.strip().lower()
-    if lowered in ("true", "1", "yes"):
-        return True
-    if lowered in ("false", "0", "no"):
-        return False
-    raise exceptions.ValidationError({name: [_("Must be true or false.")]})
+# Kept here so existing imports keep working; the code lives in apps.core.params.
+from apps.core.params import parse_bool_param  # noqa: E402,F401

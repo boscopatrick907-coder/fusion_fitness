@@ -7,11 +7,11 @@ from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from apps.accounts.permissions import gyms_for
 from apps.catalog.permissions import resolve_gym_for_user
+from apps.core.params import parse_int_param
 
 from .models import Member
-from .permissions import CanReadMembers, CanWriteMembers
+from .permissions import CanReadMembers, CanWriteMembers, visible_members
 from .serializers import MemberCreateSerializer, MemberSerializer, MemberUpdateSerializer
 from .services import regenerate_member_qr, register_member, update_member
 
@@ -25,8 +25,8 @@ class MemberListCreateView(generics.ListCreateAPIView):
         return [CanReadMembers()]
 
     def get_queryset(self):
-        qs = Member.objects.filter(gym__in=gyms_for(self.request.user))
-        gym_id = self.request.query_params.get("gym")
+        qs = visible_members(self.request.user)
+        gym_id = parse_int_param(self.request, "gym")
         if gym_id:
             qs = qs.filter(gym_id=gym_id)
 
@@ -65,7 +65,7 @@ class MemberDetailView(generics.RetrieveUpdateAPIView):
         return [CanReadMembers()]
 
     def get_queryset(self):
-        return Member.objects.filter(gym__in=gyms_for(self.request.user))
+        return visible_members(self.request.user)
 
     @extend_schema(request=MemberUpdateSerializer, responses={200: MemberSerializer})
     def patch(self, request, *args, **kwargs):
@@ -81,6 +81,6 @@ class MemberDetailView(generics.RetrieveUpdateAPIView):
 @permission_classes([CanWriteMembers])
 def regenerate_qr(request, pk):
     """Issue a new QR token for a member (e.g. if their card was lost)."""
-    member = get_object_or_404(Member.objects.filter(gym__in=gyms_for(request.user)), pk=pk)
+    member = get_object_or_404(visible_members(request.user), pk=pk)
     member = regenerate_member_qr(user=request.user, member=member)
     return Response(MemberSerializer(member).data)

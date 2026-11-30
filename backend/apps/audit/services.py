@@ -9,8 +9,9 @@ Use these helpers from any app to log a change:
 """
 from .models import AuditLog
 
-# Never copy these into the log (the hashed PIN is still a secret).
-SECRET_FIELDS = {"password"}
+# Never copy these into the log: the hashed PIN is still a secret, and a
+# member's QR token opens the door at check-in, like a key.
+SECRET_FIELDS = {"password", "qr_token"}
 
 
 def snapshot(instance):

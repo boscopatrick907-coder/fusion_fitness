@@ -37,3 +37,18 @@ class CanWriteMembers(BasePermission):
         if user.role == User.Role.SERVICE_MANAGER:
             return has_subscription_service(user)
         return False
+
+
+def visible_members(user):
+    """
+    Members this user may see. Always filter member querysets with this.
+      - owner / main manager: every member of their gyms
+      - service manager: members of their gyms. Step 3 (subscriptions) narrows
+        this to members subscribed to their services, plus members they
+        registered themselves (CLAUDE.md section 5).
+    """
+    from apps.accounts.permissions import gyms_for
+
+    from .models import Member
+
+    return Member.objects.filter(gym__in=gyms_for(user))

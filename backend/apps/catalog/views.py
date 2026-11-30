@@ -10,7 +10,9 @@ from apps.audit.services import record, snapshot
 from apps.core.exceptions import ApiError
 
 from .models import Plan, Service
-from .permissions import parse_bool_param, services_for
+from apps.core.params import parse_bool_param, parse_choice_param, parse_int_param
+
+from .permissions import services_for
 from .serializers import (
     PlanCreateSerializer,
     PlanSerializer,
@@ -31,10 +33,10 @@ class ServiceListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         qs = services_for(self.request.user).select_related("gym")
-        gym_id = self.request.query_params.get("gym")
+        gym_id = parse_int_param(self.request, "gym")
         if gym_id:
             qs = qs.filter(gym_id=gym_id)
-        service_type = self.request.query_params.get("type")
+        service_type = parse_choice_param(self.request, "type", Service.ServiceType.values)
         if service_type:
             qs = qs.filter(type=service_type)
         active = parse_bool_param(self.request, "active")
@@ -101,10 +103,10 @@ class PlanListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         qs = Plan.objects.filter(service__in=services_for(self.request.user)).select_related("service", "service__gym")
-        service_id = self.request.query_params.get("service")
+        service_id = parse_int_param(self.request, "service")
         if service_id:
             qs = qs.filter(service_id=service_id)
-        gym_id = self.request.query_params.get("gym")
+        gym_id = parse_int_param(self.request, "gym")
         if gym_id:
             qs = qs.filter(service__gym_id=gym_id)
         active = parse_bool_param(self.request, "active")
