@@ -9,6 +9,7 @@ api_v1 = [
     path("health", health, name="health"),
     path("auth/", include("apps.accounts.urls")),
     path("", include("apps.catalog.urls")),
+    path("", include("apps.members.urls")),
 ]
 
 if settings.DEBUG:
