@@ -21,7 +21,9 @@ import DesignSystemPage from "./pages/DesignSystemPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import MemberProfilePage from "./pages/MemberProfilePage.jsx";
 import MembersPage from "./pages/MembersPage.jsx";
+import PaymentsPage from "./pages/PaymentsPage.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
+import QuickSubscribePage from "./pages/QuickSubscribePage.jsx";
 import ServicesPage from "./pages/ServicesPage.jsx";
 import StaffPage from "./pages/StaffPage.jsx";
 
@@ -186,7 +188,19 @@ export default function App() {
               ]}
               allowSalesOnly={false}
             >
-              <PlaceholderPage title={t("nav.payments")} />
+              <PaymentsPage />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/payments/new"
+          element={
+            <RequireRole
+              allowedRoles={[ROLES.MAIN_MANAGER, ROLES.SERVICE_MANAGER]}
+              allowSalesOnly={false}
+            >
+              <QuickSubscribePage />
             </RequireRole>
           }
         />

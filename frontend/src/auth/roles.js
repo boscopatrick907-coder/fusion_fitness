@@ -117,6 +117,20 @@ export function canManageStaffMember(actor, target) {
 }
 
 /**
+ * True when the user can sell or renew subscriptions (`main_manager` or subscription `service_manager`).
+ */
+export function canWriteSubscriptions(user) {
+  return canWriteMembers(user);
+}
+
+/**
+ * True when the user may cancel recorded payments (`main_manager` only).
+ */
+export function canCancelPayments(user) {
+  return Boolean(user && user.role === ROLES.MAIN_MANAGER);
+}
+
+/**
  * Resolve the default landing route after authentication based on role and assigned services.
  */
 export function getDefaultRouteForUser(user) {

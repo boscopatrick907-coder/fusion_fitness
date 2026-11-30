@@ -180,3 +180,46 @@ export function getInitials(name) {
 
   return `${parts[0][0] || ""}${parts[parts.length - 1][0] || ""}`.toUpperCase();
 }
+
+/**
+ * Preview a subscription's new YYYY-MM-DD end date using Africa/Douala calendar rules:
+ * if still active (`daysRemaining >= 0`), extends from `currentEndDate`; otherwise from today.
+ */
+export function previewRenewalEndDate(
+  currentEndDate,
+  durationDays,
+  referenceDate = new Date()
+) {
+  const days = Number(durationDays);
+  if (!Number.isFinite(days) || days < 1) {
+    return "";
+  }
+
+  let baseParts = getDoualaCalendarParts(referenceDate);
+  if (currentEndDate) {
+    const remaining = daysRemaining(currentEndDate, referenceDate);
+    if (remaining !== null && remaining >= 0) {
+      const dateOnlyMatch = DATE_ONLY_PATTERN.exec(String(currentEndDate).trim());
+      if (dateOnlyMatch) {
+        baseParts = {
+          year: Number(dateOnlyMatch[1]),
+          month: Number(dateOnlyMatch[2]),
+          day: Number(dateOnlyMatch[3]),
+        };
+      } else {
+        const parsed = parseDateValue(currentEndDate);
+        if (parsed) {
+          baseParts = getDoualaCalendarParts(parsed);
+        }
+      }
+    }
+  }
+
+  const endUtc = new Date(
+    Date.UTC(baseParts.year, baseParts.month - 1, baseParts.day + Math.round(days))
+  );
+  const yyyy = endUtc.getUTCFullYear();
+  const mm = String(endUtc.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(endUtc.getUTCDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}

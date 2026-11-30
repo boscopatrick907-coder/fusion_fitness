@@ -1,0 +1,221 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import App from "../App.jsx";
+import { useSessionStore } from "../auth/sessionStore.js";
+import { useToastStore } from "../components/index.js";
+import {
+  mockUsers,
+  resetMockBilling,
+  resetMockCatalog,
+  resetMockMembers,
+} from "../mocks/handlers.js";
+
+function renderApp(initialRoute = "/payments") {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialRoute]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+function signInAs(roleKey) {
+  act(() => {
+    useSessionStore
+      .getState()
+      .setSession(`mock-token-${roleKey}`, mockUsers[roleKey], "2026-12-07T10:00:00Z");
+  });
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  resetMockMembers();
+  resetMockCatalog();
+  resetMockBilling();
+  act(() => {
+    useSessionStore.getState().clearSession();
+    useToastStore.getState().clearToasts();
+  });
+});
+
+describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
+  it("completes Quick Subscribe & Pay without sending client amount and shows receipt", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    signInAs("service_manager");
+    renderApp("/payments/new");
+
+    // Step 1: Select Brice Moukoko (no existing subscriptions)
+    const pickBrice = await screen.findByRole("button", {
+      name: /brice moukoko/i,
+    });
+    await user.click(pickBrice);
+
+    // Step 2: Select Weight Room + Monthly Pass (default first plan)
+    expect(
+      await screen.findByText(/new subscription starting today/i)
+    ).toBeInTheDocument();
+
+    // Step 3: Pick MTN MoMo and confirm
+    await user.click(screen.getByRole("button", { name: /mtn momo/i }));
+    await user.click(
+      screen.getByRole("button", { name: /confirm & record payment/i })
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /payment recorded/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText("15 000 FCFA")).toBeInTheDocument();
+
+    const postCall = fetchSpy.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith("/subscriptions") && init?.method === "POST"
+    );
+    expect(postCall).toBeTruthy();
+    const body = JSON.parse(postCall[1].body);
+    expect(body).toEqual({ member: 3, plan: 1, method: "mtn_momo" });
+    expect(body).not.toHaveProperty("amount");
+  });
+
+  it("switches Quick Subscribe to renewal mode when selected member already holds the service", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    signInAs("main_manager");
+    renderApp("/payments/new");
+
+    const pickJean = await screen.findByRole("button", {
+      name: /jean-baptiste nguepi/i,
+    });
+    await user.click(pickJean);
+
+    expect(
+      await screen.findByText(/existing subscription found — this will renew/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /orange money/i }));
+    await user.click(
+      screen.getByRole("button", { name: /confirm renewal & payment/i })
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /payment recorded/i })
+    ).toBeInTheDocument();
+    const renewCall = fetchSpy.mock.calls.find(
+      ([url, init]) =>
+        String(url).includes("/subscriptions/1/renew") && init?.method === "POST"
+    );
+    expect(renewCall).toBeTruthy();
+  });
+
+  it("renders live subscriptions & payment history on MemberProfilePage and supports 1-tap Renew", async () => {
+    const user = userEvent.setup();
+    signInAs("main_manager");
+    renderApp("/members/1");
+
+    expect(
+      await screen.findByText(/weight room · monthly pass/i)
+    ).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.getByText("15 000 FCFA")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^renew$/i }));
+
+    const dialog = screen.getByRole("dialog", { name: /renew weight room/i });
+    await user.click(within(dialog).getByRole("button", { name: /orange money/i }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /confirm renewal/i })
+    );
+
+    expect(
+      await screen.findByText("Subscription renewed and payment recorded")
+    ).toBeInTheDocument();
+  });
+
+  it("allows main_manager to filter and cancel payments with a required reason while keeping row visible", async () => {
+    const user = userEvent.setup();
+    signInAs("main_manager");
+    renderApp("/payments");
+
+    const firstCard = await screen.findByTestId("payment-card-1");
+    expect(within(firstCard).getByText("15 000 FCFA")).toBeInTheDocument();
+
+    await user.click(
+      within(firstCard).getByRole("button", { name: /cancel payment/i })
+    );
+
+    const dialog = screen.getByRole("dialog", { name: /cancel payment\?/i });
+    await user.click(
+      within(dialog).getByRole("button", { name: /confirm cancellation/i })
+    );
+    expect(
+      within(dialog).getByText(/please enter at least 3 characters/i)
+    ).toBeInTheDocument();
+
+    await user.type(
+      within(dialog).getByLabelText(/cancellation reason/i),
+      "Duplicate entry by mistake"
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: /confirm cancellation/i })
+    );
+
+    expect(await screen.findByText("Payment cancelled")).toBeInTheDocument();
+    const updatedCard = screen.getByTestId("payment-card-1");
+    expect(within(updatedCard).getByText("Cancelled")).toBeInTheDocument();
+    expect(
+      within(updatedCard).getByText(/duplicate entry by mistake/i)
+    ).toBeInTheDocument();
+  });
+
+  it("enforces role permissions across service_manager, owner, and sales_manager", async () => {
+    // service_manager: can open /payments and start Quick subscribe, cannot cancel payments
+    signInAs("service_manager");
+    renderApp("/payments");
+    expect(
+      await screen.findByRole("button", { name: /quick subscribe & pay/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /cancel payment/i })
+    ).not.toBeInTheDocument();
+
+    // owner: read-only on /payments, blocked on /payments/new
+    cleanup();
+    signInAs("owner");
+    renderApp("/payments");
+    expect(await screen.findByTestId("payment-card-1")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /quick subscribe & pay/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /cancel payment/i })
+    ).not.toBeInTheDocument();
+
+    cleanup();
+    renderApp("/payments/new");
+    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+
+    // daily-sales-only sales_manager: blocked on both /payments and /payments/new
+    cleanup();
+    signInAs("sales_manager");
+    renderApp("/payments");
+    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+
+    cleanup();
+    renderApp("/payments/new");
+    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+  });
+});

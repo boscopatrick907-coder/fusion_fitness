@@ -319,6 +319,124 @@ export function resetMockStaff() {
   nextStaffId = 5;
 }
 
+const DEFAULT_SUBSCRIPTIONS = [
+  {
+    id: 1,
+    gym: 1,
+    member: 1,
+    member_name: "Jean-Baptiste Nguepi Tchatchouang",
+    service: 1,
+    service_name: "Weight Room",
+    plan: 1,
+    plan_name: "Monthly Pass",
+    start_date: "2026-11-20",
+    end_date: "2026-12-20",
+    status: "active",
+    state: "active",
+    days_left: 20,
+    created_by: 2,
+    created_at: "2026-11-20T09:00:00Z",
+    updated_at: "2026-11-20T09:00:00Z",
+  },
+  {
+    id: 2,
+    gym: 1,
+    member: 2,
+    member_name: "Clarisse Bella",
+    service: 1,
+    service_name: "Weight Room",
+    plan: 1,
+    plan_name: "Monthly Pass",
+    start_date: "2026-10-26",
+    end_date: "2026-11-25",
+    status: "active",
+    state: "expired",
+    days_left: -5,
+    created_by: 2,
+    created_at: "2026-10-26T10:00:00Z",
+    updated_at: "2026-10-26T10:00:00Z",
+  },
+];
+
+const DEFAULT_PAYMENTS = [
+  {
+    id: 1,
+    gym: 1,
+    member: 1,
+    member_name: "Jean-Baptiste Nguepi Tchatchouang",
+    subscription: 1,
+    service: 1,
+    service_name: "Weight Room",
+    amount: 15000,
+    method: "cash",
+    plan_price_snapshot: 15000,
+    status: "valid",
+    cancel_reason: "",
+    cancelled_by: null,
+    cancelled_at: null,
+    recorded_by: 2,
+    created_at: "2026-11-20T09:00:00Z",
+  },
+  {
+    id: 2,
+    gym: 1,
+    member: 2,
+    member_name: "Clarisse Bella",
+    subscription: 2,
+    service: 1,
+    service_name: "Weight Room",
+    amount: 15000,
+    method: "mtn_momo",
+    plan_price_snapshot: 15000,
+    status: "valid",
+    cancel_reason: "",
+    cancelled_by: null,
+    cancelled_at: null,
+    recorded_by: 3,
+    created_at: "2026-10-26T10:00:00Z",
+  },
+];
+
+let mockSubscriptions = DEFAULT_SUBSCRIPTIONS.map((item) => ({ ...item }));
+let mockPayments = DEFAULT_PAYMENTS.map((item) => ({ ...item }));
+let nextSubscriptionId = 3;
+let nextPaymentId = 3;
+
+export function resetMockBilling() {
+  mockSubscriptions = DEFAULT_SUBSCRIPTIONS.map((item) => ({ ...item }));
+  mockPayments = DEFAULT_PAYMENTS.map((item) => ({ ...item }));
+  nextSubscriptionId = 3;
+  nextPaymentId = 3;
+}
+
+function addDaysIso(baseIsoDate, durationDays) {
+  const [y, m, d] = baseIsoDate.split("-").map(Number);
+  const next = new Date(Date.UTC(y, m - 1, d + durationDays));
+  const yyyy = next.getUTCFullYear();
+  const mm = String(next.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(next.getUTCDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function getTodayIsoDouala() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Douala",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const lookup = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return `${lookup.year}-${lookup.month}-${lookup.day}`;
+}
+
+function diffDaysIso(endIso, startIso) {
+  const [ey, em, ed] = endIso.split("-").map(Number);
+  const [sy, sm, sd] = startIso.split("-").map(Number);
+  return Math.round(
+    (Date.UTC(ey, em - 1, ed) - Date.UTC(sy, sm - 1, sd)) / 86_400_000
+  );
+}
+
 export const handlers = [
   http.post("/api/v1/auth/login", async ({ request }) => {
     const body = await request.json().catch(() => ({}));
@@ -1106,6 +1224,279 @@ export const handlers = [
     }
 
     mockStaff[index] = updated;
+    return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.get("/api/v1/subscriptions", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (!canReadMembersMock(auth.user)) {
+      return HttpResponse.json(
+        { code: "forbidden_role", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const url = new URL(request.url);
+    const memberParam = url.searchParams.get("member");
+    const serviceParam = url.searchParams.get("service");
+    const stateParam = url.searchParams.get("state");
+
+    let filtered = [...mockSubscriptions];
+    if (memberParam) {
+      filtered = filtered.filter((s) => String(s.member) === String(memberParam));
+    }
+    if (serviceParam) {
+      filtered = filtered.filter((s) => String(s.service) === String(serviceParam));
+    }
+    if (stateParam) {
+      filtered = filtered.filter((s) => s.state === stateParam);
+    }
+
+    return HttpResponse.json(
+      { count: filtered.length, next: null, previous: null, results: filtered },
+      { status: 200 }
+    );
+  }),
+
+  http.post("/api/v1/subscriptions", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (!canWriteMembersMock(auth.user)) {
+      return HttpResponse.json(
+        { code: "forbidden_role", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const memberObj = mockMembers.find((m) => m.id === Number(body?.member));
+    const planObj = mockPlans.find((p) => p.id === Number(body?.plan));
+    if (!memberObj || !planObj) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Member or plan not found.", details: {} },
+        { status: 404 }
+      );
+    }
+
+    const existing = mockSubscriptions.find(
+      (s) =>
+        s.member === memberObj.id &&
+        s.service === planObj.service &&
+        s.status !== "cancelled"
+    );
+    if (existing) {
+      return HttpResponse.json(
+        {
+          code: "subscription_exists",
+          message:
+            "This member already has a subscription for this service. Renew it instead.",
+          details: { subscription: existing.id },
+        },
+        { status: 409 }
+      );
+    }
+
+    const todayIso = getTodayIsoDouala();
+    const endDate = addDaysIso(todayIso, planObj.duration_days);
+    const daysLeft = planObj.duration_days;
+    const subId = nextSubscriptionId++;
+    const subscription = {
+      id: subId,
+      gym: memberObj.gym,
+      member: memberObj.id,
+      member_name: memberObj.name,
+      service: planObj.service,
+      service_name: planObj.service_name,
+      plan: planObj.id,
+      plan_name: planObj.name,
+      start_date: todayIso,
+      end_date: endDate,
+      status: "active",
+      state: daysLeft <= 7 ? "expiring_soon" : "active",
+      days_left: daysLeft,
+      created_by: auth.user.id,
+      created_at: "2026-11-30T15:30:00Z",
+      updated_at: "2026-11-30T15:30:00Z",
+    };
+
+    const payment = {
+      id: nextPaymentId++,
+      gym: memberObj.gym,
+      member: memberObj.id,
+      member_name: memberObj.name,
+      subscription: subId,
+      service: planObj.service,
+      service_name: planObj.service_name,
+      amount: planObj.price,
+      method: body?.method || "cash",
+      plan_price_snapshot: planObj.price,
+      status: "valid",
+      cancel_reason: "",
+      cancelled_by: null,
+      cancelled_at: null,
+      recorded_by: auth.user.id,
+      created_at: "2026-11-30T15:30:00Z",
+    };
+
+    mockSubscriptions = [...mockSubscriptions, subscription];
+    mockPayments = [payment, ...mockPayments];
+    return HttpResponse.json({ subscription, payment }, { status: 201 });
+  }),
+
+  http.post("/api/v1/subscriptions/:id/renew", async ({ request, params }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (!canWriteMembersMock(auth.user)) {
+      return HttpResponse.json(
+        { code: "forbidden_role", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const index = mockSubscriptions.findIndex(
+      (s) => String(s.id) === String(params.id)
+    );
+    if (index === -1) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Subscription not found.", details: {} },
+        { status: 404 }
+      );
+    }
+
+    const current = mockSubscriptions[index];
+    const body = await request.json().catch(() => ({}));
+    const chosenPlan =
+      mockPlans.find((p) => p.id === Number(body?.plan || current.plan)) ||
+      mockPlans[0];
+
+    const todayIso = getTodayIsoDouala();
+    const isStillActive = current.days_left >= 0 && current.end_date >= todayIso;
+    const baseDate = isStillActive ? current.end_date : todayIso;
+    const newEndDate = addDaysIso(baseDate, chosenPlan.duration_days);
+    const daysLeft = diffDaysIso(newEndDate, todayIso);
+
+    const updatedSubscription = {
+      ...current,
+      plan: chosenPlan.id,
+      plan_name: chosenPlan.name,
+      end_date: newEndDate,
+      days_left: daysLeft,
+      state: daysLeft <= 7 ? "expiring_soon" : "active",
+      updated_at: "2026-11-30T15:35:00Z",
+    };
+    mockSubscriptions[index] = updatedSubscription;
+
+    const payment = {
+      id: nextPaymentId++,
+      gym: current.gym,
+      member: current.member,
+      member_name: current.member_name,
+      subscription: current.id,
+      service: current.service,
+      service_name: current.service_name,
+      amount: chosenPlan.price,
+      method: body?.method || "cash",
+      plan_price_snapshot: chosenPlan.price,
+      status: "valid",
+      cancel_reason: "",
+      cancelled_by: null,
+      cancelled_at: null,
+      recorded_by: auth.user.id,
+      created_at: "2026-11-30T15:35:00Z",
+    };
+    mockPayments = [payment, ...mockPayments];
+
+    return HttpResponse.json(
+      { subscription: updatedSubscription, payment },
+      { status: 200 }
+    );
+  }),
+
+  http.get("/api/v1/payments", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (!canReadMembersMock(auth.user)) {
+      return HttpResponse.json(
+        { code: "forbidden_role", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const url = new URL(request.url);
+    const memberParam = url.searchParams.get("member");
+    const serviceParam = url.searchParams.get("service");
+    const statusParam = url.searchParams.get("status");
+    const methodParam = url.searchParams.get("method");
+
+    let filtered = [...mockPayments];
+    if (memberParam) {
+      filtered = filtered.filter((p) => String(p.member) === String(memberParam));
+    }
+    if (serviceParam) {
+      filtered = filtered.filter((p) => String(p.service) === String(serviceParam));
+    }
+    if (statusParam) {
+      filtered = filtered.filter((p) => p.status === statusParam);
+    }
+    if (methodParam) {
+      filtered = filtered.filter((p) => p.method === methodParam);
+    }
+
+    return HttpResponse.json(
+      { count: filtered.length, next: null, previous: null, results: filtered },
+      { status: 200 }
+    );
+  }),
+
+  http.post("/api/v1/payments/:id/cancel", async ({ request, params }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role !== "main_manager") {
+      return HttpResponse.json(
+        {
+          code: "forbidden",
+          message: "Only the main manager can cancel payments.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const index = mockPayments.findIndex((p) => String(p.id) === String(params.id));
+    if (index === -1) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Payment not found.", details: {} },
+        { status: 404 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const reason = String(body?.reason ?? "").trim();
+    if (reason.length < 3) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { reason: ["Say why the payment is cancelled."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    const updated = {
+      ...mockPayments[index],
+      status: "cancelled",
+      cancel_reason: reason,
+      cancelled_by: auth.user.id,
+      cancelled_at: "2026-11-30T15:40:00Z",
+    };
+    mockPayments[index] = updated;
     return HttpResponse.json(updated, { status: 200 });
   }),
 ];
