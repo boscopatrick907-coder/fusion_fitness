@@ -39,6 +39,8 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.catalog",
     "apps.members",
+    "apps.subscriptions",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [
@@ -106,6 +108,9 @@ PASSWORD_HASHERS = [
 LOGIN_MAX_FAILED_ATTEMPTS = 5  # wrong PINs in a row before the account locks
 LOGIN_LOCK_MINUTES = 15
 TOKEN_TTL_DAYS = int(os.environ.get("TOKEN_TTL_DAYS", "30"))
+
+# Rule 6: only the main manager cancels payments, "and owner if configured".
+OWNER_CAN_CANCEL_PAYMENTS = os.environ.get("OWNER_CAN_CANCEL_PAYMENTS", "false").lower() in ("1", "true", "yes")
 
 # --- Django REST Framework --------------------------------------------------
 

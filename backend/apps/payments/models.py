@@ -1,0 +1,64 @@
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
+
+from apps.core.models import NoDeleteMixin, TimeStampedModel
+
+
+class Payment(NoDeleteMixin, TimeStampedModel):
+    """
+    Money received, in FCFA (whole numbers). Never deleted: a mistake is
+    cancelled with a reason, and both events stay in the audit log (rule 6).
+    """
+
+    class Method(models.TextChoices):
+        CASH = "cash", _("Cash")
+        MTN_MOMO = "mtn_momo", _("MTN Mobile Money")
+        ORANGE_MONEY = "orange_money", _("Orange Money")
+
+    class Status(models.TextChoices):
+        VALID = "valid", _("Valid")
+        CANCELLED = "cancelled", _("Cancelled")
+
+    gym = models.ForeignKey("organizations.Gym", on_delete=models.PROTECT, related_name="payments")
+    member = models.ForeignKey(
+        "members.Member", null=True, blank=True, on_delete=models.PROTECT, related_name="payments"
+    )
+    subscription = models.ForeignKey(
+        "subscriptions.Subscription", null=True, blank=True, on_delete=models.PROTECT, related_name="payments"
+    )
+    # Not in the brief's field list: makes "revenue per service" and "a service
+    # manager only sees their own services' money" simple and fast.
+    service = models.ForeignKey(
+        "catalog.Service", null=True, blank=True, on_delete=models.PROTECT, related_name="payments"
+    )
+    amount = models.PositiveIntegerField()
+    method = models.CharField(max_length=20, choices=Method.choices)
+    # The plan's price at the moment of payment (rule 7). Later price changes never touch it.
+    plan_price_snapshot = models.PositiveIntegerField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.VALID)
+    cancel_reason = models.TextField(blank=True, default="")
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="payment_amount_positive"),
+            models.CheckConstraint(
+                condition=Q(method__in=["cash", "mtn_momo", "orange_money"]), name="payment_method_valid"
+            ),
+            models.CheckConstraint(condition=Q(status__in=["valid", "cancelled"]), name="payment_status_valid"),
+            # A cancelled payment always says why.
+            models.CheckConstraint(
+                condition=Q(status="valid") | ~Q(cancel_reason=""), name="payment_cancel_needs_reason"
+            ),
+        ]
+        indexes = [models.Index(fields=["gym", "created_at"]), models.Index(fields=["service", "created_at"])]
+
+    def __str__(self):
+        return f"{self.amount} FCFA ({self.get_method_display()}) {self.status}"
