@@ -8,6 +8,14 @@ from apps.core.views import health
 api_v1 = [
     path("health", health, name="health"),
     path("auth/", include("apps.accounts.urls")),
+    path("", include("apps.accounts.staff_urls")),
+    path("", include("apps.catalog.urls")),
+    path("", include("apps.members.urls")),
+    path("", include("apps.subscriptions.urls")),
+    path("", include("apps.payments.urls")),
+    path("", include("apps.checkins.urls")),
+    path("", include("apps.sales.urls")),
+    path("", include("apps.reports.urls")),
 ]
 
 if settings.DEBUG:

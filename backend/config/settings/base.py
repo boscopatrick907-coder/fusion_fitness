@@ -37,6 +37,13 @@ INSTALLED_APPS = [
     "apps.organizations",
     "apps.accounts",
     "apps.audit",
+    "apps.catalog",
+    "apps.members",
+    "apps.subscriptions",
+    "apps.payments",
+    "apps.checkins",
+    "apps.sales",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
@@ -105,6 +112,9 @@ LOGIN_MAX_FAILED_ATTEMPTS = 5  # wrong PINs in a row before the account locks
 LOGIN_LOCK_MINUTES = 15
 TOKEN_TTL_DAYS = int(os.environ.get("TOKEN_TTL_DAYS", "30"))
 
+# Rule 6: only the main manager cancels payments, "and owner if configured".
+OWNER_CAN_CANCEL_PAYMENTS = os.environ.get("OWNER_CAN_CANCEL_PAYMENTS", "false").lower() in ("1", "true", "yes")
+
 # --- Django REST Framework --------------------------------------------------
 
 REST_FRAMEWORK = {
@@ -129,6 +139,13 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "DESCRIPTION": "REST API for the gym management system. Money is in FCFA (integers).",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Give same-named choice lists clear, stable names in the API docs.
+    "ENUM_NAME_OVERRIDES": {
+        "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
+        "PaymentStatusEnum": "apps.payments.models.Payment.Status",
+        "CheckInResultEnum": "apps.checkins.models.CheckIn.Result",
+        "DailySaleStatusEnum": "apps.sales.models.DailySale.Status",
+    },
     # The docs pages are only routed when DEBUG is on (see config/urls.py).
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
     "SERVE_AUTHENTICATION": [],

@@ -75,3 +75,24 @@ def test_unexpected_error_returns_clean_500():
     assert res.status_code == 500
     assert res.data["code"] == "server_error"
     assert "bug" not in res.data["message"]  # never leak internals
+
+
+# --- Filters in the address never crash the server ------------------------------
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/v1/members?gym=abc",
+        "/api/v1/members?gym=-1",
+        "/api/v1/services?gym=abc",
+        "/api/v1/services?type=gym",
+        "/api/v1/plans?service=abc",
+        "/api/v1/plans?gym=1.5",
+        "/api/v1/staff?gym=abc",
+        "/api/v1/staff?role=boss",
+    ],
+)
+def test_bad_filters_give_400_not_500(client_for, main_manager, url):
+    res = client_for(main_manager).get(url)
+    assert res.status_code == 400
+    assert res.json()["code"] == "validation_error"
