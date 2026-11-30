@@ -13,6 +13,7 @@ api_v1 = [
     path("", include("apps.members.urls")),
     path("", include("apps.subscriptions.urls")),
     path("", include("apps.payments.urls")),
+    path("", include("apps.checkins.urls")),
 ]
 
 if settings.DEBUG:
