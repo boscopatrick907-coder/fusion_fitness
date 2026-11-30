@@ -27,6 +27,13 @@ Safety notes for Impeccable:
 
 After installing, in Claude Code run `/impeccable init`, then use `shape` before each screen and `critique` after it.
 
+**Status:** Impeccable 4.12.0 is installed for this project in `.claude/settings.json`
+(marketplace `pbakaus/impeccable`, reviewed before install). Claude Code offers to install it
+when you open the repo. What it does on your machine:
+- Downloads its engine once from the project's GitHub releases and checks it against pinned SHA-256 checksums.
+- Runs short automatic checks when a session starts, after file edits, and when Claude finishes a turn.
+- Has optional anonymous telemetry. Turn it off on your machine with `impeccable telemetry off` or `DO_NOT_TRACK=1`.
+
 ## 3. Software on your computer
 | Tool | Needed for |
 |---|---|
