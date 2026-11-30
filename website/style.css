@@ -272,9 +272,9 @@ main, .footer, .nav { position: relative; z-index: 1; }
   gap: 8px;
 }
 .d-inside li {
-  padding: 6px 12px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(255, 244, 248, 0.09);
+  border: 1px solid rgba(255, 244, 248, 0.22);
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--on-night);
@@ -286,8 +286,6 @@ main, .footer, .nav { position: relative; z-index: 1; }
   margin: 24px calc(var(--card-pad) * -1) 0;
   padding: 6px var(--card-pad) 10px;
   border-top: 1px solid rgba(255, 244, 248, 0.12);
-  border-radius: 0 0 24px 24px;
-  background: rgba(16, 5, 20, 0.78); /* darker band: keeps the outlined word away from the link */
 }
 
 .d-call {
@@ -302,6 +300,17 @@ main, .footer, .nav { position: relative; z-index: 1; }
   text-underline-offset: 5px;
 }
 .d-call:hover { text-decoration-color: var(--on-night); }
+.d-call::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  background: var(--raspberry-glow, #FF3D8A);
+  /* a phone handset, drawn as a mask so it takes the colour above */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 /* --- After the session, join, visit ------------------------------------------ */
 .after, .join, .visit, .quiz, .champions, .kids, .voice {
@@ -667,23 +676,21 @@ main, .footer, .nav { position: relative; z-index: 1; }
   .hero-actions { margin-top: 20px; }
   .hero .proof, .hero .scroll-cue { display: none; } /* these facts appear further down the page */
   .discipline { align-items: flex-end; padding-bottom: calc(6svh + 76px); min-height: 84svh; } /* clear of the action bar */
-  /* Phones: the outlined verb sits in the card's background, behind the text. */
+  /* Phones: the outlined verb sits large and faint behind the 3D object
+     (top part of the section), like on wide screens; never inside the card. */
   .verb {
-    top: auto;
-    bottom: -0.14em;
-    right: -0.08em;
-    transform: none;
-    font-size: 8.5rem;
-    -webkit-text-stroke: 1.5px rgba(255, 61, 138, 0.38);
+    top: 27%;
+    right: 50%;
+    transform: translate(50%, -50%);
+    font-size: 25vw;
+    -webkit-text-stroke: 1.5px rgba(216, 27, 96, 0.28);
   }
   .d-copy {
     --card-pad: 22px;
-    isolation: isolate; /* phones: the outlined verb (z-index -1) shows above the card's colour */
-    position: relative; /* the verb is placed inside the card on phones */
-    overflow: hidden;
     padding: 26px var(--card-pad) 0;
     margin: 0 -4px;
   }
+  .d-copy h2 { font-size: 2.75rem; }
   .after-grid, .gyms, .steps { grid-template-columns: 1fr; }
   /* Long sections become readable cards over the particles. */
   .quiz .panel, .champions .panel, .kids .panel {
