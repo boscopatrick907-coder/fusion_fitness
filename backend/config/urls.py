@@ -8,6 +8,7 @@ from apps.core.views import health
 api_v1 = [
     path("health", health, name="health"),
     path("auth/", include("apps.accounts.urls")),
+    path("", include("apps.catalog.urls")),
 ]
 
 if settings.DEBUG:
