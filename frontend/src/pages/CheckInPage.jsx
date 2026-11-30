@@ -9,11 +9,10 @@ import {
   ShieldAlert,
   XCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 
 import { useServices } from "../api/catalog.js";
 import { useSessionStore } from "../auth/sessionStore.js";
-import QrScannerView from "../components/QrScannerView.jsx";
 import {
   Button,
   Card,
@@ -35,6 +34,8 @@ import {
 } from "../offline/syncEngine.js";
 import { formatDateDouala, formatDateTimeDouala } from "../utils/format.js";
 import styles from "./CheckInPage.module.css";
+
+const QrScannerView = lazy(() => import("../components/QrScannerView.jsx"));
 
 function extractList(data) {
   if (Array.isArray(data)) return data;
@@ -251,6 +252,14 @@ export default function CheckInPage() {
     if (!activeServiceId) return;
 
     const info = evaluateLocalCheckin(memberRecord);
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      if (info.verdict === "active" || info.verdict === "expiring_soon") {
+        navigator.vibrate(80);
+      } else {
+        navigator.vibrate([120, 60, 120]);
+      }
+    }
+
     setLastVerdict({
       info,
       memberRecord,
@@ -435,11 +444,13 @@ export default function CheckInPage() {
 
       <Card padding="md">
         {mode === "scan" ? (
-          <QrScannerView
-            active={mode === "scan"}
-            onScan={handleQrScan}
-            onFallbackToSearch={() => setMode("search")}
-          />
+          <Suspense fallback={null}>
+            <QrScannerView
+              active={mode === "scan"}
+              onScan={handleQrScan}
+              onFallbackToSearch={() => setMode("search")}
+            />
+          </Suspense>
         ) : (
           <div className={styles.searchPanel}>
             <Input

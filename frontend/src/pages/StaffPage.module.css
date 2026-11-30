@@ -141,10 +141,10 @@
   align-items: center;
   padding: 2px var(--space-2);
   border-radius: var(--radius-xs);
-  background-color: var(--surface-tinted);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-weight: 600;
+  background-color: var(--olive-soft);
+  border: 1px solid rgba(166, 161, 89, 0.35);
+  color: var(--olive-ink);
+  font-weight: 700;
 }
 
 .actionsRow {

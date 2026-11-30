@@ -155,6 +155,84 @@ export default function DashboardPage() {
           ) : null}
 
           <Card padding="md" className={styles.sectionCard}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>
+                {t("dashboard.expiringTitle")}
+              </h2>
+              <span className={styles.expiringBadge}>
+                {t("dashboard.expiringCount", { count: expiringCount })}
+              </span>
+            </div>
+
+            {expiringMembers.length === 0 ? (
+              <p className={styles.mutedNote}>{t("dashboard.noExpiring")}</p>
+            ) : (
+              <ul className={styles.expiringList}>
+                {expiringMembers.map((item) => (
+                  <li key={item.subscription} className={styles.expiringRow}>
+                    <div className={styles.rowInfo}>
+                      <Link
+                        to={`/members/${item.member}`}
+                        className={styles.rowTitle}
+                      >
+                        {item.member_name}
+                      </Link>
+                      <p className={styles.rowMeta}>
+                        {item.service_name} ·{" "}
+                        {formatDateDouala(item.end_date)}
+                      </p>
+                      <StatusChip
+                        size="sm"
+                        status="expiring_soon"
+                        label={
+                          item.days_left === 0
+                            ? t("dashboard.expiresToday")
+                            : t("dashboard.daysLeft", { days: item.days_left })
+                        }
+                      />
+                    </div>
+
+                    <a
+                      href={`tel:${item.phone}`}
+                      className={styles.callLink}
+                      aria-label={t("dashboard.callMember", {
+                        name: item.member_name,
+                      })}
+                    >
+                      <Phone size={15} aria-hidden="true" />
+                      <span>{item.phone}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card padding="md" className={styles.sectionCard}>
+            <h2 className={styles.sectionTitle}>
+              {t("dashboard.checkinsTodayTitle")}
+            </h2>
+            <div className={styles.checkinsRow}>
+              <div className={styles.checkinBox}>
+                <span className={styles.kpiLabel}>
+                  {t("dashboard.acceptedLabel")}
+                </span>
+                <span className={styles.checkinCount}>
+                  {data.checkins_today?.accepted ?? 0}
+                </span>
+              </div>
+              <div className={styles.checkinBox}>
+                <span className={styles.kpiLabel}>
+                  {t("dashboard.rejectedLabel")}
+                </span>
+                <span className={styles.checkinCount}>
+                  {data.checkins_today?.rejected ?? 0}
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          <Card padding="md" className={styles.sectionCard}>
             <h2 className={styles.sectionTitle}>
               {t("dashboard.paymentSplitTitle")}
             </h2>
@@ -184,30 +262,6 @@ export default function DashboardPage() {
                   </div>
                 );
               })}
-            </div>
-          </Card>
-
-          <Card padding="md" className={styles.sectionCard}>
-            <h2 className={styles.sectionTitle}>
-              {t("dashboard.checkinsTodayTitle")}
-            </h2>
-            <div className={styles.checkinsRow}>
-              <div className={styles.checkinBox}>
-                <span className={styles.kpiLabel}>
-                  {t("dashboard.acceptedLabel")}
-                </span>
-                <span className={styles.checkinCount}>
-                  {data.checkins_today?.accepted ?? 0}
-                </span>
-              </div>
-              <div className={styles.checkinBox}>
-                <span className={styles.kpiLabel}>
-                  {t("dashboard.rejectedLabel")}
-                </span>
-                <span className={styles.checkinCount}>
-                  {data.checkins_today?.rejected ?? 0}
-                </span>
-              </div>
             </div>
           </Card>
 
@@ -259,60 +313,6 @@ export default function DashboardPage() {
                     </li>
                   );
                 })}
-              </ul>
-            )}
-          </Card>
-
-          <Card padding="md" className={styles.sectionCard}>
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>
-                {t("dashboard.expiringTitle")}
-              </h2>
-              <span className={styles.expiringBadge}>
-                {t("dashboard.expiringCount", { count: expiringCount })}
-              </span>
-            </div>
-
-            {expiringMembers.length === 0 ? (
-              <p className={styles.mutedNote}>{t("dashboard.noExpiring")}</p>
-            ) : (
-              <ul className={styles.expiringList}>
-                {expiringMembers.map((item) => (
-                  <li key={item.subscription} className={styles.expiringRow}>
-                    <div className={styles.rowInfo}>
-                      <Link
-                        to={`/members/${item.member}`}
-                        className={styles.rowTitle}
-                      >
-                        {item.member_name}
-                      </Link>
-                      <p className={styles.rowMeta}>
-                        {item.service_name} ·{" "}
-                        {formatDateDouala(item.end_date)}
-                      </p>
-                      <StatusChip
-                        size="sm"
-                        status="expiring_soon"
-                        label={
-                          item.days_left === 0
-                            ? t("dashboard.expiresToday")
-                            : t("dashboard.daysLeft", { days: item.days_left })
-                        }
-                      />
-                    </div>
-
-                    <a
-                      href={`tel:${item.phone}`}
-                      className={styles.callLink}
-                      aria-label={t("dashboard.callMember", {
-                        name: item.member_name,
-                      })}
-                    >
-                      <Phone size={15} aria-hidden="true" />
-                      <span>{item.phone}</span>
-                    </a>
-                  </li>
-                ))}
               </ul>
             )}
           </Card>

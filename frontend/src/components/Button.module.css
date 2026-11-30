@@ -41,14 +41,14 @@
 /* Variants */
 .primary {
   background-color: var(--primary);
-  color: #FFFFFF;
+  color: var(--primary-contrast);
   box-shadow: var(--shadow-xs);
 }
 
 .secondary {
   background-color: var(--primary-soft);
   color: var(--primary-ink);
-  border-color: rgba(216, 27, 96, 0.16);
+  border-color: var(--primary-soft-border);
 }
 
 .ghost {
@@ -63,6 +63,12 @@
   box-shadow: var(--shadow-xs);
 }
 
+.dangerOutline {
+  background-color: var(--surface);
+  color: var(--status-expired-ink);
+  border-color: var(--status-expired-border);
+}
+
 /* Gate hover behind pointer capability so touch screens never get sticky hover */
 @media (hover: hover) and (pointer: fine) {
   .primary:hover:not(:disabled) {
@@ -70,7 +76,7 @@
   }
 
   .secondary:hover:not(:disabled) {
-    background-color: #FAD3E1;
+    background-color: #F6DCE1;
   }
 
   .ghost:hover:not(:disabled) {
@@ -79,7 +85,12 @@
   }
 
   .danger:hover:not(:disabled) {
-    background-color: #A8162F;
+    background-color: #AC1730;
+  }
+
+  .dangerOutline:hover:not(:disabled) {
+    background-color: var(--status-expired-soft);
+    border-color: var(--status-expired);
   }
 }
 

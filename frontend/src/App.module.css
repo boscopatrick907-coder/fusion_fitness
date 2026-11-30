@@ -19,6 +19,12 @@
   animation: spin 700ms linear infinite;
 }
 
+.iconActionButton {
+  width: var(--touch-min);
+  padding-inline: 0;
+  border-color: var(--border);
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

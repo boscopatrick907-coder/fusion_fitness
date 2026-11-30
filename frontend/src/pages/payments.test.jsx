@@ -152,9 +152,16 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
 
     const firstCard = await screen.findByTestId("payment-card-1");
     expect(within(firstCard).getByText("15 000 FCFA")).toBeInTheDocument();
+    expect(
+      within(firstCard).queryByRole("button", { name: /cancel payment/i })
+    ).not.toBeInTheDocument();
 
     await user.click(
-      within(firstCard).getByRole("button", { name: /cancel payment/i })
+      within(firstCard).getByRole("button", { name: /details/i })
+    );
+    const detailDialog = screen.getByRole("dialog", { name: /payment details/i });
+    await user.click(
+      within(detailDialog).getByRole("button", { name: /cancel payment/i })
     );
 
     const dialog = screen.getByRole("dialog", { name: /cancel payment\?/i });
