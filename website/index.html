@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Complexe Fusion Fitness</title>
+  <meta name="description" content="Weight room, fitness, judo, karate and boxing, plus hammam, sauna and massage. Home of the 2020 Cameroon Judo Cup winners. Four gyms in Yaoundé, open every day.">
+  <meta name="theme-color" content="#1C0B21">
+  <!-- Lets CSS hide the hero text until the opening "strike", only when JavaScript runs. -->
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Lets main.js write `import ... from "three"` without a build tool. -->
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#disciplines" data-i18n="skip">Skip to content</a>
+
+  <!-- Night sky behind the hero; it lifts as the visitor scrolls (see main.js). -->
+  <div class="night-sky" aria-hidden="true"></div>
+  <!-- The 3D particle scene sits behind everything. -->
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <!-- Opening title: real letters that rise into place (drawn by main.js). -->
+  <svg class="title-word" id="title-word" aria-hidden="true"></svg>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Fusion Fitness, back to top">Fusion<span>Fitness</span></a>
+    <div class="nav-right">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <a class="pill" href="#visit" data-i18n="navVisit">Find a gym</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO: the particles spell FUSION here -->
+    <section class="hero" data-shape="word">
+      <div class="hero-copy">
+        <!-- Opening status, set like the sign on a gym door: "OPEN ── All 4 gyms, until 22:00" -->
+        <p class="status" id="status" hidden><span class="status-state" id="status-state"></span><span class="status-rule" aria-hidden="true"></span><span id="status-detail"></span></p>
+        <h1 class="hero-title" data-i18n="heroTitle">Five ways to train. One house.</h1>
+        <p class="lede" data-i18n="heroLede">Weight room, fitness, judo, karate and boxing, then hammam, sauna and massage to recover. Four gyms in Yaoundé.</p>
+        <div class="hero-actions">
+          <a class="pill pill-solid" id="call-hero" hidden data-i18n="call">Call us</a>
+          <a class="pill" href="#quiz" data-i18n="heroQuiz">Find your discipline</a>
+        </div>
+        <ul class="proof">
+          <li data-i18n="proof1">Cameroon Judo Cup winners 2020</li>
+          <li data-i18n="proof2">4.0 on Google, 144 reviews</li>
+          <li data-i18n="proof3">Hammam, sauna and massage</li>
+        </ul>
+      </div>
+      <p class="scroll-cue" data-i18n="scrollCue">Scroll to see each discipline</p>
+    </section>
+
+    <!-- DISCIPLINES: each section re-forms the particles into its own object -->
+    <div id="disciplines">
+      <section class="discipline" id="d-weight" data-shape="dumbbell">
+        <div class="d-copy">
+          <p class="verb" aria-hidden="true" data-i18n="v1">Lift</p>
+          <h2 data-i18n="d1">Weight room</h2>
+          <p data-i18n="d1t">Free weights and machines for building strength at your own pace, whether it is your first session or your thousandth.</p>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_weight1">Free weights</li>
+            <li data-i18n="in_weight2">Machines</li>
+            <li data-i18n="in_weight3">Benches</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
+        </div>
+      </section>
+
+      <section class="discipline" id="d-fitness" data-shape="kettlebell">
+        <div class="d-copy">
+          <p class="verb" aria-hidden="true" data-i18n="v2">Move</p>
+          <h2 data-i18n="d2">Fitness room</h2>
+          <p data-i18n="d2t">Treadmills, spinning bikes and group sessions that build stamina session after session.</p>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_fitness1">Treadmills</li>
+            <li data-i18n="in_fitness2">Spinning bikes</li>
+            <li data-i18n="in_fitness3">Group sessions</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
+        </div>
+      </section>
+
+      <section class="discipline" id="d-judo" data-shape="knot">
+        <div class="d-copy">
+          <p class="verb" aria-hidden="true" data-i18n="v3">Throw</p>
+          <h2 data-i18n="d3">Judo</h2>
+          <p data-i18n="d3t">Learn to fall, to grip and to throw on the mat, with the club that won the Cameroon Judo Cup.</p>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_judo1">Tatami mats</li>
+            <li data-i18n="in_judo2">Kids’ classes</li>
+            <li data-i18n="in_judo3">Competition club</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
+        </div>
+      </section>
+
+      <section class="discipline" id="d-karate" data-shape="boards">
+        <div class="d-copy">
+          <p class="verb" aria-hidden="true" data-i18n="v4">Strike</p>
+          <h2 data-i18n="d4">Karate</h2>
+          <p data-i18n="d4t">Kihon, kata and kumite. Precision and control, from your first white belt onwards.</p>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_karate1">Kihon</li>
+            <li data-i18n="in_karate2">Kata</li>
+            <li data-i18n="in_karate3">Kumite</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
+        </div>
+      </section>
+
+      <section class="discipline" id="d-boxing" data-shape="bag">
+        <div class="d-copy">
+          <p class="verb" aria-hidden="true" data-i18n="v5">Box</p>
+          <h2 data-i18n="d5">Boxing</h2>
+          <p data-i18n="d5t">Footwork, pads and the heavy bag. A workout that also teaches you to stay calm under pressure.</p>
+          <ul class="d-inside" aria-label="In this room" data-i18n-aria="insideLabel">
+            <li data-i18n="in_boxing1">Pads</li>
+            <li data-i18n="in_boxing2">Heavy bags</li>
+            <li data-i18n="in_boxing3">Footwork</li>
+          </ul>
+          <p class="d-foot"><a class="d-call tel-link" data-i18n="dCall" hidden>Call to ask about times and prices</a></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- QUIZ: pick a goal, get a discipline (answer tiles are built by main.js) -->
+    <section class="quiz" id="quiz" data-shape="bag" data-backdrop>
+      <div class="panel">
+        <h2 data-i18n="quizTitle">What brings you here?</h2>
+        <p class="quiz-hint" data-i18n="quizHint">Pick your goal and we will point you to the right room.</p>
+        <div class="quiz-options" id="quiz-options" role="group" aria-label="Goals" data-i18n-aria="quizTitle"></div>
+        <div class="quiz-result" id="quiz-result" aria-live="polite" hidden>
+          <p class="quiz-pick" id="quiz-pick"></p>
+          <p class="quiz-why" id="quiz-why"></p>
+          <div class="quiz-actions">
+            <a class="pill pill-solid" id="call-quiz" hidden data-i18n="quizCall">Call to start</a>
+            <a class="pill pill-ghost" id="quiz-see">See it</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAMPIONS: the night returns and the particles become a gold medal -->
+    <section class="champions" data-shape="medal" data-night>
+      <div class="panel">
+        <h2 data-i18n="champTitle">Champions train here</h2>
+        <p class="champ-lede" data-i18n="champLede">Fusion Judo Club ended a ten-year wait by beating ten-time champions Panthers in a golden-score final.</p>
+        <ol class="record">
+          <li>
+            <span class="year">2020</span>
+            <span class="result"><strong data-i18n="c1">Cameroon Judo Cup winners</strong><span data-i18n="c1t">Mixed teams, Mfandena gymnasium, Yaoundé</span></span>
+          </li>
+          <li>
+            <span class="year">2024</span>
+            <span class="result"><strong data-i18n="c2">Third at the Cameroon Judo Cup</strong><span data-i18n="c2t">Plus 1 gold and 2 silver at the national championships</span></span>
+          </li>
+          <li>
+            <span class="year">2025</span>
+            <span class="result"><strong data-i18n="c3">4 gold medals at the Kimono d’Or</strong><span data-i18n="c3t">Second club overall at the youth tournament</span></span>
+          </li>
+        </ol>
+        <p class="source" data-i18n="champSource">Results reported by Cameroon Tribune and the Cameroon Judo Federation.</p>
+      </div>
+    </section>
+
+    <!-- KIDS -->
+    <section class="kids" id="kids" data-shape="medal" data-backdrop>
+      <div class="panel">
+        <p class="values"><span data-i18n="val1">Respect.</span> <span data-i18n="val2">Balance.</span> <span data-i18n="val3">Confidence.</span></p>
+        <h2 data-i18n="kidsTitle">Kids on the mat</h2>
+        <p class="kids-text" data-i18n="kidsText">Judo teaches children to fall without fear, to respect their partner and to keep their temper. The same club’s young judokas brought home gold in 2025.</p>
+        <ul class="ticks">
+          <li data-i18n="kidsTag1">Children’s judo classes</li>
+          <li data-i18n="kidsTag2">Ask about school-holiday programmes</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- RECOVERY AND SERVICES: content on the right, the 3D cup on the left -->
+    <section class="after" id="recover" data-shape="cup">
+      <div class="after-inner">
+        <h2 data-i18n="afterTitle">Recover like an athlete</h2>
+        <p class="after-lede" data-i18n="afterLede">Training is half the work. The rest happens here, under the same roof.</p>
+        <ul class="services">
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20c-1.5-2 1.5-4 0-6s1.5-4 0-6M12 20c-1.5-2 1.5-4 0-6s1.5-4 0-6M16 20c-1.5-2 1.5-4 0-6s1.5-4 0-6"/></svg>
+            <h3 data-i18n="hammamTitle">Hammam and sauna</h3>
+            <p data-i18n="hammamText">Heat and steam to loosen tired muscles after a hard session.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5.1-2.9L4 14.2a1.6 1.6 0 0 1 2.7-1.7L8 14.5"/></svg>
+            <h3 data-i18n="massageTitle">Massage</h3>
+            <p data-i18n="massageText">Book a massage and let someone else do the work.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1.6 12.2a1 1 0 0 1-1 .8H8.6a1 1 0 0 1-1-.8L6 8zM14 8l1.6-5H19"/><path d="M6.6 12.5h10.8"/></svg>
+            <h3 data-i18n="cafeTitle">Juice bar</h3>
+            <p data-i18n="cafeText">Fresh fruit, juices and supplements to refuel before you head home.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 18M8.6 16.4 20 6"/></svg>
+            <h3 data-i18n="salonTitle">Beauty salon</h3>
+            <p data-i18n="salonText">Get your hair done on site before you head out.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6a4.6 4.6 0 0 0-8.8-1.8 4.6 4.6 0 0 0-8.8 1.8c0 5 8.8 11 8.8 11s8.8-6 8.8-11z"/><path d="M4 12.5h4l1.5-3 2.5 6 1.5-3H20"/></svg>
+            <h3 data-i18n="healthTitle">Health check</h3>
+            <p data-i18n="healthText">Check your health before you start training, so your programme fits you.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3 3 6l2 4.5 2-1V21h10V9.5l2 1L21 6l-5.5-3a3.5 3.5 0 0 1-7 0z"/></svg>
+            <h3 data-i18n="laundryTitle">Laundry</h3>
+            <p data-i18n="laundryText">Leave your kit with us and pick it up clean.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- A MEMBER'S WORDS (a real review, quoted as written) -->
+    <section class="voice" data-shape="ring">
+      <figure>
+        <span class="quote-mark" aria-hidden="true">«</span>
+        <blockquote lang="fr">Coach super pro, il te suit avec un programme personnalisé. En 3 mois, j’ai déjà vu des vrais changements !</blockquote>
+        <p class="voice-translation" data-i18n="voiceTranslation">“A real pro of a coach who follows you with a personal programme. In 3 months I already saw real changes!”</p>
+        <figcaption data-i18n="voiceCite">A member, review on Ayila’a, February 2025</figcaption>
+      </figure>
+    </section>
+
+    <!-- FIRST VISIT: a real sequence, drawn as a path -->
+    <section class="join" data-shape="ring" data-faint="all">
+      <h2 data-i18n="joinTitle">Your first visit</h2>
+      <ol class="path">
+        <li><strong data-i18n="s1">Come to reception</strong><span data-i18n="s1t">At any of our four gyms in Yaoundé.</span></li>
+        <li><strong data-i18n="s2">Tell us your goal</strong><span data-i18n="s2t">We help you choose the discipline and the plan.</span></li>
+        <li><strong data-i18n="s3">Pay your way</strong><span data-i18n="s3t">Cash, MTN Mobile Money or Orange Money.</span></li>
+        <li><strong data-i18n="s4">Train the same day</strong><span data-i18n="s4t">Bring sportswear, a towel and water.</span></li>
+      </ol>
+      <p class="join-text" data-i18n="joinText">Ask at reception for current prices.</p>
+    </section>
+
+    <!-- LOCATIONS: the night returns for the finish. Gym cards are built by main.js. -->
+    <section class="visit" id="visit" data-shape="ring" data-night>
+      <h2 data-i18n="visitTitle">Four gyms in Yaoundé</h2>
+      <p class="visit-lede" data-i18n="visitLede">Same hours everywhere: every day, 5:30 to 22:00.</p>
+      <ul class="gyms" id="gyms"></ul>
+      <p class="best-time" data-i18n="bestTime">Want a quiet session? Mornings are calm. Evenings from 18:00 to 20:00 are usually the busiest.</p>
+      <div class="final">
+        <div class="final-call">
+          <p class="final-title" data-i18n="finalTitle">Come train with us</p>
+          <div class="contact" id="contact" hidden>
+            <a class="pill pill-solid" id="call" hidden data-i18n="call">Call us</a>
+            <a class="pill pill-ghost" id="whatsapp" hidden target="_blank" rel="noopener" data-i18n="whatsapp">Message on WhatsApp</a>
+            <a class="contact-number phone-link" hidden></a>
+          </div>
+        </div>
+        <p class="rating"><span class="rating-num">4.0</span><span class="stars" aria-hidden="true">★★★★</span><span data-i18n="ratingCount">144 Google reviews</span></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Phones only: always-reachable actions once the visitor scrolls past the intro -->
+  <nav class="action-bar" id="action-bar" aria-label="Quick actions" data-i18n-aria="quickActions">
+    <a class="pill" href="#visit" data-i18n="navVisit">Find a gym</a>
+    <a class="pill pill-solid" id="call-bar" hidden data-i18n="call">Call us</a>
+  </nav>
+
+  <footer class="footer">
+    <p class="footer-brand">Fusion<span>Fitness</span></p>
+    <div class="footer-info">
+      <p>Complexe Fusion Fitness <a class="phone-link" hidden></a></p>
+      <p data-i18n="footer">Weight room, fitness, judo, karate and boxing.</p>
+    </div>
+    <p class="social" id="social" hidden>
+      <a id="facebook" hidden target="_blank" rel="noopener">Facebook</a>
+      <a id="instagram" hidden target="_blank" rel="noopener">Instagram</a>
+    </p>
+  </footer>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

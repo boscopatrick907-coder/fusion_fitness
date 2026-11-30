@@ -1,0 +1,885 @@
+/* Fusion Fitness website. Colours come from the app's design system (CLAUDE.md section 13). */
+:root {
+  --paper: #FFFAFB;      /* background */
+  --rose: #FCE4EC;       /* soft rose */
+  --raspberry: #D81B60;  /* primary */
+  --plum: #2A1030;       /* text and particle ink */
+  --mauve: #735E7A;      /* muted text: darkened from the brief's #8A7390 to pass 4.5:1 on every background */
+  --gold: #E8B04A;       /* accent */
+  --green: #1E8E55;      /* "open now" */
+  /* Night arena (hero) */
+  --night-bg: #1C0B21;   /* deepest plum */
+  --night-glow: #3B1442; /* plum lit by the particles */
+  --on-night: #FFF4F8;   /* text on the night hero */
+  --on-night-dim: #E9C9D6;
+  --open-green: #5BE39A; /* "open now" dot, bright enough for the dark hero */
+  --verb: rgba(216, 27, 96, 0.13); /* the giant verbs behind the 3D object */
+
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --body: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --gutter: clamp(16px, 5vw, 72px);
+  --radius: 20px;
+}
+
+* { box-sizing: border-box; }
+
+p, li, blockquote, figcaption { text-wrap: pretty; } /* avoids one word alone on the last line */
+
+/* Elements with the hidden attribute stay hidden even if a class sets display. */
+[hidden] { display: none !important; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--plum);
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The 3D canvas fills the screen and stays put while the page scrolls over it. */
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+main, .footer, .nav { position: relative; z-index: 1; }
+
+/* Opening title: solid letters at the exact spot of the particle word. They rise
+   through a mask one after another, then fade as the visitor scrolls (--word-solid). */
+.title-word {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--word-solid, 1);
+}
+.title-word .letter {
+  font-family: var(--display);
+  font-weight: 900;
+  fill: #FF3D8A;
+  transform-box: fill-box;
+  transform: translateY(105%);
+  transition: transform 0.75s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.title-word.is-in .letter { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .title-word .letter { transform: none; transition: none; }
+}
+
+:focus-visible {
+  outline: 3px solid var(--raspberry);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 10;
+  background: var(--plum);
+  color: var(--paper);
+  padding: 10px 16px;
+  border-radius: 999px;
+}
+.skip:focus { top: 16px; }
+
+/* --- Navigation ------------------------------------------------------------ */
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--gutter);
+  background: rgba(255, 250, 251, 0.94);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 var(--rose);
+}
+
+.brand {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--plum);
+  text-decoration: none;
+  line-height: 1;
+  padding: 10px 0; /* taller tap area */
+}
+.brand span { color: var(--raspberry); margin-left: 0.18em; }
+
+.nav-right { display: flex; align-items: center; gap: 12px; }
+
+.lang {
+  display: flex;
+  border: 1.5px solid var(--plum);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.lang button {
+  font: 600 0.8125rem var(--body);
+  background: transparent;
+  color: var(--plum);
+  border: 0;
+  padding: 8px 12px;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+.lang button[aria-pressed="true"] { background: var(--plum); color: var(--paper); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid var(--plum);
+  color: var(--plum);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  background: rgba(255, 250, 251, 0.8);
+  transition: background-color 0.2s, color 0.2s;
+}
+.pill:hover { background: var(--plum); color: var(--paper); }
+.pill-solid { background: var(--raspberry); border-color: var(--raspberry); color: #fff; }
+.pill-solid:hover { background: var(--plum); border-color: var(--plum); }
+
+/* --- Hero ------------------------------------------------------------------ */
+.hero {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 var(--gutter) 40px;
+}
+
+.hero-copy { max-width: 34rem; }
+
+.hero-title {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1.1; /* room for accents: YAOUNDÉ, KARATÉ */
+  letter-spacing: 0.005em;
+  margin: 0 0 16px;
+}
+
+.lede { margin: 0; max-width: 30rem; color: var(--plum); }
+
+.scroll-cue {
+  margin: 32px 0 0;
+  font-size: 0.875rem;
+  color: var(--mauve);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.scroll-cue::before {
+  content: "";
+  width: 1.5px;
+  height: 28px;
+  background: var(--raspberry);
+  transform-origin: top;
+  animation: cue 1.8s ease-in-out infinite;
+}
+@keyframes cue { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue::before { animation: none; } }
+
+/* --- Disciplines ----------------------------------------------------------- */
+.discipline {
+  position: relative;
+  overflow-x: clip; /* the giant verb may run past the edge, but never causes sideways scrolling */
+  min-height: 115svh;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gutter);
+}
+
+/* The verb is the type treatment: enormous, pale, sitting behind the particles. */
+.verb {
+  position: absolute;
+  z-index: -1;
+  right: calc(var(--gutter) * -0.4);
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(9rem, 30vw, 30rem);
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--verb);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Discipline card: a piece of the night arena on the pink page. */
+.d-copy {
+  --card-pad: 32px;
+  max-width: 28rem;
+  padding: 34px var(--card-pad) 0;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--night-glow) 0%, transparent 60%),
+    var(--plum);
+  color: var(--on-night);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 248, 0.08), /* fine edge, like a printed card */
+    0 30px 70px -32px rgba(42, 16, 48, 0.65);
+}
+
+.d-copy h2 {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(2.75rem, 5vw, 4.25rem);
+  line-height: 1.05; /* room for accents */
+  margin: 0 0 14px;
+}
+
+.d-copy p:not(.verb) { margin: 0; max-width: 23rem; color: var(--on-night-dim); }
+
+/* What's in the room: small tags, quieter than the buttons. */
+.d-inside {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.d-inside li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 244, 248, 0.22);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--on-night);
+}
+
+/* Footer row of the card, separated by a hairline. */
+.d-copy p.d-foot {
+  max-width: none;
+  margin: 24px calc(var(--card-pad) * -1) 0;
+  padding: 6px var(--card-pad) 10px;
+  border-top: 1px solid rgba(255, 244, 248, 0.12);
+}
+
+.d-call {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--on-night);
+  text-decoration: underline;
+  text-decoration-color: var(--raspberry);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.d-call:hover { text-decoration-color: var(--on-night); }
+.d-call::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  background: var(--raspberry-glow, #FF3D8A);
+  /* a phone handset, drawn as a mask so it takes the colour above */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* --- After the session, join, visit ------------------------------------------ */
+.after, .join, .visit, .quiz, .champions, .kids, .voice {
+  position: relative;
+  padding: 18vh var(--gutter);
+}
+
+.after h2, .join h2, .visit h2, .quiz h2, .champions h2, .kids h2 {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  line-height: 1.1; /* room for accents: YAOUNDÉ, KARATÉ */
+  margin: 0 0 32px;
+  max-width: 14ch;
+}
+
+
+
+/* --- Hero extras --------------------------------------------------------------- */
+/* Opening status: typeset like a door sign, no pill, no pulsing dot. */
+.status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 20px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.status-state {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1.375rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.status-rule { width: 28px; height: 1px; background: currentColor; opacity: 0.45; }
+.status.is-closed .status-state { color: inherit; }
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+/* --- Night arena ------------------------------------------------------------
+   A fixed dark sky behind the hero. main.js sets --night from 1 (top of page)
+   to 0 (scrolled past the hero), so the night lifts into the pink page. */
+.night-sky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hero-h, 100vh);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 62% 32%, var(--night-glow) 0%, transparent 70%),
+    var(--night-bg);
+  transform: translate3d(0, calc(var(--scroll, 0px) * -1), 0); /* moves with the hero */
+}
+
+.hero { color: var(--on-night); }
+.hero .lede, .hero .scroll-cue { color: var(--on-night-dim); }
+.hero .scroll-cue::before { background: var(--on-night-dim); }
+.hero .pill:not(.pill-solid) {
+  color: var(--on-night);
+  border-color: rgba(255, 244, 248, 0.55);
+  background: transparent;
+}
+.hero .pill:not(.pill-solid):hover { background: var(--on-night); color: var(--plum); }
+.hero .status { color: var(--on-night-dim); }
+.hero .status-state { color: var(--open-green); }
+.hero .status.is-closed .status-state { color: var(--on-night); }
+
+/* Hero credentials: three quiet facts, not a moving band. */
+.proof {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 0.9375rem;
+  color: var(--on-night-dim);
+}
+.proof li { display: flex; align-items: center; gap: 10px; }
+.proof li::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+
+/* The header goes transparent and light over the night hero. */
+.nav { transition: background-color 0.3s, box-shadow 0.3s; }
+.nav.on-night {
+  /* dark fade, so hero text scrolling underneath never collides with the logo */
+  background: linear-gradient(var(--night-bg) 78%, rgba(28, 11, 33, 0));
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.nav.on-night .brand { color: var(--on-night); }
+.nav.on-night .lang { border-color: rgba(255, 244, 248, 0.55); }
+.nav.on-night .lang button { color: var(--on-night); }
+.nav.on-night .lang button[aria-pressed="true"] { background: var(--on-night); color: var(--plum); }
+.nav.on-night .pill { color: var(--on-night); border-color: rgba(255, 244, 248, 0.55); background: transparent; }
+
+/* The headline arrives with the opening strike (main.js adds .is-struck). */
+.js .hero-copy > * {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease-out, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.js.is-struck .hero-copy > * { opacity: 1; transform: none; }
+.js.is-struck .hero-copy > :nth-child(2) { transition-delay: 0.08s; }
+.js.is-struck .hero-copy > :nth-child(3) { transition-delay: 0.16s; }
+.js.is-struck .hero-copy > :nth-child(4) { transition-delay: 0.24s; }
+.js.is-struck .hero-copy > :nth-child(5) { transition-delay: 0.32s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .js .hero-copy > * { transform: none; transition: opacity 0.2s; }
+}
+
+
+/* --- Phone action bar ------------------------------------------------------ */
+.action-bar { display: none; }
+
+/* --- Phones: the 3D object sits in the top half, text in the bottom half ------ */
+/* =========================================================================
+   Second half of the page: quiz, champions, kids, recovery, quote, first
+   visit, gyms and footer. The night returns twice (champions, gyms).
+   ========================================================================= */
+
+/* Night sections: main.js moves one fixed dark layer under each [data-night]
+   section, behind the particles, so they glow there like in the hero. */
+.night-band {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 60% at 72% 42%, var(--night-glow) 0%, transparent 70%),
+    var(--night-bg);
+  will-change: transform;
+}
+[data-night] { color: var(--on-night); }
+
+/* Buttons on dark backgrounds */
+.pill-ghost {
+  background: transparent;
+  color: var(--on-night);
+  border-color: rgba(255, 244, 248, 0.5);
+}
+.pill-ghost:hover { background: var(--on-night); color: var(--plum); }
+.pill-small { min-height: 44px; padding: 0 16px; font-size: 0.875rem; margin-top: 14px; }
+
+/* --- Quiz: big answer tiles, the answer as a plum card ---------------------- */
+.panel { max-width: 38rem; }
+.quiz-hint { margin: -16px 0 24px; color: var(--mauve); }
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.chip {
+  display: flex;
+  align-items: flex-end;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(42, 16, 48, 0.14);
+  background: rgba(255, 255, 255, 0.92);
+  font: 900 1.3125rem/1.05 var(--display);
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--plum);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s, transform 0.15s;
+}
+.chip:hover { border-color: var(--raspberry); }
+.chip:active { transform: scale(0.98); }
+.chip[aria-pressed="true"] { background: var(--raspberry); border-color: var(--raspberry); color: #fff; }
+
+.quiz-result {
+  margin-top: 14px;
+  padding: 26px 26px 24px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--night-glow) 0%, transparent 60%),
+    var(--plum);
+  color: var(--on-night);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 248, 0.08),
+    0 30px 70px -32px rgba(42, 16, 48, 0.65);
+}
+.quiz-pick {
+  margin: 0 0 8px;
+  font: 900 clamp(2.25rem, 4.5vw, 3.25rem)/1.05 var(--display);
+  text-transform: uppercase;
+}
+.quiz-why { margin: 0; color: var(--on-night-dim); }
+.quiz-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+
+/* --- Champions (night): a scoreboard, years in gold ------------------------ */
+.champions .panel { max-width: 40rem; }
+.champ-lede { margin: -12px 0 36px; max-width: 32rem; color: var(--on-night-dim); }
+.record {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 244, 248, 0.14);
+}
+.record li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 20px;
+  align-items: baseline;
+  padding: 20px 0;
+  border-bottom: 1px solid rgba(255, 244, 248, 0.14);
+}
+.record .year {
+  font: 900 clamp(2.75rem, 5vw, 4rem)/1 var(--display);
+  color: var(--gold);
+}
+.record .result { display: grid; gap: 4px; }
+.record strong { font-size: 1.1875rem; color: var(--on-night); }
+.record .result span { font-size: 0.9375rem; color: var(--on-night-dim); }
+.source { margin: 24px 0 0; font-size: 0.8125rem; color: var(--on-night-dim); }
+
+/* --- Kids: three values, set big ------------------------------------------- */
+.values {
+  margin: 0 0 24px;
+  font: 900 clamp(3.25rem, 8vw, 6.5rem)/1.05 var(--display); /* room for É */
+  text-transform: uppercase;
+}
+.values span { display: block; }
+.values span:nth-child(1) { color: var(--plum); }
+.values span:nth-child(2) { color: var(--raspberry); }
+.values span:nth-child(3) { color: transparent; -webkit-text-stroke: 2px var(--plum); }
+.kids h2 { font-size: clamp(1.75rem, 3vw, 2.25rem); margin: 0 0 12px; }
+.kids-text { max-width: 30rem; margin: 0 0 20px; }
+.ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ticks li { position: relative; padding-left: 28px; font-weight: 600; }
+.ticks li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.35em;
+  width: 14px;
+  height: 7px;
+  border-left: 3px solid var(--raspberry);
+  border-bottom: 3px solid var(--raspberry);
+  transform: rotate(-45deg);
+}
+
+/* --- Recovery: a spec sheet with line icons; the 3D cup sits on the left ---- */
+.after-inner { max-width: 44rem; margin-left: auto; }
+.after-lede { margin: -16px 0 32px; max-width: 30rem; }
+.services {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--rose);
+}
+.services li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 14px;
+  align-content: start;
+  padding: 22px 18px 22px 0;
+  border-bottom: 1px solid var(--rose);
+}
+.services li:nth-child(odd) { border-right: 1px solid var(--rose); }
+.services li:nth-child(even) { padding-left: 22px; }
+.services .icon {
+  grid-row: span 2;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--raspberry);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.services h3 {
+  margin: 2px 0 4px;
+  font: 700 1.375rem/1.1 var(--display);
+  text-transform: uppercase;
+}
+.services p { margin: 0; font-size: 0.9375rem; color: var(--plum); }
+
+/* --- A member's words ------------------------------------------------------- */
+.voice figure { margin: 0; max-width: 46rem; }
+.quote-mark {
+  display: block;
+  margin-bottom: 8px;
+  font: 900 6rem/0.7 var(--display);
+  color: var(--raspberry);
+}
+.voice blockquote {
+  margin: 0;
+  font-style: italic;
+  font-size: clamp(1.625rem, 3.4vw, 2.5rem);
+  line-height: 1.25;
+  color: var(--plum);
+}
+.voice-translation { margin: 18px 0 0; color: var(--mauve); }
+.voice figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.voice figcaption::before { content: ""; width: 28px; height: 2px; background: var(--raspberry); }
+
+/* --- First visit: a path, numbers joined by a line ---------------------------- */
+.path {
+  position: relative;
+  list-style: none;
+  counter-reset: step;
+  margin: 8px 0 28px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.path::before { /* the line that joins the numbers */
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 23px;
+  height: 2px;
+  background: linear-gradient(to right, var(--raspberry), var(--rose));
+}
+.path li { position: relative; counter-increment: step; display: grid; gap: 6px; align-content: start; }
+.path li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--raspberry);
+  box-shadow: 0 0 0 6px var(--paper);
+  font: 900 1.5rem/1 var(--display);
+  color: #fff;
+}
+.path strong { font-size: 1.125rem; }
+.path span { font-size: 0.9688rem; }
+.join-text { margin: 0; color: var(--mauve); }
+
+/* --- Gyms (night) and the final call ------------------------------------------ */
+.visit-lede { margin: -16px 0 32px; max-width: 32rem; color: var(--on-night-dim); }
+.gyms {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.gyms li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 22px;
+  border-radius: 20px;
+  background: rgba(255, 244, 248, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 244, 248, 0.12);
+}
+.gyms strong {
+  font: 900 2rem/1.05 var(--display);
+  text-transform: uppercase;
+  color: var(--on-night);
+}
+.gyms span { font-size: 0.9375rem; color: var(--on-night-dim); }
+.gyms .hours { margin-top: 6px; font-weight: 600; color: var(--on-night); }
+.visit .gyms .pill {
+  background: transparent;
+  color: var(--on-night);
+  border-color: rgba(255, 244, 248, 0.5);
+}
+.visit .gyms .pill:hover { background: var(--on-night); color: var(--plum); }
+.best-time { margin: 0 0 40px; max-width: 34rem; color: var(--on-night-dim); }
+
+.final {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 36px;
+  border-radius: 28px;
+  background: var(--raspberry);
+  color: #fff;
+}
+.final-title {
+  margin: 0 0 20px;
+  font: 900 clamp(2.5rem, 6vw, 5rem)/1 var(--display);
+  text-transform: uppercase;
+}
+.final .pill-solid { background: #fff; border-color: #fff; color: var(--raspberry); }
+.final .pill-solid:hover { background: var(--plum); border-color: var(--plum); color: #fff; }
+.final .pill-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.7); }
+.contact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.contact-number {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+}
+.rating { margin: 0; display: grid; justify-items: end; gap: 4px; text-align: right; }
+.rating-num { font: 900 4.5rem/0.9 var(--display); }
+.stars { letter-spacing: 2px; white-space: nowrap; }
+.rating > span:last-child { font-size: 0.875rem; }
+
+/* --- Footer: the night continues --------------------------------------------- */
+.footer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  gap: 24px 40px;
+  padding: 56px var(--gutter) 40px;
+  background: var(--night-bg);
+  color: var(--on-night-dim);
+  font-size: 0.875rem;
+}
+.footer p { margin: 0; }
+.footer-brand {
+  font: 900 clamp(2.5rem, 6vw, 4.5rem)/0.9 var(--display);
+  text-transform: uppercase;
+  color: var(--on-night);
+}
+.footer-brand span { margin-left: 0.15em; color: #FF3D8A; }
+.footer-info { display: grid; gap: 4px; }
+.footer .phone-link { margin-left: 6px; color: var(--on-night); }
+.social { display: flex; gap: 16px; }
+.social a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-weight: 600;
+  color: var(--on-night);
+}
+
+@media (min-width: 761px) and (max-width: 1150px) {
+  .gyms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  /* Phone hero: the text sits low and compact, leaving the top of the screen
+     to the FUSION particles (main.js measures that free space). */
+  .hero { padding-bottom: 28px; }
+  .hero-title { font-size: clamp(2rem, 8.6vw, 2.5rem); }
+  .lede { font-size: 0.9688rem; }
+  .hero-actions { margin-top: 20px; }
+  .hero .proof, .hero .scroll-cue { display: none; } /* these facts appear further down the page */
+  .discipline { align-items: flex-end; padding-bottom: calc(6svh + 76px); min-height: 84svh; } /* clear of the action bar */
+  /* Phones: the outlined verb sits large and faint behind the 3D object
+     (top part of the section), like on wide screens; never inside the card. */
+  .verb {
+    top: 27%;
+    right: 50%;
+    transform: translate(50%, -50%);
+    font-size: 25vw;
+    -webkit-text-stroke: 1.5px rgba(216, 27, 96, 0.28);
+  }
+  .d-copy {
+    --card-pad: 22px;
+    padding: 26px var(--card-pad) 0;
+    margin: 0 -4px;
+  }
+  .d-copy h2 { font-size: 2.75rem; }
+  .nav .pill { display: none; }
+
+  .action-bar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 6;
+    display: flex;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 999px;
+    background: rgba(255, 250, 251, 0.94);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px -10px rgba(42, 16, 48, 0.35);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+  .action-bar .pill { flex: 1; justify-content: center; }
+  .action-bar.is-away { transform: translateY(140%); opacity: 0; pointer-events: none; }
+  .footer { padding-bottom: 96px; } /* room so the bar never covers the footer */
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .action-bar { transition: none; }
+}
+
+/* --- Landscape phones and short screens: headline left, particles right ----- */
+@media (min-width: 761px) and (max-height: 560px) {
+  .hero-copy { max-width: 46%; }
+  .hero-title { font-size: clamp(2rem, 4.5vw, 3rem); }
+  .discipline { min-height: 130svh; }
+  .gyms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- Second half on phones ------------------------------------------------------ */
+@media (max-width: 760px) {
+  .chip { min-height: 78px; font-size: 1.125rem; }
+  .quiz { padding-bottom: calc(18vh + 80px); } /* the result card stays clear of the action bar */
+  /* Long sections on pink get a soft card so the particles never fight the text. */
+  .quiz .panel, .kids .panel {
+    background: rgba(255, 250, 251, 0.92);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin: 0 -4px;
+  }
+  /* Champions: the gold medal is seen first, then the scoreboard on dark glass. */
+  .champions { padding-top: 46svh; }
+  .champions .panel {
+    background: rgba(28, 11, 33, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin: 0 -4px;
+  }
+  .record li { grid-template-columns: 4.75rem 1fr; gap: 14px; }
+  .record .year { font-size: 2.5rem; }
+  .after-inner { margin-left: 0; }
+  .services { grid-template-columns: 1fr; }
+  .services li:nth-child(odd) { border-right: 0; }
+  .services li:nth-child(even) { padding-left: 0; }
+  .voice .quote-mark { font-size: 4.5rem; }
+  /* The path runs down the left side on phones. */
+  .path { grid-template-columns: 1fr; gap: 24px; }
+  .path::before {
+    left: 23px;
+    right: auto;
+    top: 24px;
+    bottom: 24px;
+    width: 2px;
+    height: auto;
+    background: linear-gradient(var(--raspberry), var(--rose));
+  }
+  .path li { grid-template-columns: 48px 1fr; column-gap: 16px; row-gap: 4px; }
+  .path li::before { grid-row: span 2; margin-bottom: 0; }
+  .gyms { grid-template-columns: 1fr; }
+  .final { padding: 26px 22px; }
+  .rating { justify-items: start; text-align: left; }
+  .footer { grid-template-columns: 1fr; padding-bottom: 110px; } /* room for the action bar */
+}
