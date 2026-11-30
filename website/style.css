@@ -14,8 +14,6 @@
   --on-night-dim: #E9C9D6;
   --open-green: #5BE39A; /* "open now" dot, bright enough for the dark hero */
   --verb: rgba(216, 27, 96, 0.13); /* the giant verbs behind the 3D object */
-  /* The yellow-and-red diagonal stripes painted on the club's walls. */
-  --stripes: repeating-linear-gradient(-45deg, var(--gold) 0 7px, var(--raspberry) 7px 14px);
 
   --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
   --body: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -224,15 +222,6 @@ main, .footer, .nav { position: relative; z-index: 1; }
   line-height: 1.1; /* room for accents */
   margin: 0 0 16px;
 }
-.d-copy h2::after {
-  content: "";
-  display: block;
-  width: 84px;
-  height: 10px;
-  margin-top: 16px;
-  border-radius: 3px;
-  background: var(--stripes);
-}
 
 .d-copy p { margin: 0; max-width: 23rem; }
 
@@ -343,8 +332,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
   padding: 28px var(--gutter);
   font-size: 0.875rem;
   color: var(--mauve);
-  border-top: 10px solid transparent;
-  border-image: var(--stripes) 1;
+  border-top: 1px solid var(--rose);
   background: var(--paper);
 }
 .social { display: flex; gap: 16px; }
@@ -360,28 +348,27 @@ main, .footer, .nav { position: relative; z-index: 1; }
 .footer p:first-child { font-weight: 600; color: var(--plum); }
 
 /* --- Hero extras --------------------------------------------------------------- */
-.open-now {
-  display: inline-flex;
+/* Opening status: typeset like a door sign, no pill, no pulsing dot. */
+.status {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 18px;
-  padding: 8px 16px 8px 12px;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 6px 20px -10px rgba(42, 16, 48, 0.4);
-  font-weight: 600;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 20px;
   font-size: 0.9375rem;
+  font-weight: 500;
 }
-.open-now .dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 0 rgba(30, 142, 85, 0.5);
-  animation: pulse 2s ease-out infinite;
+.status-state {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1.375rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
 }
-.open-now.is-closed .dot { background: var(--mauve); animation: none; }
-@keyframes pulse { to { box-shadow: 0 0 0 10px rgba(30, 142, 85, 0); } }
+.status-rule { width: 28px; height: 1px; background: currentColor; opacity: 0.45; }
+.status.is-closed .status-state { color: inherit; }
 
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
@@ -401,33 +388,19 @@ main, .footer, .nav { position: relative; z-index: 1; }
     var(--night-bg);
   transform: translate3d(0, calc(var(--scroll, 0px) * -1), 0); /* moves with the hero */
 }
-/* The night ends on the club's wall stripes. */
-.night-sky::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 8px;
-  background: var(--stripes);
-}
 
 .hero { color: var(--on-night); }
 .hero .lede, .hero .scroll-cue { color: var(--on-night-dim); }
-.hero .scroll-cue::before { background: var(--gold); }
+.hero .scroll-cue::before { background: var(--on-night-dim); }
 .hero .pill:not(.pill-solid) {
   color: var(--on-night);
   border-color: rgba(255, 244, 248, 0.55);
   background: transparent;
 }
 .hero .pill:not(.pill-solid):hover { background: var(--on-night); color: var(--plum); }
-.hero .open-now {
-  background: rgba(255, 244, 248, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(255, 244, 248, 0.2);
-  color: var(--on-night);
-}
-.hero .open-now .dot { background: var(--open-green); }
-.hero .open-now.is-closed .dot { background: var(--on-night-dim); }
+.hero .status { color: var(--on-night-dim); }
+.hero .status-state { color: var(--open-green); }
+.hero .status.is-closed .status-state { color: var(--on-night); }
 
 /* Hero credentials: three quiet facts, not a moving band. */
 .proof {
@@ -478,7 +451,6 @@ main, .footer, .nav { position: relative; z-index: 1; }
 .js.is-struck .hero-copy > :nth-child(5) { transition-delay: 0.32s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .open-now .dot { animation: none; }
   .js .hero-copy > * { transform: none; transition: opacity 0.2s; }
 }
 
@@ -506,8 +478,6 @@ main, .footer, .nav { position: relative; z-index: 1; }
   border-radius: var(--radius);
   background: #fff;
   box-shadow: 0 18px 44px -20px rgba(216, 27, 96, 0.45);
-  background: var(--stripes) top / 100% 8px no-repeat, #fff; /* stripe band follows the rounded corners */
-  padding-top: 32px;
 }
 .quiz-pick {
   margin: 0 0 6px;
@@ -562,8 +532,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
 .voice blockquote {
   margin: 0;
   padding-left: 20px;
-  border-left: 6px solid transparent;
-  border-image: var(--stripes) 1;
+  border-left: 3px solid var(--raspberry);
   font-style: italic;
   font-size: clamp(1.5rem, 3.2vw, 2.25rem);
   line-height: 1.3;

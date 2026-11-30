@@ -50,8 +50,10 @@ const TEXT = {
     heroLede: "Weight room, fitness, judo, karate and boxing, then hammam, sauna and massage to recover. Four gyms in Yaoundé.",
     heroQuiz: "Find your discipline",
     scrollCue: "Scroll to see each discipline",
-    openNow: (w, close) => `Open now in ${w}, until ${close}`,
-    closedNow: (w, open) => `Closed now. ${w} opens at ${open}`,
+    openState: "Open",
+    closedState: "Closed",
+    openDetail: (w, close) => `${w}, until ${close}`,
+    closedDetail: (w, open) => `${w} opens at ${open}`,
     proof1: "Cameroon Judo Cup winners 2020",
     proof2: "4.0 on Google, 144 reviews",
     proof3: "Hammam, sauna and massage",
@@ -124,8 +126,10 @@ const TEXT = {
     heroLede: "Musculation, fitness, judo, karaté et boxe, puis hammam, sauna et massage pour récupérer. Quatre salles à Yaoundé.",
     heroQuiz: "Trouver ma discipline",
     scrollCue: "Faites défiler pour découvrir chaque discipline",
-    openNow: (w, close) => `Ouvert maintenant à ${w}, jusqu’à ${close}`,
-    closedNow: (w, open) => `Fermé pour le moment. ${w} ouvre à ${open}`,
+    openState: "Ouvert",
+    closedState: "Fermé",
+    openDetail: (w, close) => `${w}, jusqu’à ${close}`,
+    closedDetail: (w, open) => `${w} ouvre à ${open}`,
     proof1: "Vainqueurs de la Coupe du Cameroun de judo 2020",
     proof2: "4,0 sur Google, 144 avis",
     proof3: "Hammam, sauna et massage",
@@ -309,10 +313,11 @@ languageHooks.push(function renderGyms(t) {
   document.getElementById("social").hidden = !(SITE.facebook || SITE.instagram);
 })();
 
-/* Live "Open now" badge, in Yaoundé time whatever the visitor's phone says. */
-(function openNowBadge() {
-  const badge = document.getElementById("open-now");
-  const text = document.getElementById("open-now-text");
+/* Live opening status, in Yaoundé time whatever the visitor's phone says. */
+(function openStatus() {
+  const badge = document.getElementById("status");
+  const state = document.getElementById("status-state");
+  const text = document.getElementById("status-detail");
   if (!SITE.openNow) return;
   const toMinutes = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
   const pretty = (hhmm) => (currentLang === "fr" ? hhmm.replace(":", "h").replace(/^0/, "").replace(/h00$/, "h") : hhmm.replace(/^0/, ""));
@@ -322,7 +327,8 @@ languageHooks.push(function renderGyms(t) {
     const { where, open, close } = SITE.openNow;
     const isOpen = now >= toMinutes(open) && now < toMinutes(close);
     const t = TEXT[currentLang];
-    text.textContent = isOpen ? t.openNow(where, pretty(close)) : t.closedNow(where, pretty(open));
+    state.textContent = isOpen ? t.openState : t.closedState;
+    text.textContent = isOpen ? t.openDetail(where, pretty(close)) : t.closedDetail(where, pretty(open));
     badge.classList.toggle("is-closed", !isOpen);
     badge.hidden = false;
   }
@@ -590,17 +596,6 @@ function startScene() {
     ring() {
       return samplePart([part(new THREE.TorusGeometry(1.05, 0.28, 32, 96), { rx: 1.1 })], COUNT);
     },
-    point() {
-      // Where everything starts: every particle packed into one bright point,
-      // like the instant before a punch lands.
-      const out = new Float32Array(COUNT * 3);
-      const v = new THREE.Vector3();
-      for (let i = 0; i < COUNT; i++) {
-        v.randomDirection().multiplyScalar(Math.cbrt(Math.random()) * 0.06);
-        out.set([v.x, v.y, v.z], i * 3);
-      }
-      return out;
-    },
   };
 
   // The hero word, sampled from the letters drawn on a hidden 2D canvas.
@@ -626,11 +621,17 @@ function startScene() {
       }
     }
     wordAspect = (maxX - minX) / Math.max(1, maxY - minY);
+    // Where each letter of FUSION ends on the canvas, so every particle knows its letter
+    // (the opening lands the letters one by one).
+    const left = c.width / 2 - ctx.measureText("FUSION").width / 2;
+    const ends = [1, 2, 3, 4, 5, 6].map((n) => left + ctx.measureText("FUSION".slice(0, n)).width);
     const k = wordBox.width / (maxX - minX); // fit the measured slot exactly
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const out = new Float32Array(COUNT * 3);
     for (let i = 0; i < COUNT; i++) {
       const j = Math.floor(Math.random() * (filled.length / 2)) * 2;
+      const letter = ends.findIndex((end) => filled[j] < end);
+      wordLetters[i] = letter < 0 ? 5 : letter;
       out.set([
         (filled[j] + Math.random() * 2 - cx) * k,
         -(filled[j + 1] + Math.random() * 2 - cy) * k,
@@ -645,6 +646,7 @@ function startScene() {
      text, or beside it, whichever lets FUSION be biggest. French text is longer
      than English, phones differ in size; this keeps the word visible for all. */
   let wordAspect = 3.4; // width / height of the inked letters (updated by wordShape)
+  const wordLetters = new Float32Array(COUNT); // 0..5: which letter of FUSION each particle belongs to
   let wordBox = { x: 0, y: 0, width: 4 }; // world units
   const heroCopy = document.querySelector(".hero-copy");
   const navBar = document.querySelector(".nav");
@@ -705,11 +707,20 @@ function startScene() {
   geometry.setAttribute("aFrom", aFrom);
   geometry.setAttribute("aTo", aTo);
   geometry.setAttribute("aRand", new THREE.BufferAttribute(aRand, 4));
+  const aLetter = new THREE.BufferAttribute(new Float32Array(COUNT), 1);
+  geometry.setAttribute("aLetter", aLetter);
+
+  // Opening timing (seconds): a short beat, then one letter every LETTER_GAP.
+  const HOLD = 0.2, LETTER_GAP = 0.15, FLIGHT = 0.26;
+  const LAST_HIT = 5 * LETTER_GAP + FLIGHT; // when N lands
+  const INTRO_END = LAST_HIT + 0.35;        // after the last dust settles
 
   const uniforms = {
     uMix: { value: 0 },
     uTurb: { value: reduceMotion ? 0 : 1 },
-    uBurst: { value: 1 },  // how far particles fly mid-morph (bigger for the opening strike)
+    uBurst: { value: 1 },  // how far particles fly mid-morph
+    uIntroOn: { value: 0 },   // 1 while the opening plays
+    uIntroTime: { value: -1 }, // seconds since the first letter set off
     uNight: { value: 1 },  // 1 over the night hero (glowing colours), 0 on the pink page (ink)
     uTime: { value: 0 },
     uSize: { value: isSmall() ? 15 : 19 },
@@ -735,6 +746,8 @@ function startScene() {
       attribute vec3 aFrom;
       attribute vec3 aTo;
       attribute vec4 aRand;
+      attribute float aLetter;
+      uniform float uIntroOn, uIntroTime;
       uniform float uMix, uTurb, uBurst, uNight, uTime, uSize, uPixelRatio, uPointerForce, uScale;
       uniform vec3 uPointer;
       uniform vec3 uPlum, uRaspberry, uGold, uGlowPink, uGlowGold, uGlowWhite;
@@ -759,6 +772,18 @@ function startScene() {
         // A gentle breathing so the shape feels alive.
         p += dir * 0.012 * sin(uTime * 1.4 + aRand.w * 6.2831) * uTurb;
 
+        // Opening: F, U, S, I, O, N fly in from in front of the camera one after
+        // another and land like punches, each with a small puff of dust.
+        float introAlpha = 1.0;
+        if (uIntroOn > 0.5) {
+          float t = (uIntroTime - aLetter * ${LETTER_GAP.toFixed(3)}) / ${FLIGHT.toFixed(3)};
+          float k = clamp(t, 0.0, 1.0);
+          vec3 start = aFrom * 1.5 + vec3(0.0, 0.0, 3.2) + dir * 0.6;
+          p = mix(start, aFrom, k * k * k);                       // speeds up into the hit
+          p += dir * 0.09 * exp(-max(t - 1.0, 0.0) * 9.0) * step(1.0, t); // dust on impact
+          introAlpha = smoothstep(0.0, 0.25, t);
+        }
+
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
 
         // Scatter away from the pointer (in screen-aligned camera space).
@@ -775,7 +800,7 @@ function startScene() {
         vec3 night = aRand.x < 0.45 ? uGlowPink : (aRand.x < 0.75 ? uGlowWhite : uGlowGold);
         vColor = mix(day, night, uNight);
         // Particles further back are paler: a cheap depth cue.
-        vAlpha = mix(0.3, 0.95, smoothstep(-8.0, -4.6, mv.z));
+        vAlpha = mix(0.3, 0.95, smoothstep(-8.0, -4.6, mv.z)) * introAlpha;
       }
     `,
     fragmentShader: /* glsl */ `
@@ -836,6 +861,10 @@ function startScene() {
     if (key === currentPair) return;
     currentPair = key;
     aFrom.array.set(getShape(fromName));
+    if (fromName === "word") {
+      aLetter.array.set(wordLetters);
+      aLetter.needsUpdate = true;
+    }
     aTo.array.set(getShape(toName));
     aFrom.needsUpdate = aTo.needsUpdate = true;
   }
@@ -856,8 +885,6 @@ function startScene() {
 
   /* ---- Animation loop ---- */
   let smoothScroll = window.scrollY;
-  // The opening "strike": hold the packed point for a beat, then burst into FUSION.
-  const HOLD = 0.35, STRIKE = 1.15; // seconds
   let introTime = 0;
   let introDone = reduceMotion;
   if (introDone) showHero();
@@ -882,28 +909,33 @@ function startScene() {
     let mix = THREE.MathUtils.clamp((t - 0.3) / 0.6, 0, 1);
 
     let fromName = a.name, toName = b.name;
+    let shake = 0;
     if (!introDone) {
       if (i > 0 || mix > 0) {
         introDone = true; // visitor scrolled straight away: skip the intro
         showHero();
       } else {
         introTime += dt;
-        const p = THREE.MathUtils.clamp((introTime - HOLD) / STRIKE, 0, 1);
-        if (introTime >= HOLD) showHero(); // the headline arrives with the impact
-        fromName = "point";
-        toName = "word";
-        mix = 1 - Math.pow(1 - p, 4); // fast out, soft landing
-        if (p >= 1) introDone = true;
+        const tt = introTime - HOLD;
+        uniforms.uIntroTime.value = tt;
+        // A small shake on each impact, fading fast.
+        for (let L = 0; L < 6; L++) {
+          const since = tt - (L * LETTER_GAP + FLIGHT);
+          if (since >= 0 && since < 0.4) shake = Math.max(shake, Math.exp(-since * 12));
+        }
+        if (tt >= LAST_HIT) showHero(); // the headline arrives with the last letter
+        if (tt >= INTRO_END) introDone = true;
       }
     }
-    // A wider burst for the strike, the normal one for scroll morphs.
-    uniforms.uBurst.value += ((fromName === "point" ? 2.2 : 1) - uniforms.uBurst.value) * 0.2;
+    uniforms.uIntroOn.value = introDone ? 0 : 1;
+    camera.position.x = (Math.random() - 0.5) * 0.05 * shake;
+    camera.position.y = (Math.random() - 0.5) * 0.05 * shake;
     uniforms.uNight.value = nightLevel;
     usePair(fromName, toName);
     uniforms.uMix.value = mix;
 
     // Blend position, size, spin and opacity between the two layouts.
-    const la = layoutFor(fromName === "point" ? "word" : fromName, a.faint), lb = layoutFor(toName, b.faint);
+    const la = layoutFor(fromName, a.faint), lb = layoutFor(toName, b.faint);
     const k = mix * mix * (3 - 2 * mix);
     const target = new THREE.Vector3(
       THREE.MathUtils.lerp(la.x, lb.x, k),
@@ -951,13 +983,17 @@ function startScene() {
 
   window.addEventListener("resize", resize);
   window.addEventListener("fusion:shapes", () => { measure(); currentPair = null; });
-  window.addEventListener("fusion:relayout", () => { relayoutWord(); measure(); });
-  if (document.fonts) document.fonts.ready.then(() => { relayoutWord(); measure(); });
+  // During the opening the word must not slide: snap it to its new place instead.
+  const snapWord = () => { const l = layoutFor("word"); smooth.set(l.x, l.y, 1); };
+  const onRelayout = () => { relayoutWord(); measure(); if (!introDone) snapWord(); };
+  window.addEventListener("fusion:relayout", onRelayout);
+  if (document.fonts) document.fonts.ready.then(onRelayout);
 
   // Wait for the display font (the hero word is drawn with it), max 2.5 s.
   const fontReady = document.fonts
     ? Promise.race([
-        document.fonts.load('900 100px "Big Shoulders Display"'),
+        // all fonts: the hero text's size (and so the word's space) depends on them
+        document.fonts.load('900 100px "Big Shoulders Display"').then(() => document.fonts.ready),
         new Promise((r) => setTimeout(r, 2500)),
       ])
     : Promise.resolve();
