@@ -43,12 +43,18 @@ def visible_members(user):
     """
     Members this user may see. Always filter member querysets with this.
       - owner / main manager: every member of their gyms
-      - service manager: members of their gyms. Step 3 (subscriptions) narrows
-        this to members subscribed to their services, plus members they
-        registered themselves (CLAUDE.md section 5).
+      - service manager: members subscribed to their services, plus members
+        they registered themselves (CLAUDE.md section 5)
     """
+    from django.db.models import Q
+
     from apps.accounts.permissions import gyms_for
+    from apps.catalog.permissions import services_for
 
     from .models import Member
 
-    return Member.objects.filter(gym__in=gyms_for(user))
+    members = Member.objects.filter(gym__in=gyms_for(user))
+    if user.role == User.Role.SERVICE_MANAGER:
+        mine = Q(subscriptions__service__in=services_for(user)) | Q(created_by=user)
+        members = members.filter(mine).distinct()
+    return members

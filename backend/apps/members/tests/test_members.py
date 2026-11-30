@@ -90,7 +90,9 @@ def test_member_search_by_name_and_formatted_phone(client_for, main_manager, gym
 
 
 def test_update_member_and_regenerate_qr(client_for, sub_manager, gym):
-    member = Member.objects.create(gym=gym, name="Paul", phone="690223344")
+    # Registered by this service manager, so they can see and edit it (step 3 rule:
+    # service managers see their services' subscribers and members they registered).
+    member = Member.objects.create(gym=gym, name="Paul", phone="690223344", created_by=sub_manager)
     old_qr = member.qr_token
     client = client_for(sub_manager)
 
@@ -120,7 +122,8 @@ def test_update_member_rejects_duplicate_phone(client_for, main_manager, gym):
 def test_members_permissions_matrix(
     api, client_for, owner, main_manager, sub_manager, sales_only_manager, make_user, gym, other_gym
 ):
-    m_gym = Member.objects.create(gym=gym, name="Local", phone="690444001")
+    # Registered by the service manager, so it is in their list too (step 3 rule).
+    m_gym = Member.objects.create(gym=gym, name="Local", phone="690444001", created_by=sub_manager)
     m_other = Member.objects.create(gym=other_gym, name="Remote", phone="690444002")
 
     # Unauthenticated
