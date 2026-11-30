@@ -223,3 +223,14 @@ export function previewRenewalEndDate(
   const dd = String(endUtc.getUTCDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
 }
+
+/**
+ * Return today's YYYY-MM-DD date string in Africa/Douala timezone.
+ */
+export function getTodayIsoDouala(referenceDate = new Date()) {
+  const parts = getDoualaCalendarParts(referenceDate);
+  const yyyy = parts.year;
+  const mm = String(parts.month).padStart(2, "0");
+  const dd = String(parts.day).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}

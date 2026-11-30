@@ -445,6 +445,39 @@ export function resetMockCheckins() {
   nextCheckinId = 100;
 }
 
+function buildInitialDailySales() {
+  const todayIso = getTodayIsoDouala();
+  return [
+    {
+      id: 1,
+      gym: 1,
+      service: 3,
+      service_name: "Cafeteria",
+      date: todayIso,
+      amount_cash: 25000,
+      amount_momo: 10000,
+      amount_orange: 5000,
+      total: 40000,
+      counted_cash: null,
+      difference: null,
+      status: "open",
+      entered_by: 4,
+      closed_by: null,
+      closed_at: null,
+      created_at: "2026-11-30T10:00:00Z",
+      updated_at: "2026-11-30T10:00:00Z",
+    },
+  ];
+}
+
+let mockDailySales = buildInitialDailySales();
+let nextDailySaleId = 2;
+
+export function resetMockSales() {
+  mockDailySales = buildInitialDailySales();
+  nextDailySaleId = 2;
+}
+
 export const handlers = [
   http.post("/api/v1/auth/login", async ({ request }) => {
     const body = await request.json().catch(() => ({}));
@@ -497,17 +530,22 @@ export const handlers = [
         );
       }
 
+      const orgId = Number(organization);
+      const scopedToken = `mock-token-main_manager-org-${orgId}`;
+      const scopedUser = {
+        ...mockUsers.main_manager,
+        organization: {
+          id: orgId,
+          name: `Fusion Fitness #${orgId}`,
+        },
+      };
+      TOKEN_TO_USER[scopedToken] = scopedUser;
+
       return HttpResponse.json(
         {
-          token: "mock-token-main_manager",
+          token: scopedToken,
           expires_at: "2026-12-07T10:00:00Z",
-          user: {
-            ...mockUsers.main_manager,
-            organization: {
-              id: Number(organization),
-              name: `Fusion Fitness #${organization}`,
-            },
-          },
+          user: scopedUser,
         },
         { status: 200 }
       );
@@ -1640,5 +1678,306 @@ export const handlers = [
     });
 
     return HttpResponse.json({ results }, { status: 200 });
+  }),
+
+  http.get("/api/v1/daily-sales", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    const url = new URL(request.url);
+    const serviceParam = url.searchParams.get("service");
+    const dateParam = url.searchParams.get("date");
+    const statusParam = url.searchParams.get("status");
+
+    let filtered = [...mockDailySales];
+    if (serviceParam) {
+      filtered = filtered.filter((s) => String(s.service) === String(serviceParam));
+    }
+    if (dateParam) {
+      filtered = filtered.filter((s) => s.date === dateParam);
+    }
+    if (statusParam) {
+      filtered = filtered.filter((s) => s.status === statusParam);
+    }
+
+    return HttpResponse.json(
+      { count: filtered.length, next: null, previous: null, results: filtered },
+      { status: 200 }
+    );
+  }),
+
+  http.post("/api/v1/daily-sales", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role === "owner") {
+      return HttpResponse.json(
+        { code: "forbidden_role", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const serviceObj = mockServices.find(
+      (s) => s.id === Number(body?.service) && s.type === "daily_sales"
+    );
+    if (!serviceObj) {
+      return HttpResponse.json(
+        { code: "not_daily_sales", message: "Invalid daily sales service.", details: {} },
+        { status: 400 }
+      );
+    }
+
+    const day = body?.date || getTodayIsoDouala();
+    const existing = mockDailySales.find(
+      (s) => s.service === serviceObj.id && s.date === day
+    );
+    if (existing) {
+      return HttpResponse.json(
+        {
+          code: "sale_exists",
+          message: "Daily sales for this service and date already exist.",
+          details: { daily_sale: existing.id },
+        },
+        { status: 409 }
+      );
+    }
+
+    const cash = Number(body?.amount_cash ?? 0);
+    const momo = Number(body?.amount_momo ?? 0);
+    const orange = Number(body?.amount_orange ?? 0);
+    const created = {
+      id: nextDailySaleId++,
+      gym: serviceObj.gym,
+      service: serviceObj.id,
+      service_name: serviceObj.name,
+      date: day,
+      amount_cash: cash,
+      amount_momo: momo,
+      amount_orange: orange,
+      total: cash + momo + orange,
+      counted_cash: null,
+      difference: null,
+      status: "open",
+      entered_by: auth.user.id,
+      closed_by: null,
+      closed_at: null,
+      created_at: "2026-11-30T16:15:00Z",
+      updated_at: "2026-11-30T16:15:00Z",
+    };
+    mockDailySales = [created, ...mockDailySales];
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.patch("/api/v1/daily-sales/:id", async ({ request, params }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role === "owner") {
+      return HttpResponse.json(
+        { code: "forbidden_role", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const index = mockDailySales.findIndex(
+      (s) => String(s.id) === String(params.id)
+    );
+    if (index === -1) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Daily sale not found.", details: {} },
+        { status: 404 }
+      );
+    }
+
+    const current = mockDailySales[index];
+    const body = await request.json().catch(() => ({}));
+
+    if (current.status === "closed") {
+      if (auth.user.role !== "main_manager") {
+        return HttpResponse.json(
+          {
+            code: "closed",
+            message: "This day is closed. Only the main manager can correct it.",
+            details: {},
+          },
+          { status: 403 }
+        );
+      }
+      if (!String(body?.reason ?? "").trim()) {
+        return HttpResponse.json(
+          {
+            code: "validation_error",
+            message: "Validation failed.",
+            details: { reason: ["Required for a closed day."] },
+          },
+          { status: 400 }
+        );
+      }
+    } else if (body?.counted_cash !== undefined) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { counted_cash: ["Close the day to enter it."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    const cash =
+      body?.amount_cash !== undefined
+        ? Number(body.amount_cash)
+        : current.amount_cash;
+    const momo =
+      body?.amount_momo !== undefined
+        ? Number(body.amount_momo)
+        : current.amount_momo;
+    const orange =
+      body?.amount_orange !== undefined
+        ? Number(body.amount_orange)
+        : current.amount_orange;
+    const counted =
+      body?.counted_cash !== undefined
+        ? Number(body.counted_cash)
+        : current.counted_cash;
+
+    const updated = {
+      ...current,
+      amount_cash: cash,
+      amount_momo: momo,
+      amount_orange: orange,
+      total: cash + momo + orange,
+      counted_cash: counted,
+      difference:
+        current.status === "closed" && counted !== null ? counted - cash : null,
+      updated_at: `2026-11-30T16:${String(20 + index).padStart(2, "0")}:00Z`,
+    };
+    mockDailySales[index] = updated;
+    return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.post("/api/v1/daily-sales/:id/close", async ({ request, params }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role === "owner") {
+      return HttpResponse.json(
+        { code: "forbidden_role", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const index = mockDailySales.findIndex(
+      (s) => String(s.id) === String(params.id)
+    );
+    if (index === -1) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Daily sale not found.", details: {} },
+        { status: 404 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const current = mockDailySales[index];
+    const counted = Number(body?.counted_cash ?? 0);
+
+    const updated = {
+      ...current,
+      counted_cash: counted,
+      difference: counted - current.amount_cash,
+      status: "closed",
+      closed_by: auth.user.id,
+      closed_at: "2026-11-30T16:25:00Z",
+      updated_at: "2026-11-30T16:25:00Z",
+    };
+    mockDailySales[index] = updated;
+    return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.get("/api/v1/reports/dashboard", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    const todayIso = getTodayIsoDouala();
+    return HttpResponse.json(
+      {
+        gym: { id: 1, name: "Douala Akwa Flagship" },
+        date: todayIso,
+        month_start: `${todayIso.slice(0, 7)}-01`,
+        totals: {
+          today: {
+            total: 95000,
+            cash: 55000,
+            mtn_momo: 25000,
+            orange_money: 15000,
+          },
+          month: {
+            total: 1250000,
+            cash: 750000,
+            mtn_momo: 320000,
+            orange_money: 180000,
+          },
+        },
+        cancelled_today: { count: 1, amount: 15000 },
+        checkins_today: { accepted: 18, rejected: 2 },
+        services: [
+          {
+            id: 1,
+            name: "Weight Room",
+            type: "subscription",
+            active: true,
+            today: {
+              total: 55000,
+              cash: 30000,
+              mtn_momo: 15000,
+              orange_money: 10000,
+            },
+            month: {
+              total: 850000,
+              cash: 500000,
+              mtn_momo: 220000,
+              orange_money: 130000,
+            },
+            checkins_today: { accepted: 14, rejected: 2 },
+          },
+          {
+            id: 3,
+            name: "Cafeteria",
+            type: "daily_sales",
+            active: true,
+            today: {
+              total: 40000,
+              cash: 25000,
+              mtn_momo: 10000,
+              orange_money: 5000,
+            },
+            month: {
+              total: 400000,
+              cash: 250000,
+              mtn_momo: 100000,
+              orange_money: 50000,
+            },
+            daily_sale_today: { id: 1, status: "open", difference: null },
+          },
+        ],
+        expiring: {
+          count: 1,
+          members: [
+            {
+              subscription: 3,
+              member: 3,
+              member_name: "Brice Moukoko",
+              phone: "+237655889900",
+              service: 1,
+              service_name: "Weight Room",
+              end_date: addDaysIso(todayIso, 3),
+              days_left: 3,
+            },
+          ],
+        },
+      },
+      { status: 200 }
+    );
   }),
 ];

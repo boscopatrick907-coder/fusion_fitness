@@ -21,12 +21,13 @@ import { t } from "./i18n/index.js";
 import { db } from "./offline/db.js";
 import { flushCheckinQueue } from "./offline/syncEngine.js";
 import CheckInPage from "./pages/CheckInPage.jsx";
+import DailySalesPage from "./pages/DailySalesPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
 import DesignSystemPage from "./pages/DesignSystemPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import MemberProfilePage from "./pages/MemberProfilePage.jsx";
 import MembersPage from "./pages/MembersPage.jsx";
 import PaymentsPage from "./pages/PaymentsPage.jsx";
-import PlaceholderPage from "./pages/PlaceholderPage.jsx";
 import QuickSubscribePage from "./pages/QuickSubscribePage.jsx";
 import ServicesPage from "./pages/ServicesPage.jsx";
 import StaffPage from "./pages/StaffPage.jsx";
@@ -175,7 +176,7 @@ export default function App() {
           path="/dashboard"
           element={
             <RequireRole allowedRoles={[ROLES.OWNER, ROLES.MAIN_MANAGER]}>
-              <PlaceholderPage title={t("nav.dashboard")} />
+              <DashboardPage />
             </RequireRole>
           }
         />
@@ -262,7 +263,7 @@ export default function App() {
                 ROLES.SERVICE_MANAGER,
               ]}
             >
-              <PlaceholderPage title={t("nav.sales")} />
+              <DailySalesPage />
             </RequireRole>
           }
         />
