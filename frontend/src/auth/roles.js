@@ -67,6 +67,21 @@ export function canAccessSubscriptionOps(user) {
 }
 
 /**
+ * True for staff roles allowed to create, edit, or regenerate QR passes for members.
+ * Owners have read-only access to members; daily-sales-only service managers have no access.
+ */
+export function canWriteMembers(user) {
+  if (!user) return false;
+  if (user.role === ROLES.MAIN_MANAGER) {
+    return true;
+  }
+  if (user.role === ROLES.SERVICE_MANAGER) {
+    return !isDailySalesOnlyManager(user);
+  }
+  return false;
+}
+
+/**
  * Resolve the default landing route after authentication based on role and assigned services.
  */
 export function getDefaultRouteForUser(user) {

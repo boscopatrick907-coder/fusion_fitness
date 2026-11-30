@@ -19,6 +19,8 @@ import { AppShell, Button, useToastStore } from "./components/index.js";
 import { t } from "./i18n/index.js";
 import DesignSystemPage from "./pages/DesignSystemPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import MemberProfilePage from "./pages/MemberProfilePage.jsx";
+import MembersPage from "./pages/MembersPage.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
 
 function RoleHomeRedirect() {
@@ -150,7 +152,23 @@ export default function App() {
               ]}
               allowSalesOnly={false}
             >
-              <PlaceholderPage title={t("nav.members")} />
+              <MembersPage />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/members/:id"
+          element={
+            <RequireRole
+              allowedRoles={[
+                ROLES.OWNER,
+                ROLES.MAIN_MANAGER,
+                ROLES.SERVICE_MANAGER,
+              ]}
+              allowSalesOnly={false}
+            >
+              <MemberProfilePage />
             </RequireRole>
           }
         />

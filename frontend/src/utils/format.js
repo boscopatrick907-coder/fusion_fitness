@@ -165,3 +165,18 @@ export function daysRemaining(endDateStr, referenceDate = new Date()) {
 
   return Math.round((endUtcMs - refUtcMs) / 86_400_000);
 }
+
+/**
+ * Derive 1-2 uppercase initials from a member's full name for avatar badges.
+ */
+export function getInitials(name) {
+  const cleaned = String(name || "").trim();
+  if (!cleaned) return "?";
+
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+
+  return `${parts[0][0] || ""}${parts[parts.length - 1][0] || ""}`.toUpperCase();
+}

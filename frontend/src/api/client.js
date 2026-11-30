@@ -15,7 +15,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(path, { method = "GET", body, token, headers = {}, signal, onUnauthorized } = {}) {
+/**
+ * Execute an API request and return `{ status, data }`.
+ * Handles JSON parsing, 204 responses, 401 session expiration, and ApiError throwing.
+ */
+export async function apiRequestWithStatus(
+  path,
+  { method = "GET", body, token, headers = {}, signal, onUnauthorized } = {}
+) {
   const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
   const requestHeaders = {
     Accept: "application/json",
@@ -37,7 +44,7 @@ export async function apiRequest(path, { method = "GET", body, token, headers = 
   });
 
   if (response.status === 204) {
-    return null;
+    return { status: 204, data: null };
   }
 
   let data = null;
@@ -59,5 +66,10 @@ export async function apiRequest(path, { method = "GET", body, token, headers = 
     );
   }
 
-  return data;
+  return { status: response.status, data };
+}
+
+export async function apiRequest(path, options = {}) {
+  const result = await apiRequestWithStatus(path, options);
+  return result.data;
 }
