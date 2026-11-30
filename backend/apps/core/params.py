@@ -40,3 +40,16 @@ def parse_choice_param(request, name, choices):
     if raw not in choices:
         raise exceptions.ValidationError({name: [_("Must be one of: %s.") % ", ".join(choices)]})
     return raw
+
+
+def parse_date_param(request, name):
+    """Optional date as YYYY-MM-DD, or None when absent."""
+    from datetime import date
+
+    raw = request.query_params.get(name)
+    if raw is None or raw == "":
+        return None
+    try:
+        return date.fromisoformat(raw.strip())
+    except ValueError:
+        raise exceptions.ValidationError({name: [_("Use the format YYYY-MM-DD.")]})

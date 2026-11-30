@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.members",
     "apps.subscriptions",
     "apps.payments",
+    "apps.checkins",
 ]
 
 MIDDLEWARE = [
@@ -136,6 +137,12 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "DESCRIPTION": "REST API for the gym management system. Money is in FCFA (integers).",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Give same-named choice lists clear, stable names in the API docs.
+    "ENUM_NAME_OVERRIDES": {
+        "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
+        "PaymentStatusEnum": "apps.payments.models.Payment.Status",
+        "CheckInResultEnum": "apps.checkins.models.CheckIn.Result",
+    },
     # The docs pages are only routed when DEBUG is on (see config/urls.py).
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
     "SERVE_AUTHENTICATION": [],
