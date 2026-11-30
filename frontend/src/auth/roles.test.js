@@ -5,6 +5,7 @@ import {
   ROLES,
   canAccessSubscriptionOps,
   getDefaultRouteForUser,
+  getMoreItemsForUser,
   getNavItemsForUser,
   getSafeRedirectTarget,
   isDailySalesOnlyManager,
@@ -95,9 +96,16 @@ describe("roles helpers", () => {
       "/dashboard",
       "/checkin",
       "/members",
+      "/payments",
+      "/more",
+    ]);
+    // Nothing the main manager manages is unreachable: the rest is under "More".
+    expect(getMoreItemsForUser(mockUsers.main_manager).map((item) => item.to)).toEqual([
       "/sales",
+      "/services",
       "/staff",
     ]);
+    expect(getMoreItemsForUser(mockUsers.owner)).toEqual([]);
 
     const serviceManagerNav = getNavItemsForUser(mockUsers.service_manager);
     expect(serviceManagerNav.length).toBeLessThanOrEqual(5);

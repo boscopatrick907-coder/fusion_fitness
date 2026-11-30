@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 import { t } from "../i18n/index.js";
 import styles from "./AppShell.module.css";
@@ -18,6 +18,9 @@ export default function AppShell({
   children,
 }) {
   const hasNav = navItems.length > 0;
+  const { pathname } = useLocation();
+  // An item can stay active on related pages too (e.g. "More" while on /sales).
+  const isUnder = (paths = []) => paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   return (
     <div className={styles.shell}>
@@ -48,7 +51,7 @@ export default function AppShell({
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `${styles.navItem} ${isActive ? styles.navItemActive : ""}`.trim()
+                `${styles.navItem} ${isActive || isUnder(item.activePaths) ? styles.navItemActive : ""}`.trim()
               }
             >
               <span className={styles.navIconWrap}>

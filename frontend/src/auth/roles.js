@@ -2,6 +2,7 @@ import {
   CreditCard,
   Dumbbell,
   LayoutDashboard,
+  MoreHorizontal,
   QrCode,
   ShoppingBag,
   UserCog,
@@ -221,6 +222,8 @@ export function getNavItemsForUser(user) {
   }
 
   if (user.role === ROLES.MAIN_MANAGER) {
+    // Five items fit a 390px phone. The main manager has seven places to go,
+    // so the less frequent ones live behind "More" (see getMoreItemsForUser).
     return [
       {
         to: "/dashboard",
@@ -238,14 +241,16 @@ export function getNavItemsForUser(user) {
         icon: createNavIcon(Users),
       },
       {
-        to: "/sales",
-        label: t("nav.sales"),
-        icon: createNavIcon(ShoppingBag),
+        to: "/payments",
+        label: t("nav.payments"),
+        icon: createNavIcon(CreditCard),
       },
       {
-        to: "/staff",
-        label: t("nav.staff"),
-        icon: createNavIcon(UserCog),
+        to: "/more",
+        label: t("nav.more"),
+        icon: createNavIcon(MoreHorizontal),
+        // Stay highlighted while on one of the pages listed under "More".
+        activePaths: ["/more", "/sales", "/services", "/staff"],
       },
     ];
   }
@@ -281,4 +286,32 @@ export function getNavItemsForUser(user) {
   }
 
   return [];
+}
+
+/**
+ * Pages reached from the "More" tab (main manager: the ones that do not fit
+ * in the five-item bottom bar).
+ */
+export function getMoreItemsForUser(user) {
+  if (!user || user.role !== ROLES.MAIN_MANAGER) return [];
+  return [
+    {
+      to: "/sales",
+      label: t("nav.sales"),
+      description: t("more.salesHint"),
+      icon: createNavIcon(ShoppingBag),
+    },
+    {
+      to: "/services",
+      label: t("nav.services"),
+      description: t("more.servicesHint"),
+      icon: createNavIcon(Dumbbell),
+    },
+    {
+      to: "/staff",
+      label: t("nav.staff"),
+      description: t("more.staffHint"),
+      icon: createNavIcon(UserCog),
+    },
+  ];
 }

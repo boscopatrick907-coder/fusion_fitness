@@ -37,7 +37,15 @@ const en = {
     dashboard: "Dashboard",
     services: "Services",
     staff: "Staff",
+    more: "More",
     pendingBadge: "{{count}} pending",
+  },
+  more: {
+    title: "More",
+    description: "Everything else you manage at this gym.",
+    salesHint: "Cafeteria and laundry takings, close the day",
+    servicesHint: "Services and plan prices",
+    staffHint: "Accounts, PINs and service assignments",
   },
   status: {
     active: "Active",
