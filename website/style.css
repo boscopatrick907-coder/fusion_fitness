@@ -453,7 +453,8 @@ main, .footer, .nav { position: relative; z-index: 1; }
 /* The header goes transparent and light over the night hero. */
 .nav { transition: background-color 0.3s, box-shadow 0.3s; }
 .nav.on-night {
-  background: transparent;
+  /* dark fade, so hero text scrolling underneath never collides with the logo */
+  background: linear-gradient(var(--night-bg) 78%, rgba(28, 11, 33, 0));
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -611,17 +612,15 @@ main, .footer, .nav { position: relative; z-index: 1; }
 
 /* --- Phones: the 3D object sits in the top half, text in the bottom half ------ */
 @media (max-width: 760px) {
-  .hero { padding-bottom: 32px; }
-  .discipline { align-items: flex-end; padding-bottom: calc(6svh + 76px); min-height: 88svh; } /* clear of the action bar */
-  .hero-copy {
-    background: rgba(28, 11, 33, 0.55);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    border-radius: var(--radius);
-    padding: 20px;
-    margin: 0 -4px;
-  }
-  .verb { top: 30%; right: 50%; transform: translate(50%, -50%); font-size: 42vw; }
+  /* Phone hero: the text sits low and compact, leaving the top of the screen
+     to the FUSION particles (main.js measures that free space). */
+  .hero { padding-bottom: 28px; }
+  .hero-title { font-size: clamp(2rem, 8.6vw, 2.5rem); }
+  .lede { font-size: 0.9688rem; }
+  .hero-actions { margin-top: 20px; }
+  .hero .proof, .hero .scroll-cue { display: none; } /* these facts appear further down the page */
+  .discipline { align-items: flex-end; padding-bottom: calc(6svh + 76px); min-height: 84svh; } /* clear of the action bar */
+  .verb { display: none; } /* the giant verbs only work beside the object, on wide screens */
   .d-copy {
     background: rgba(255, 250, 251, 0.88);
     backdrop-filter: blur(6px);

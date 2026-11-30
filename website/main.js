@@ -369,6 +369,9 @@ languageHooks.push(function renderGyms(t) {
   });
 })();
 
+// Last hook: the hero text changed length, so the 3D word re-fits its space.
+languageHooks.push(() => window.dispatchEvent(new Event("fusion:relayout")));
+
 setLanguage(initialLanguage());
 
 /* Night arena: the hero is a dark "night gym". The night sky is a fixed layer
@@ -610,38 +613,72 @@ function startScene() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("FUSION", c.width / 2, c.height / 2 + 10);
-    const textWidth = ctx.measureText("FUSION").width;
     const data = ctx.getImageData(0, 0, c.width, c.height).data;
     const filled = [];
+    let minX = Infinity, maxX = 0, minY = Infinity, maxY = 0; // the ink's real box
     for (let y = 0; y < c.height; y += 2) {
       for (let x = 0; x < c.width; x += 2) {
-        if (data[(y * c.width + x) * 4 + 3] > 128) filled.push(x, y);
+        if (data[(y * c.width + x) * 4 + 3] > 128) {
+          filled.push(x, y);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
       }
     }
-    const worldWidth = Math.min(view.w * (isSmall() ? 0.88 : isShort() ? 0.38 : 0.6), 9);
-    const k = worldWidth / textWidth;
+    wordAspect = (maxX - minX) / Math.max(1, maxY - minY);
+    const k = wordBox.width / (maxX - minX); // fit the measured slot exactly
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const out = new Float32Array(COUNT * 3);
     for (let i = 0; i < COUNT; i++) {
       const j = Math.floor(Math.random() * (filled.length / 2)) * 2;
       out.set([
-        (filled[j] + Math.random() * 2 - c.width / 2) * k,
-        -(filled[j + 1] + Math.random() * 2 - c.height / 2) * k,
+        (filled[j] + Math.random() * 2 - cx) * k,
+        -(filled[j + 1] + Math.random() * 2 - cy) * k,
         (Math.random() - 0.5) * 0.18,
       ], i * 3);
     }
     return out;
   }
 
+  /* ---- Where the hero word goes ----
+     Measured from the real page, not guessed: the free space above the hero
+     text, or beside it, whichever lets FUSION be biggest. French text is longer
+     than English, phones differ in size; this keeps the word visible for all. */
+  let wordAspect = 3.4; // width / height of the inked letters (updated by wordShape)
+  let wordBox = { x: 0, y: 0, width: 4 }; // world units
+  const heroCopy = document.querySelector(".hero-copy");
+  const navBar = document.querySelector(".nav");
+
+  function measureWord() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const gutter = Math.max(16, vw * 0.05);
+    const r = heroCopy.getBoundingClientRect();
+    const copyTop = r.top + window.scrollY; // as at the top of the page
+    const top = navBar.offsetHeight + 12;
+    // Fit the word into a free rectangle (px), keeping a little air around it.
+    const fit = (l, t, rr, b) => {
+      const w = rr - l, h = b - t;
+      if (w < 120 || h < 50) return null;
+      const width = Math.min(w * 0.92, h * 0.8 * wordAspect, 1100);
+      return { width, cx: (l + rr) / 2, cy: (t + b) / 2 };
+    };
+    const options = [
+      fit(gutter, top, vw - gutter, Math.min(copyTop - 20, vh - 20)), // above the text
+      fit(r.right + 32, top, vw - gutter, vh - 32),                   // beside the text
+    ].filter(Boolean).sort((a, b) => b.width - a.width);
+    const best = options[0] || { width: vw * 0.6, cx: vw / 2, cy: vh * 0.3 };
+    wordBox = {
+      x: (best.cx / vw - 0.5) * view.w,
+      y: (0.5 - best.cy / vh) * view.h,
+      width: (best.width / vw) * view.w,
+    };
+  }
+
   /* ---- Where and how big each shape appears, per screen size ---- */
   // `faint`: the section asked (data-backdrop) for its shape to stay in the background on phones.
   function layoutFor(name, faint = false) {
     const small = isSmall();
-    if (name === "word") {
-      if (isShort()) return { x: view.w * 0.24, y: view.h * 0.05, s: 1, spin: 0, swing: 0, fade: 1 };
-      // Desktop: upper right, clear of the headline. Phone: near the top, above the text.
-      if (small) return { x: 0, y: view.h * 0.3, s: 1, spin: 0, swing: 0, fade: 1 };
-      return { x: view.w * 0.13, y: view.h * 0.2, s: 1, spin: 0, swing: 0, fade: 1 };
-    }
+    if (name === "word") return { x: wordBox.x, y: wordBox.y, s: 1, spin: 0, swing: 0, fade: 1 };
     const short = isShort();
     const s = small ? Math.min(view.w * 0.42, view.h * 0.22) : short ? view.h * 0.24 : view.h * 0.27;
     // Shapes behind text-heavy sections: on phones they become a faint backdrop.
@@ -782,9 +819,15 @@ function startScene() {
     view.h = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     view.w = view.h * camera.aspect;
     uniforms.uSize.value = isSmall() ? 15 : 19;
-    delete cache.word; // the word's width depends on the screen
-    currentPair = null; // force the attributes to refresh
+    relayoutWord();
     measure();
+  }
+
+  // The word depends on the screen and on the hero text (language, fonts).
+  function relayoutWord() {
+    measureWord();
+    delete cache.word;
+    currentPair = null; // force the attributes to refresh
   }
 
   let currentPair = null;
@@ -908,6 +951,8 @@ function startScene() {
 
   window.addEventListener("resize", resize);
   window.addEventListener("fusion:shapes", () => { measure(); currentPair = null; });
+  window.addEventListener("fusion:relayout", () => { relayoutWord(); measure(); });
+  if (document.fonts) document.fonts.ready.then(() => { relayoutWord(); measure(); });
 
   // Wait for the display font (the hero word is drawn with it), max 2.5 s.
   const fontReady = document.fonts
@@ -918,6 +963,7 @@ function startScene() {
     : Promise.resolve();
 
   fontReady.then(() => {
+    getShape("word"); // learn the letters' real proportions first
     resize();
     smooth.set(layoutFor("word").x, layoutFor("word").y, 1);
     requestAnimationFrame(frame);
