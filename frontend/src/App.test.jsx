@@ -69,10 +69,7 @@ describe("App & DesignSystemPage", () => {
     expect(screen.getByText("Gym Manager")).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /primary navigation/i })).not.toBeInTheDocument();
 
-    // Worst-case long name and huge FCFA totals
-    expect(
-      screen.getByText("Jean-Baptiste Nguepi Tchatchouang — Douala Akwa Flagship")
-    ).toBeInTheDocument();
+    // Worst-case long name (checked above) and huge FCFA totals
     expect(screen.getAllByText("12 500 000 FCFA").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/30 Nov 2026, 15:30 \(Africa\/Douala\)/)).toBeInTheDocument();
   });

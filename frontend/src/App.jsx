@@ -5,6 +5,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
 import { logoutApi } from "./api/auth.js";
+import styles from "./App.module.css";
 import {
   PublicOnlyRoute,
   RequireAuth,
@@ -37,11 +38,12 @@ const QuickSubscribePage = lazy(() => import("./pages/QuickSubscribePage.jsx"));
 const ServicesPage = lazy(() => import("./pages/ServicesPage.jsx"));
 const StaffPage = lazy(() => import("./pages/StaffPage.jsx"));
 
-function PageLoading() {
+function RouteFallback() {
   return (
-    <p role="status" aria-live="polite" style={{ padding: "24px 0", color: "var(--text-subtle)" }}>
-      {t("common.loading")}
-    </p>
+    <div className={styles.routeFallback} role="status" aria-live="polite">
+      <div className={styles.spinner} aria-hidden="true" />
+      <span>{t("common.loadingPage")}</span>
+    </div>
   );
 }
 
@@ -81,7 +83,11 @@ function ProtectedLayout() {
 
   useEffect(() => {
     function handleReconnectOrFocus() {
-      if (token && pendingCount > 0 && (typeof navigator === "undefined" || navigator.onLine)) {
+      if (
+        token &&
+        pendingCount > 0 &&
+        (typeof navigator === "undefined" || navigator.onLine)
+      ) {
         handleGlobalSync();
       }
     }
@@ -146,7 +152,7 @@ function ProtectedLayout() {
         </Button>
       }
     >
-      <Suspense fallback={<PageLoading />}>
+      <Suspense fallback={<RouteFallback />}>
         <Outlet />
       </Suspense>
     </AppShell>
@@ -155,7 +161,7 @@ function ProtectedLayout() {
 
 export default function App() {
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<RouteFallback />}>
     <Routes>
       <Route
         path="/login"
@@ -174,7 +180,9 @@ export default function App() {
             subtitle={t("common.subtitle")}
             navItems={[]}
           >
-            <DesignSystemPage />
+            <Suspense fallback={<RouteFallback />}>
+              <DesignSystemPage />
+            </Suspense>
           </AppShell>
         }
       />
