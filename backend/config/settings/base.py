@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.subscriptions",
     "apps.payments",
     "apps.checkins",
+    "apps.sales",
 ]
 
 MIDDLEWARE = [
@@ -142,6 +143,7 @@ SPECTACULAR_SETTINGS = {
         "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
         "PaymentStatusEnum": "apps.payments.models.Payment.Status",
         "CheckInResultEnum": "apps.checkins.models.CheckIn.Result",
+        "DailySaleStatusEnum": "apps.sales.models.DailySale.Status",
     },
     # The docs pages are only routed when DEBUG is on (see config/urls.py).
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
