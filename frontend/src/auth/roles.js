@@ -1,0 +1,198 @@
+import {
+  CreditCard,
+  Dumbbell,
+  LayoutDashboard,
+  QrCode,
+  ShoppingBag,
+  UserCog,
+  Users,
+} from "lucide-react";
+import { createElement } from "react";
+
+import { t } from "../i18n/index.js";
+
+export const ROLES = {
+  OWNER: "owner",
+  MAIN_MANAGER: "main_manager",
+  SERVICE_MANAGER: "service_manager",
+  MEMBER: "member",
+};
+
+export const STAFF_ROLES = [
+  ROLES.OWNER,
+  ROLES.MAIN_MANAGER,
+  ROLES.SERVICE_MANAGER,
+];
+
+/**
+ * True for staff accounts allowed in the staff/owner management app (not phase 2 members).
+ */
+export function isStaffUser(user) {
+  return Boolean(user && STAFF_ROLES.includes(user.role));
+}
+
+function createNavIcon(IconComponent) {
+  return createElement(IconComponent, {
+    size: 20,
+    strokeWidth: 2.2,
+    "aria-hidden": "true",
+  });
+}
+
+/**
+ * True only when a service_manager is exclusively assigned to daily-sales services
+ * (e.g. cafeteria or laundry) and has at least one assigned service.
+ */
+export function isDailySalesOnlyManager(user) {
+  return (
+    user?.role === ROLES.SERVICE_MANAGER &&
+    Array.isArray(user.services) &&
+    user.services.length > 0 &&
+    user.services.every((service) => service?.type === "daily_sales")
+  );
+}
+
+/**
+ * True for roles that can access member/subscription/payment operations.
+ */
+export function canAccessSubscriptionOps(user) {
+  if (!user) return false;
+  if (user.role === ROLES.OWNER || user.role === ROLES.MAIN_MANAGER) {
+    return true;
+  }
+  if (user.role === ROLES.SERVICE_MANAGER) {
+    return !isDailySalesOnlyManager(user);
+  }
+  return false;
+}
+
+/**
+ * Resolve the default landing route after authentication based on role and assigned services.
+ */
+export function getDefaultRouteForUser(user) {
+  if (!user) return "/login";
+
+  switch (user.role) {
+    case ROLES.OWNER:
+    case ROLES.MAIN_MANAGER:
+      return "/dashboard";
+    case ROLES.SERVICE_MANAGER:
+      return isDailySalesOnlyManager(user) ? "/sales" : "/checkin";
+    default:
+      return "/login";
+  }
+}
+
+/**
+ * Resolve a safe post-login redirect path from router state, ignoring "/" and "/login".
+ */
+export function getSafeRedirectTarget(location, user) {
+  const fromPath = location?.state?.from?.pathname;
+  const isSafePath =
+    typeof fromPath === "string" &&
+    fromPath.startsWith("/") &&
+    !/^\/[\\/]/.test(fromPath) &&
+    fromPath !== "/" &&
+    !fromPath.startsWith("/login");
+
+  return isSafePath ? fromPath : getDefaultRouteForUser(user);
+}
+
+/**
+ * Build role-aware bottom navigation items (max 5 items for 390px mobile screens).
+ */
+export function getNavItemsForUser(user) {
+  if (!user) return [];
+
+  if (user.role === ROLES.OWNER) {
+    return [
+      {
+        to: "/dashboard",
+        label: t("nav.dashboard"),
+        icon: createNavIcon(LayoutDashboard),
+      },
+      {
+        to: "/members",
+        label: t("nav.members"),
+        icon: createNavIcon(Users),
+      },
+      {
+        to: "/payments",
+        label: t("nav.payments"),
+        icon: createNavIcon(CreditCard),
+      },
+      {
+        to: "/services",
+        label: t("nav.services"),
+        icon: createNavIcon(Dumbbell),
+      },
+      {
+        to: "/staff",
+        label: t("nav.staff"),
+        icon: createNavIcon(UserCog),
+      },
+    ];
+  }
+
+  if (user.role === ROLES.MAIN_MANAGER) {
+    return [
+      {
+        to: "/dashboard",
+        label: t("nav.dashboard"),
+        icon: createNavIcon(LayoutDashboard),
+      },
+      {
+        to: "/checkin",
+        label: t("nav.checkin"),
+        icon: createNavIcon(QrCode),
+      },
+      {
+        to: "/members",
+        label: t("nav.members"),
+        icon: createNavIcon(Users),
+      },
+      {
+        to: "/sales",
+        label: t("nav.sales"),
+        icon: createNavIcon(ShoppingBag),
+      },
+      {
+        to: "/staff",
+        label: t("nav.staff"),
+        icon: createNavIcon(UserCog),
+      },
+    ];
+  }
+
+  if (user.role === ROLES.SERVICE_MANAGER) {
+    if (isDailySalesOnlyManager(user)) {
+      return [
+        {
+          to: "/sales",
+          label: t("nav.sales"),
+          icon: createNavIcon(ShoppingBag),
+        },
+      ];
+    }
+
+    return [
+      {
+        to: "/checkin",
+        label: t("nav.checkin"),
+        icon: createNavIcon(QrCode),
+      },
+      {
+        to: "/members",
+        label: t("nav.members"),
+        icon: createNavIcon(Users),
+      },
+      {
+        to: "/payments",
+        label: t("nav.payments"),
+        icon: createNavIcon(CreditCard),
+      },
+    ];
+  }
+
+  return [];
+}

@@ -6,18 +6,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App.jsx";
 import { ApiError, apiRequest } from "./api/client.js";
+import { useSessionStore } from "./auth/sessionStore.js";
 import { ToastContainer, useToastStore } from "./components/index.js";
+import { mockUsers } from "./mocks/handlers.js";
 import DesignSystemPage from "./pages/DesignSystemPage.jsx";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  localStorage.clear();
   act(() => {
+    useSessionStore.getState().clearSession();
     useToastStore.getState().clearToasts();
   });
 });
 
 function renderApp(initialRoute = "/") {
-  const testQueryClient = new QueryClient();
+  const testQueryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
   return render(
     <QueryClientProvider client={testQueryClient}>
       <MemoryRouter initialEntries={[initialRoute]}>
@@ -28,12 +37,33 @@ function renderApp(initialRoute = "/") {
 }
 
 describe("App & DesignSystemPage", () => {
-  it("renders AppShell header, bottom nav, and DesignSystemPage worst-case data", () => {
-    renderApp("/");
+  it("redirects unauthenticated root / and unknown routes to /login", () => {
+    const first = renderApp("/");
+    expect(screen.getByRole("heading", { name: /staff sign in/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/phone number/i)).toBeInTheDocument();
+    first.unmount();
+
+    renderApp("/non-existent-route");
+    expect(screen.getByRole("heading", { name: /staff sign in/i })).toBeInTheDocument();
+  });
+
+  it("displays authenticated gym subtitle in ProtectedLayout header", async () => {
+    act(() => {
+      useSessionStore.getState().setSession("mock-token-owner", mockUsers.owner);
+    });
+
+    renderApp("/dashboard");
+
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByText("Douala Akwa Flagship")).toBeInTheDocument();
+  });
+
+  it("renders AppShell header and DesignSystemPage worst-case data at /design-system", () => {
+    renderApp("/design-system");
 
     expect(screen.getByRole("heading", { name: /fusion fitness/i })).toBeInTheDocument();
     expect(screen.getByText("Gym Manager")).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: /primary navigation/i })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: /primary navigation/i })).not.toBeInTheDocument();
 
     // Worst-case long name and huge FCFA totals
     expect(

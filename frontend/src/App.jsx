@@ -1,36 +1,217 @@
-import { Home, Palette } from "lucide-react";
-import { Route, Routes } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
+import { useState } from "react";
+import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
-import { AppShell } from "./components/index.js";
+import { logoutApi } from "./api/auth.js";
+import {
+  PublicOnlyRoute,
+  RequireAuth,
+  RequireRole,
+} from "./auth/RouteGuards.jsx";
+import {
+  ROLES,
+  getDefaultRouteForUser,
+  getNavItemsForUser,
+} from "./auth/roles.js";
+import { useSessionStore } from "./auth/sessionStore.js";
+import { AppShell, Button, useToastStore } from "./components/index.js";
 import { t } from "./i18n/index.js";
 import DesignSystemPage from "./pages/DesignSystemPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import PlaceholderPage from "./pages/PlaceholderPage.jsx";
 
-export default function App() {
-  const navItems = [
-    {
-      to: "/",
-      end: true,
-      label: t("nav.home"),
-      icon: <Home size={20} strokeWidth={2.2} aria-hidden="true" />,
-    },
-    {
-      to: "/design-system",
-      label: t("nav.designSystem"),
-      icon: <Palette size={20} strokeWidth={2.2} aria-hidden="true" />,
-    },
-  ];
+function RoleHomeRedirect() {
+  const user = useSessionStore((state) => state.user);
+  return <Navigate to={getDefaultRouteForUser(user)} replace />;
+}
+
+function ProtectedLayout() {
+  const token = useSessionStore((state) => state.token);
+  const user = useSessionStore((state) => state.user);
+  const clearSession = useSessionStore((state) => state.clearSession);
+
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const addToast = useToastStore((state) => state.addToast);
+
+  async function handleSignOut() {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+
+    try {
+      if (token) {
+        await logoutApi(token);
+      }
+    } catch {
+      // Clear local session even if the backend call fails or device is offline.
+    } finally {
+      clearSession();
+      queryClient.clear();
+      addToast({
+        title: t("auth.signedOut"),
+        variant: "info",
+      });
+      setIsSigningOut(false);
+      navigate("/login", { replace: true });
+    }
+  }
 
   return (
     <AppShell
       title={t("common.appName")}
-      subtitle={t("common.subtitle")}
-      navItems={navItems}
+      subtitle={
+        user?.gyms?.[0]?.name ||
+        user?.organization?.name ||
+        t("common.subtitle")
+      }
+      navItems={getNavItemsForUser(user)}
+      headerAction={
+        <Button
+          variant="ghost"
+          size="md"
+          onClick={handleSignOut}
+          loading={isSigningOut}
+          icon={<LogOut size={18} aria-hidden="true" />}
+        >
+          {t("auth.signOut")}
+        </Button>
+      }
     >
-      <Routes>
-        <Route path="/" element={<DesignSystemPage />} />
-        <Route path="/design-system" element={<DesignSystemPage />} />
-        <Route path="*" element={<DesignSystemPage />} />
-      </Routes>
+      <Outlet />
     </AppShell>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <PublicOnlyRoute>
+            <LoginPage />
+          </PublicOnlyRoute>
+        }
+      />
+
+      <Route
+        path="/design-system"
+        element={
+          <AppShell
+            title={t("common.appName")}
+            subtitle={t("common.subtitle")}
+            navItems={[]}
+          >
+            <DesignSystemPage />
+          </AppShell>
+        }
+      />
+
+      <Route
+        element={
+          <RequireAuth>
+            <ProtectedLayout />
+          </RequireAuth>
+        }
+      >
+        <Route path="/" element={<RoleHomeRedirect />} />
+
+        <Route
+          path="/dashboard"
+          element={
+            <RequireRole allowedRoles={[ROLES.OWNER, ROLES.MAIN_MANAGER]}>
+              <PlaceholderPage title={t("nav.dashboard")} />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/checkin"
+          element={
+            <RequireRole
+              allowedRoles={[ROLES.MAIN_MANAGER, ROLES.SERVICE_MANAGER]}
+              allowSalesOnly={false}
+            >
+              <PlaceholderPage title={t("nav.checkin")} />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/members"
+          element={
+            <RequireRole
+              allowedRoles={[
+                ROLES.OWNER,
+                ROLES.MAIN_MANAGER,
+                ROLES.SERVICE_MANAGER,
+              ]}
+              allowSalesOnly={false}
+            >
+              <PlaceholderPage title={t("nav.members")} />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/payments"
+          element={
+            <RequireRole
+              allowedRoles={[
+                ROLES.OWNER,
+                ROLES.MAIN_MANAGER,
+                ROLES.SERVICE_MANAGER,
+              ]}
+              allowSalesOnly={false}
+            >
+              <PlaceholderPage title={t("nav.payments")} />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/sales"
+          element={
+            <RequireRole
+              allowedRoles={[
+                ROLES.OWNER,
+                ROLES.MAIN_MANAGER,
+                ROLES.SERVICE_MANAGER,
+              ]}
+            >
+              <PlaceholderPage title={t("nav.sales")} />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/services"
+          element={
+            <RequireRole
+              allowedRoles={[
+                ROLES.OWNER,
+                ROLES.MAIN_MANAGER,
+                ROLES.SERVICE_MANAGER,
+              ]}
+            >
+              <PlaceholderPage title={t("nav.services")} />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/staff"
+          element={
+            <RequireRole allowedRoles={[ROLES.OWNER, ROLES.MAIN_MANAGER]}>
+              <PlaceholderPage title={t("nav.staff")} />
+            </RequireRole>
+          }
+        />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

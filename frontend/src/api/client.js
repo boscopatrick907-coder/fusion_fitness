@@ -15,7 +15,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(path, { method = "GET", body, token, headers = {}, onUnauthorized } = {}) {
+export async function apiRequest(path, { method = "GET", body, token, headers = {}, signal, onUnauthorized } = {}) {
   const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
   const requestHeaders = {
     Accept: "application/json",
@@ -33,6 +33,7 @@ export async function apiRequest(path, { method = "GET", body, token, headers = 
     method,
     headers: requestHeaders,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal,
   });
 
   if (response.status === 204) {
