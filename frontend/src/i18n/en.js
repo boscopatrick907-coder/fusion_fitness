@@ -13,6 +13,7 @@ const en = {
     retry: "Try again",
     save: "Save",
     loading: "Loading...",
+    loadingPage: "Loading screen...",
     syncNow: "Sync now",
     syncing: "Syncing...",
     offline: "Offline mode",
@@ -74,6 +75,10 @@ const en = {
     permission_denied: "You do not have permission to perform this action.",
     server_error: "Something went wrong on the server. Please try again shortly.",
     request_failed: "Request failed. Check your connection and try again.",
+    crashTitle: "Something went wrong",
+    crashDescription:
+      "The screen ran into an unexpected problem. Your offline check-ins are still safe on this phone.",
+    reloadApp: "Reload app",
   },
   auth: {
     loginTitle: "Staff Sign In",

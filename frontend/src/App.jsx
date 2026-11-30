@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
 import { LogOut } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
 import { logoutApi } from "./api/auth.js";
+import styles from "./App.module.css";
 import {
   PublicOnlyRoute,
   RequireAuth,
@@ -20,17 +21,27 @@ import { AppShell, Button, useToastStore } from "./components/index.js";
 import { t } from "./i18n/index.js";
 import { db } from "./offline/db.js";
 import { flushCheckinQueue } from "./offline/syncEngine.js";
-import CheckInPage from "./pages/CheckInPage.jsx";
-import DailySalesPage from "./pages/DailySalesPage.jsx";
-import DashboardPage from "./pages/DashboardPage.jsx";
-import DesignSystemPage from "./pages/DesignSystemPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
-import MemberProfilePage from "./pages/MemberProfilePage.jsx";
-import MembersPage from "./pages/MembersPage.jsx";
-import PaymentsPage from "./pages/PaymentsPage.jsx";
-import QuickSubscribePage from "./pages/QuickSubscribePage.jsx";
-import ServicesPage from "./pages/ServicesPage.jsx";
-import StaffPage from "./pages/StaffPage.jsx";
+
+const CheckInPage = lazy(() => import("./pages/CheckInPage.jsx"));
+const DailySalesPage = lazy(() => import("./pages/DailySalesPage.jsx"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
+const DesignSystemPage = lazy(() => import("./pages/DesignSystemPage.jsx"));
+const MemberProfilePage = lazy(() => import("./pages/MemberProfilePage.jsx"));
+const MembersPage = lazy(() => import("./pages/MembersPage.jsx"));
+const PaymentsPage = lazy(() => import("./pages/PaymentsPage.jsx"));
+const QuickSubscribePage = lazy(() => import("./pages/QuickSubscribePage.jsx"));
+const ServicesPage = lazy(() => import("./pages/ServicesPage.jsx"));
+const StaffPage = lazy(() => import("./pages/StaffPage.jsx"));
+
+function RouteFallback() {
+  return (
+    <div className={styles.routeFallback} role="status" aria-live="polite">
+      <div className={styles.spinner} aria-hidden="true" />
+      <span>{t("common.loadingPage")}</span>
+    </div>
+  );
+}
 
 function RoleHomeRedirect() {
   const user = useSessionStore((state) => state.user);
@@ -68,7 +79,11 @@ function ProtectedLayout() {
 
   useEffect(() => {
     function handleReconnectOrFocus() {
-      if (token && pendingCount > 0 && (typeof navigator === "undefined" || navigator.onLine)) {
+      if (
+        token &&
+        pendingCount > 0 &&
+        (typeof navigator === "undefined" || navigator.onLine)
+      ) {
         handleGlobalSync();
       }
     }
@@ -133,7 +148,9 @@ function ProtectedLayout() {
         </Button>
       }
     >
-      <Outlet />
+      <Suspense fallback={<RouteFallback />}>
+        <Outlet />
+      </Suspense>
     </AppShell>
   );
 }
@@ -158,7 +175,9 @@ export default function App() {
             subtitle={t("common.subtitle")}
             navItems={[]}
           >
-            <DesignSystemPage />
+            <Suspense fallback={<RouteFallback />}>
+              <DesignSystemPage />
+            </Suspense>
           </AppShell>
         }
       />

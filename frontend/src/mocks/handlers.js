@@ -33,7 +33,7 @@ export const mockUsers = {
     role: "service_manager",
     organization: { id: 1, name: "Fusion Fitness" },
     gyms: [{ id: 1, name: "Douala Akwa Flagship", city: "Douala" }],
-    services: [{ id: 2, name: "Cafeteria", type: "daily_sales" }],
+    services: [{ id: 3, name: "Cafeteria", type: "daily_sales" }],
   },
   member: {
     id: 5,

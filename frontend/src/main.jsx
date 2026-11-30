@@ -5,15 +5,25 @@ import { BrowserRouter } from "react-router-dom";
 
 import App from "./App.jsx";
 import { queryClient } from "./api/queryClient.js";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import "./styles/tokens.css";
 import "./styles/base.css";
+import { reportError } from "./utils/errorReporting.js";
+
+if (typeof window !== "undefined") {
+  window.addEventListener("unhandledrejection", (event) => {
+    reportError(event.reason, { source: "unhandledrejection" });
+  });
+}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>
 );

@@ -58,7 +58,7 @@ describe("App & DesignSystemPage", () => {
     expect(screen.getByText("Douala Akwa Flagship")).toBeInTheDocument();
   });
 
-  it("renders AppShell header and DesignSystemPage worst-case data at /design-system", () => {
+  it("renders AppShell header and DesignSystemPage worst-case data at /design-system", async () => {
     renderApp("/design-system");
 
     expect(screen.getByRole("heading", { name: /fusion fitness/i })).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("App & DesignSystemPage", () => {
 
     // Worst-case long name and huge FCFA totals
     expect(
-      screen.getByText("Jean-Baptiste Nguepi Tchatchouang — Douala Akwa Flagship")
+      await screen.findByText("Jean-Baptiste Nguepi Tchatchouang — Douala Akwa Flagship")
     ).toBeInTheDocument();
     expect(screen.getAllByText("12 500 000 FCFA").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/30 Nov 2026, 15:30 \(Africa\/Douala\)/)).toBeInTheDocument();
