@@ -1,0 +1,89 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.track {
+  fill: none;
+  stroke: var(--primary-soft);
+}
+
+.progress {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--duration-modal) var(--ease-out);
+}
+
+/* Tone strokes */
+.primary .progress {
+  stroke: var(--primary);
+}
+
+.active .progress {
+  stroke: var(--status-active);
+}
+
+.active .track {
+  stroke: var(--status-active-soft);
+}
+
+.expiring .progress {
+  stroke: var(--status-expiring);
+}
+
+.expiring .track {
+  stroke: var(--status-expiring-soft);
+}
+
+.expired .progress {
+  stroke: var(--status-expired);
+}
+
+.expired .track {
+  stroke: var(--status-expired-soft);
+}
+
+.gold .progress {
+  stroke: var(--gold);
+}
+
+.gold .track {
+  stroke: var(--gold-soft);
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-1);
+  pointer-events: none;
+}
+
+.label {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+  text-transform: uppercase;
+}
+
+.sublabel {
+  margin-top: 2px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-subtle);
+}

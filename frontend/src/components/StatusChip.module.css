@@ -1,0 +1,60 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.sm {
+  padding: 0.25rem 0.625rem;
+  font-size: var(--text-xs);
+}
+
+.md {
+  padding: 0.375rem 0.85rem;
+  font-size: var(--text-sm);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Status color pairings calibrated for WCAG AA readability */
+.active,
+.open {
+  background-color: var(--status-active-soft);
+  color: var(--status-active-ink);
+  border-color: var(--status-active-border);
+}
+
+.expiring_soon {
+  background-color: var(--status-expiring-soft);
+  color: var(--status-expiring-ink);
+  border-color: var(--status-expiring-border);
+}
+
+.expired,
+.cancelled {
+  background-color: var(--status-expired-soft);
+  color: var(--status-expired-ink);
+  border-color: var(--status-expired-border);
+}
+
+.frozen {
+  background-color: var(--status-frozen-soft);
+  color: var(--status-frozen-ink);
+  border-color: var(--status-frozen-border);
+}
+
+.closed {
+  background-color: var(--status-closed-soft);
+  color: var(--status-closed-ink);
+  border-color: var(--status-closed-border);
+}

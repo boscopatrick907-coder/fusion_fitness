@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 
 import App from "./App.jsx";
 import { queryClient } from "./api/queryClient.js";
+import "./styles/tokens.css";
 import "./styles/base.css";
 
 createRoot(document.getElementById("root")).render(

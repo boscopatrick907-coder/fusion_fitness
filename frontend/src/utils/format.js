@@ -1,0 +1,167 @@
+/**
+ * Cameroon-specific display formatters:
+ * - Whole-integer FCFA currency with regular ASCII spaces ("15 000 FCFA")
+ * - Dates and timestamps fixed to Africa/Douala timezone
+ * - Calendar days remaining calculated in Africa/Douala
+ */
+
+const DOUALA_TIME_ZONE = "Africa/Douala";
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Format an integer FCFA amount with regular ASCII space thousands separators.
+ * Normalizes Intl's non-breaking spaces (\u00a0 / \u202f) so DOM text and tests
+ * are 100% deterministic across browsers and Node ICU builds.
+ */
+export function formatFCFA(amount) {
+  if (amount === null || amount === undefined || amount === "") {
+    return "0 FCFA";
+  }
+
+  const numeric = Number(amount);
+  if (!Number.isFinite(numeric)) {
+    return "0 FCFA";
+  }
+
+  const whole = Math.round(numeric);
+  if (whole === 0) {
+    return "0 FCFA";
+  }
+
+  const sign = whole < 0 ? "-" : "";
+  const formattedAbs = new Intl.NumberFormat("fr-FR", {
+    useGrouping: true,
+    maximumFractionDigits: 0,
+  })
+    .format(Math.abs(whole))
+    .replace(/[\u00a0\u202f]/g, " ");
+
+  return `${sign}${formattedAbs} FCFA`;
+}
+
+/**
+ * Parse either a Date, an ISO timestamp, or a `YYYY-MM-DD` date string.
+ * For `YYYY-MM-DD`, anchor at midnight Africa/Douala (+01:00) so day boundaries
+ * never shift across client timezones.
+ */
+function parseDateValue(value) {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (DATE_ONLY_PATTERN.test(trimmed)) {
+    const parsedDateOnly = new Date(`${trimmed}T00:00:00+01:00`);
+    return Number.isNaN(parsedDateOnly.getTime()) ? null : parsedDateOnly;
+  }
+
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Format a date or ISO timestamp in `Africa/Douala` (e.g. "30 Nov 2026").
+ */
+export function formatDateDouala(value) {
+  const date = parseDateValue(value);
+  if (!date) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: DOUALA_TIME_ZONE,
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  })
+    .format(date)
+    .replace(/[\u00a0\u202f]/g, " ");
+}
+
+/**
+ * Format an ISO timestamp with 24h time in `Africa/Douala` (e.g. "30 Nov 2026, 14:30").
+ */
+export function formatDateTimeDouala(value) {
+  const date = parseDateValue(value);
+  if (!date) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: DOUALA_TIME_ZONE,
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })
+    .format(date)
+    .replace(/[\u00a0\u202f]/g, " ");
+}
+
+/**
+ * Extract the calendar { year, month, day } of a Date in Africa/Douala.
+ */
+function getDoualaCalendarParts(date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: DOUALA_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const lookup = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return {
+    year: Number(lookup.year),
+    month: Number(lookup.month),
+    day: Number(lookup.day),
+  };
+}
+
+/**
+ * Compute integer calendar days remaining between `referenceDate`'s Africa/Douala
+ * calendar date and `endDateStr` (`YYYY-MM-DD` or ISO string).
+ * Returns negative when expired, `0` when expiring today, positive otherwise, or `null` if invalid.
+ */
+export function daysRemaining(endDateStr, referenceDate = new Date()) {
+  if (!endDateStr || !(referenceDate instanceof Date) || Number.isNaN(referenceDate.getTime())) {
+    return null;
+  }
+
+  let endParts;
+  const trimmed = typeof endDateStr === "string" ? endDateStr.trim() : "";
+  const dateOnlyMatch = DATE_ONLY_PATTERN.exec(trimmed);
+
+  if (dateOnlyMatch) {
+    endParts = {
+      year: Number(dateOnlyMatch[1]),
+      month: Number(dateOnlyMatch[2]),
+      day: Number(dateOnlyMatch[3]),
+    };
+  } else {
+    const parsedEnd = parseDateValue(endDateStr);
+    if (!parsedEnd) {
+      return null;
+    }
+    endParts = getDoualaCalendarParts(parsedEnd);
+  }
+
+  const refParts = getDoualaCalendarParts(referenceDate);
+  const endUtcMs = Date.UTC(endParts.year, endParts.month - 1, endParts.day);
+  const refUtcMs = Date.UTC(refParts.year, refParts.month - 1, refParts.day);
+
+  return Math.round((endUtcMs - refUtcMs) / 86_400_000);
+}

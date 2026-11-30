@@ -1,0 +1,110 @@
+/**
+ * Fusion Fitness Design Tokens (CLAUDE.md Section 13)
+ * Pink-and-white mobile-first palette with WCAG AA accessible contrast pairs.
+ */
+:root {
+  /* Surfaces & Brand */
+  --bg: #FFFAFB;
+  --surface: #FFFFFF;
+  --surface-tinted: #FFF3F6;
+  --primary: #D81B60;
+  --primary-hover: #B81450;
+  --primary-pressed: #9E0F43;
+  --primary-ink: #A8124B;
+  --primary-soft: #FCE4EC;
+
+  /* Text */
+  --text: #2A1030;
+  --text-muted: #8A7390;
+  --text-subtle: #6E5874;
+
+  /* Accent (Gold) */
+  --gold: #E8B04A;
+  --gold-soft: #FFF7E2;
+  --gold-ink: #7D5308;
+
+  /* Borders & Focus */
+  --border: rgba(42, 16, 48, 0.1);
+  --border-strong: rgba(42, 16, 48, 0.22);
+  --focus-ring: rgba(216, 27, 96, 0.28);
+
+  /* WCAG AA Status Tokens */
+  --status-active: #15803D;
+  --status-active-soft: #DCFCE7;
+  --status-active-ink: #14532D;
+  --status-active-border: rgba(21, 128, 61, 0.24);
+
+  --status-expiring: #B45309;
+  --status-expiring-soft: #FEF3C7;
+  --status-expiring-ink: #78350F;
+  --status-expiring-border: rgba(180, 83, 9, 0.26);
+
+  --status-expired: #C81E3A;
+  --status-expired-soft: #FFE4E9;
+  --status-expired-ink: #881337;
+  --status-expired-border: rgba(200, 30, 58, 0.24);
+
+  --status-frozen: #1D4ED8;
+  --status-frozen-soft: #DBEAFE;
+  --status-frozen-ink: #1E3A8A;
+  --status-frozen-border: rgba(29, 78, 216, 0.24);
+
+  --status-closed: #5B4760;
+  --status-closed-soft: #F3EDF5;
+  --status-closed-ink: #2A1030;
+  --status-closed-border: rgba(42, 16, 48, 0.16);
+
+  /* Typography */
+  --font-display: "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+
+  --leading-tight: 1.15;
+  --leading-normal: 1.45;
+
+  /* Radii */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-input: 14px;
+  --radius-card: 20px;
+  --radius-pill: 9999px;
+
+  /* Pink-tinted Elevation Shadows */
+  --shadow-xs: 0 2px 6px rgba(216, 27, 96, 0.06);
+  --shadow-card: 0 8px 24px -6px rgba(216, 27, 96, 0.12), 0 2px 8px -2px rgba(42, 16, 48, 0.06);
+  --shadow-elevated: 0 16px 36px -8px rgba(42, 16, 48, 0.18), 0 6px 16px -4px rgba(216, 27, 96, 0.14);
+  --shadow-nav: 0 -4px 20px rgba(42, 16, 48, 0.08);
+
+  /* Spacing & Layout */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --touch-min: 48px;
+  --shell-max-width: 480px;
+
+  /* Z-index Scale */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-toast: 40;
+  --z-modal: 50;
+
+  /* Motion */
+  --duration-press: 120ms;
+  --duration-fast: 160ms;
+  --duration-modal: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --press-scale: 0.97;
+}

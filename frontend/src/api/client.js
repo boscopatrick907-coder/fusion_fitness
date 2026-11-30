@@ -1,4 +1,6 @@
-const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
+import { t } from "../i18n/index.js";
+
+const API_BASE = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
 
 /**
  * Structured error matching the Django backend's { code, message, details } envelope.
@@ -51,7 +53,7 @@ export async function apiRequest(path, { method = "GET", body, token, headers = 
     throw new ApiError(
       response.status,
       data?.code || "request_failed",
-      data?.message || "Something went wrong. Please try again.",
+      data?.message || t("errors.request_failed"),
       data?.details || {}
     );
   }

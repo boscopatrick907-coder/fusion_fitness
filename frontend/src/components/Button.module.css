@@ -1,0 +1,120 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-5);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-press) var(--ease-out),
+    border-color var(--duration-press) var(--ease-out),
+    box-shadow var(--duration-press) var(--ease-out);
+}
+
+.md {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-5);
+  font-size: var(--text-base);
+}
+
+.lg {
+  min-height: 54px;
+  padding: 0 var(--space-6);
+  font-size: var(--text-lg);
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+/* Variants */
+.primary {
+  background-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-xs);
+}
+
+.secondary {
+  background-color: var(--primary-soft);
+  color: var(--primary-ink);
+  border-color: rgba(216, 27, 96, 0.16);
+}
+
+.ghost {
+  background-color: transparent;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.danger {
+  background-color: var(--status-expired);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-xs);
+}
+
+/* Gate hover behind pointer capability so touch screens never get sticky hover */
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+  }
+
+  .secondary:hover:not(:disabled) {
+    background-color: #FAD3E1;
+  }
+
+  .ghost:hover:not(:disabled) {
+    background-color: var(--surface-tinted);
+    border-color: var(--primary);
+  }
+
+  .danger:hover:not(:disabled) {
+    background-color: #A8162F;
+  }
+}
+
+.button:active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+
+.primary:active:not(:disabled) {
+  background-color: var(--primary-pressed);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 650ms linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
