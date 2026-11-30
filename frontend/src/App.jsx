@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
 import { LogOut } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
 import { logoutApi } from "./api/auth.js";
@@ -20,17 +20,30 @@ import { AppShell, Button, useToastStore } from "./components/index.js";
 import { t } from "./i18n/index.js";
 import { db } from "./offline/db.js";
 import { flushCheckinQueue } from "./offline/syncEngine.js";
+// Login and the door load with the app: they must work at once, even on a
+// weak connection. Other pages load when first opened (smaller first visit on
+// mobile data); the service worker still keeps them all for offline use.
 import CheckInPage from "./pages/CheckInPage.jsx";
-import DailySalesPage from "./pages/DailySalesPage.jsx";
-import DashboardPage from "./pages/DashboardPage.jsx";
-import DesignSystemPage from "./pages/DesignSystemPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
-import MemberProfilePage from "./pages/MemberProfilePage.jsx";
-import MembersPage from "./pages/MembersPage.jsx";
-import PaymentsPage from "./pages/PaymentsPage.jsx";
-import QuickSubscribePage from "./pages/QuickSubscribePage.jsx";
-import ServicesPage from "./pages/ServicesPage.jsx";
-import StaffPage from "./pages/StaffPage.jsx";
+
+const DailySalesPage = lazy(() => import("./pages/DailySalesPage.jsx"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
+const DesignSystemPage = lazy(() => import("./pages/DesignSystemPage.jsx"));
+const MemberProfilePage = lazy(() => import("./pages/MemberProfilePage.jsx"));
+const MembersPage = lazy(() => import("./pages/MembersPage.jsx"));
+const MorePage = lazy(() => import("./pages/MorePage.jsx"));
+const PaymentsPage = lazy(() => import("./pages/PaymentsPage.jsx"));
+const QuickSubscribePage = lazy(() => import("./pages/QuickSubscribePage.jsx"));
+const ServicesPage = lazy(() => import("./pages/ServicesPage.jsx"));
+const StaffPage = lazy(() => import("./pages/StaffPage.jsx"));
+
+function PageLoading() {
+  return (
+    <p role="status" aria-live="polite" style={{ padding: "24px 0", color: "var(--text-subtle)" }}>
+      {t("common.loading")}
+    </p>
+  );
+}
 
 function RoleHomeRedirect() {
   const user = useSessionStore((state) => state.user);
@@ -133,13 +146,16 @@ function ProtectedLayout() {
         </Button>
       }
     >
-      <Outlet />
+      <Suspense fallback={<PageLoading />}>
+        <Outlet />
+      </Suspense>
     </AppShell>
   );
 }
 
 export default function App() {
   return (
+    <Suspense fallback={<PageLoading />}>
     <Routes>
       <Route
         path="/login"
@@ -284,6 +300,15 @@ export default function App() {
         />
 
         <Route
+          path="/more"
+          element={
+            <RequireRole allowedRoles={[ROLES.MAIN_MANAGER]}>
+              <MorePage />
+            </RequireRole>
+          }
+        />
+
+        <Route
           path="/staff"
           element={
             <RequireRole allowedRoles={[ROLES.OWNER, ROLES.MAIN_MANAGER]}>
@@ -295,5 +320,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

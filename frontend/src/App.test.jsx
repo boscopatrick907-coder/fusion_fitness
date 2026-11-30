@@ -58,9 +58,13 @@ describe("App & DesignSystemPage", () => {
     expect(screen.getByText("Douala Akwa Flagship")).toBeInTheDocument();
   });
 
-  it("renders AppShell header and DesignSystemPage worst-case data at /design-system", () => {
+  it("renders AppShell header and DesignSystemPage worst-case data at /design-system", async () => {
     renderApp("/design-system");
 
+    // The page loads on demand (code splitting), so wait for it to appear.
+    expect(
+      await screen.findByText("Jean-Baptiste Nguepi Tchatchouang — Douala Akwa Flagship")
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /fusion fitness/i })).toBeInTheDocument();
     expect(screen.getByText("Gym Manager")).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: /primary navigation/i })).not.toBeInTheDocument();
