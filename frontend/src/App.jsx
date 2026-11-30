@@ -22,6 +22,8 @@ import LoginPage from "./pages/LoginPage.jsx";
 import MemberProfilePage from "./pages/MemberProfilePage.jsx";
 import MembersPage from "./pages/MembersPage.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
+import ServicesPage from "./pages/ServicesPage.jsx";
+import StaffPage from "./pages/StaffPage.jsx";
 
 function RoleHomeRedirect() {
   const user = useSessionStore((state) => state.user);
@@ -214,7 +216,7 @@ export default function App() {
                 ROLES.SERVICE_MANAGER,
               ]}
             >
-              <PlaceholderPage title={t("nav.services")} />
+              <ServicesPage />
             </RequireRole>
           }
         />
@@ -223,7 +225,7 @@ export default function App() {
           path="/staff"
           element={
             <RequireRole allowedRoles={[ROLES.OWNER, ROLES.MAIN_MANAGER]}>
-              <PlaceholderPage title={t("nav.staff")} />
+              <StaffPage />
             </RequireRole>
           }
         />

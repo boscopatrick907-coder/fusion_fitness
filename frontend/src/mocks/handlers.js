@@ -172,6 +172,153 @@ function canWriteMembersMock(user) {
   );
 }
 
+const DEFAULT_SERVICES = [
+  {
+    id: 1,
+    gym: 1,
+    name: "Weight Room",
+    type: "subscription",
+    active: true,
+    created_at: "2026-10-01T08:00:00Z",
+    updated_at: "2026-10-01T08:00:00Z",
+  },
+  {
+    id: 2,
+    gym: 1,
+    name: "Boxing",
+    type: "subscription",
+    active: true,
+    created_at: "2026-10-02T08:00:00Z",
+    updated_at: "2026-10-02T08:00:00Z",
+  },
+  {
+    id: 3,
+    gym: 1,
+    name: "Cafeteria",
+    type: "daily_sales",
+    active: true,
+    created_at: "2026-10-03T08:00:00Z",
+    updated_at: "2026-10-03T08:00:00Z",
+  },
+];
+
+const DEFAULT_PLANS = [
+  {
+    id: 1,
+    service: 1,
+    service_name: "Weight Room",
+    gym: 1,
+    name: "Monthly Pass",
+    duration_days: 30,
+    price: 15000,
+    active: true,
+    created_at: "2026-10-01T09:00:00Z",
+    updated_at: "2026-10-01T09:00:00Z",
+  },
+  {
+    id: 2,
+    service: 1,
+    service_name: "Weight Room",
+    gym: 1,
+    name: "Quarterly Pass",
+    duration_days: 90,
+    price: 40000,
+    active: true,
+    created_at: "2026-10-01T09:10:00Z",
+    updated_at: "2026-10-01T09:10:00Z",
+  },
+  {
+    id: 3,
+    service: 2,
+    service_name: "Boxing",
+    gym: 1,
+    name: "Boxing Monthly",
+    duration_days: 30,
+    price: 20000,
+    active: true,
+    created_at: "2026-10-02T09:00:00Z",
+    updated_at: "2026-10-02T09:00:00Z",
+  },
+];
+
+const DEFAULT_STAFF = [
+  {
+    id: 1,
+    name: "Chantal Mbarga",
+    phone: "+237690000001",
+    role: "owner",
+    is_active: true,
+    is_locked: false,
+    gyms: [{ id: 1, name: "Douala Akwa Flagship", city: "Douala" }],
+    services: [],
+    created_at: "2026-10-01T08:00:00Z",
+    updated_at: "2026-10-01T08:00:00Z",
+  },
+  {
+    id: 2,
+    name: "Patrick Nkodo",
+    phone: "+237690000002",
+    role: "main_manager",
+    is_active: true,
+    is_locked: false,
+    gyms: [{ id: 1, name: "Douala Akwa Flagship", city: "Douala" }],
+    services: [],
+    created_at: "2026-10-01T08:15:00Z",
+    updated_at: "2026-10-01T08:15:00Z",
+  },
+  {
+    id: 3,
+    name: "Nadine Fotso",
+    phone: "+237690000003",
+    role: "service_manager",
+    is_active: true,
+    is_locked: false,
+    gyms: [{ id: 1, name: "Douala Akwa Flagship", city: "Douala" }],
+    services: [{ id: 1, name: "Weight Room", type: "subscription", gym: 1 }],
+    created_at: "2026-10-01T08:30:00Z",
+    updated_at: "2026-10-01T08:30:00Z",
+  },
+  {
+    id: 4,
+    name: "Samuel Tchoupo",
+    phone: "+237690000004",
+    role: "service_manager",
+    is_active: true,
+    is_locked: true,
+    gyms: [{ id: 1, name: "Douala Akwa Flagship", city: "Douala" }],
+    services: [{ id: 3, name: "Cafeteria", type: "daily_sales", gym: 1 }],
+    created_at: "2026-10-01T08:45:00Z",
+    updated_at: "2026-10-01T08:45:00Z",
+  },
+];
+
+let mockServices = DEFAULT_SERVICES.map((item) => ({ ...item }));
+let mockPlans = DEFAULT_PLANS.map((item) => ({ ...item }));
+let mockStaff = DEFAULT_STAFF.map((item) => ({
+  ...item,
+  gyms: item.gyms.map((g) => ({ ...g })),
+  services: item.services.map((s) => ({ ...s })),
+}));
+let nextServiceId = 4;
+let nextPlanId = 4;
+let nextStaffId = 5;
+
+export function resetMockCatalog() {
+  mockServices = DEFAULT_SERVICES.map((item) => ({ ...item }));
+  mockPlans = DEFAULT_PLANS.map((item) => ({ ...item }));
+  nextServiceId = 4;
+  nextPlanId = 4;
+}
+
+export function resetMockStaff() {
+  mockStaff = DEFAULT_STAFF.map((item) => ({
+    ...item,
+    gyms: item.gyms.map((g) => ({ ...g })),
+    services: item.services.map((s) => ({ ...s })),
+  }));
+  nextStaffId = 5;
+}
+
 export const handlers = [
   http.post("/api/v1/auth/login", async ({ request }) => {
     const body = await request.json().catch(() => ({}));
@@ -545,6 +692,420 @@ export const handlers = [
     };
     mockMembers[index] = updated;
 
+    return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.get("/api/v1/services", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    const url = new URL(request.url);
+    const gymFilter = url.searchParams.get("gym");
+    const typeFilter = url.searchParams.get("type");
+    const activeParam = url.searchParams.get("active");
+
+    let filtered = [...mockServices];
+    if (gymFilter) {
+      filtered = filtered.filter((svc) => String(svc.gym) === String(gymFilter));
+    }
+    if (typeFilter) {
+      filtered = filtered.filter((svc) => svc.type === typeFilter);
+    }
+    if (activeParam === "true" || activeParam === "false") {
+      const wantActive = activeParam === "true";
+      filtered = filtered.filter((svc) => svc.active === wantActive);
+    }
+
+    return HttpResponse.json(
+      { count: filtered.length, next: null, previous: null, results: filtered },
+      { status: 200 }
+    );
+  }),
+
+  http.post("/api/v1/services", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role !== "main_manager") {
+      return HttpResponse.json(
+        {
+          code: "forbidden_role",
+          message: "Only main managers can create services.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const name = String(body?.name ?? "").trim();
+    const type = body?.type;
+    const gym = Number(body?.gym || auth.user.gyms?.[0]?.id || 1);
+
+    if (!name) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { name: ["Name cannot be blank."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    if (mockServices.some((svc) => svc.gym === gym && svc.name === name)) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { name: ["A service with this name already exists in this gym."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    const created = {
+      id: nextServiceId++,
+      gym,
+      name,
+      type: type === "daily_sales" ? "daily_sales" : "subscription",
+      active: true,
+      created_at: "2026-11-30T15:00:00Z",
+      updated_at: "2026-11-30T15:00:00Z",
+    };
+    mockServices = [...mockServices, created];
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.patch("/api/v1/services/:id", async ({ request, params }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role !== "main_manager") {
+      return HttpResponse.json(
+        {
+          code: "forbidden_role",
+          message: "Only main managers can update services.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const index = mockServices.findIndex((svc) => String(svc.id) === String(params.id));
+    if (index === -1) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Service not found.", details: {} },
+        { status: 404 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const current = mockServices[index];
+
+    if (body?.type !== undefined && body.type !== current.type) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { type: ["Service type cannot be changed."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    const nextName = body?.name !== undefined ? String(body.name).trim() : current.name;
+    const updated = {
+      ...current,
+      name: nextName || current.name,
+      active: body?.active !== undefined ? Boolean(body.active) : current.active,
+      updated_at: "2026-11-30T15:05:00Z",
+    };
+    mockServices[index] = updated;
+    return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.get("/api/v1/plans", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    const url = new URL(request.url);
+    const serviceFilter = url.searchParams.get("service");
+    const activeParam = url.searchParams.get("active");
+
+    let filtered = [...mockPlans];
+    if (serviceFilter) {
+      filtered = filtered.filter((p) => String(p.service) === String(serviceFilter));
+    }
+    if (activeParam === "true" || activeParam === "false") {
+      const wantActive = activeParam === "true";
+      filtered = filtered.filter((p) => p.active === wantActive);
+    }
+
+    return HttpResponse.json(
+      { count: filtered.length, next: null, previous: null, results: filtered },
+      { status: 200 }
+    );
+  }),
+
+  http.post("/api/v1/plans", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role !== "main_manager") {
+      return HttpResponse.json(
+        {
+          code: "forbidden_role",
+          message: "Only main managers can create plans.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const serviceObj = mockServices.find(
+      (svc) => Number(svc.id) === Number(body?.service) && svc.active
+    );
+    if (!serviceObj) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { service: ["Active service not found or not accessible."] },
+        },
+        { status: 400 }
+      );
+    }
+    if (serviceObj.type !== "subscription") {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { service: ["Plans can only be created for subscription services."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    const created = {
+      id: nextPlanId++,
+      service: serviceObj.id,
+      service_name: serviceObj.name,
+      gym: serviceObj.gym,
+      name: String(body?.name ?? "").trim(),
+      duration_days: Number(body?.duration_days),
+      price: Number(body?.price),
+      active: true,
+      created_at: "2026-11-30T15:10:00Z",
+      updated_at: "2026-11-30T15:10:00Z",
+    };
+    mockPlans = [...mockPlans, created];
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.patch("/api/v1/plans/:id", async ({ request, params }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role !== "owner" && auth.user.role !== "main_manager") {
+      return HttpResponse.json(
+        {
+          code: "forbidden_role",
+          message: "You do not have permission to edit plans.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const index = mockPlans.findIndex((p) => String(p.id) === String(params.id));
+    if (index === -1) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Plan not found.", details: {} },
+        { status: 404 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    if (auth.user.role === "owner") {
+      const extraKeys = Object.keys(body || {}).filter((key) => key !== "price");
+      if (extraKeys.length > 0) {
+        return HttpResponse.json(
+          {
+            code: "forbidden_field",
+            message: "Owners can only update plan prices.",
+            details: {},
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    const current = mockPlans[index];
+    const updated = {
+      ...current,
+      name: body?.name !== undefined ? String(body.name).trim() : current.name,
+      duration_days:
+        body?.duration_days !== undefined
+          ? Number(body.duration_days)
+          : current.duration_days,
+      price: body?.price !== undefined ? Number(body.price) : current.price,
+      active: body?.active !== undefined ? Boolean(body.active) : current.active,
+      updated_at: "2026-11-30T15:15:00Z",
+    };
+    mockPlans[index] = updated;
+    return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.get("/api/v1/staff", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role !== "owner" && auth.user.role !== "main_manager") {
+      return HttpResponse.json(
+        {
+          code: "forbidden_role",
+          message: "You do not have permission to view staff.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const url = new URL(request.url);
+    const roleFilter = url.searchParams.get("role");
+    const activeParam = url.searchParams.get("is_active");
+
+    let filtered =
+      auth.user.role === "owner"
+        ? [...mockStaff]
+        : mockStaff.filter((s) => s.role !== "owner");
+
+    if (roleFilter) {
+      filtered = filtered.filter((s) => s.role === roleFilter);
+    }
+    if (activeParam === "true" || activeParam === "false") {
+      const wantActive = activeParam === "true";
+      filtered = filtered.filter((s) => s.is_active === wantActive);
+    }
+
+    return HttpResponse.json(
+      { count: filtered.length, next: null, previous: null, results: filtered },
+      { status: 200 }
+    );
+  }),
+
+  http.post("/api/v1/staff", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (auth.user.role !== "owner" && auth.user.role !== "main_manager") {
+      return HttpResponse.json(
+        { code: "forbidden_role", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const allowedRole =
+      auth.user.role === "owner" ? "main_manager" : "service_manager";
+    if (body?.role !== allowedRole) {
+      return HttpResponse.json(
+        {
+          code: "forbidden_role",
+          message: "You cannot create a user with this role.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const localPhone = normalizeLocalPhone(body?.phone);
+    if (mockStaff.some((s) => normalizeLocalPhone(s.phone) === localPhone)) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { phone: ["A staff account with this phone already exists."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    const gymIds = Array.isArray(body?.gyms) ? body.gyms : [];
+    const actorGyms = auth.user.gyms || [];
+    const assignedGyms = actorGyms.filter((g) => gymIds.includes(g.id));
+    const serviceIds = Array.isArray(body?.services) ? body.services : [];
+    const assignedServices = mockServices
+      .filter((s) => serviceIds.includes(s.id))
+      .map(({ id, name, type, gym }) => ({ id, name, type, gym }));
+
+    const created = {
+      id: nextStaffId++,
+      name: String(body?.name ?? "").trim(),
+      phone: toE164CameroonPhone(body?.phone),
+      role: body.role,
+      is_active: true,
+      is_locked: false,
+      gyms: assignedGyms.length > 0 ? assignedGyms : actorGyms.slice(0, 1),
+      services: body.role === "service_manager" ? assignedServices : [],
+      created_at: "2026-11-30T15:20:00Z",
+      updated_at: "2026-11-30T15:20:00Z",
+    };
+    mockStaff = [...mockStaff, created];
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.patch("/api/v1/staff/:id", async ({ request, params }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    const index = mockStaff.findIndex((s) => String(s.id) === String(params.id));
+    if (index === -1) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Staff member not found.", details: {} },
+        { status: 404 }
+      );
+    }
+
+    const target = mockStaff[index];
+    const allowed =
+      (auth.user.role === "owner" && target.role === "main_manager") ||
+      (auth.user.role === "main_manager" && target.role === "service_manager");
+    if (!allowed) {
+      return HttpResponse.json(
+        {
+          code: "permission_denied",
+          message: "You cannot edit this staff account.",
+          details: {},
+        },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const updated = { ...target, updated_at: "2026-11-30T15:25:00Z" };
+
+    if (body?.name !== undefined) {
+      updated.name = String(body.name).trim();
+    }
+    if (body?.phone !== undefined) {
+      updated.phone = toE164CameroonPhone(body.phone);
+    }
+    if (body?.is_active !== undefined) {
+      updated.is_active = Boolean(body.is_active);
+    }
+    if (body?.unlock === true) {
+      updated.is_locked = false;
+    }
+    if (Array.isArray(body?.services) && target.role === "service_manager") {
+      updated.services = mockServices
+        .filter((s) => body.services.includes(s.id))
+        .map(({ id, name, type, gym }) => ({ id, name, type, gym }));
+    }
+
+    mockStaff[index] = updated;
     return HttpResponse.json(updated, { status: 200 });
   }),
 ];

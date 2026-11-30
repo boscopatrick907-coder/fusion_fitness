@@ -1,4 +1,4 @@
-import { t } from "../i18n/index.js";
+import { t, translateErrorCode } from "../i18n/index.js";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
 
@@ -72,4 +72,50 @@ export async function apiRequestWithStatus(
 export async function apiRequest(path, options = {}) {
   const result = await apiRequestWithStatus(path, options);
   return result.data;
+}
+
+/**
+ * Extract localized field-level and banner-level form errors from an ApiError.
+ */
+export function resolveApiFormError(err, fieldNames = []) {
+  if (!(err instanceof ApiError)) {
+    return { fieldErrors: {}, bannerError: t("errors.request_failed") };
+  }
+
+  if (err.code === "validation_error") {
+    const details =
+      err.details && typeof err.details === "object" ? err.details : {};
+    const fieldErrors = {};
+
+    for (const field of fieldNames) {
+      const value = details[field];
+      const msg = Array.isArray(value)
+        ? value[0]
+        : typeof value === "string"
+        ? value
+        : "";
+      if (msg) {
+        fieldErrors[field] = msg;
+      }
+    }
+
+    const nonField = Array.isArray(details.non_field_errors)
+      ? details.non_field_errors[0]
+      : typeof details.non_field_errors === "string"
+      ? details.non_field_errors
+      : "";
+
+    if (Object.keys(fieldErrors).length > 0) {
+      return { fieldErrors, bannerError: nonField };
+    }
+    return {
+      fieldErrors: {},
+      bannerError: nonField || translateErrorCode(err.code, err.message),
+    };
+  }
+
+  return {
+    fieldErrors: {},
+    bannerError: translateErrorCode(err.code, err.message),
+  };
 }

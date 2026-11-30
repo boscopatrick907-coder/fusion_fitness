@@ -82,6 +82,41 @@ export function canWriteMembers(user) {
 }
 
 /**
+ * True when the user can create, edit, or deactivate services and full plan details.
+ */
+export function canManageCatalog(user) {
+  return Boolean(user && user.role === ROLES.MAIN_MANAGER);
+}
+
+/**
+ * True when the user may update only the price field of existing plans.
+ */
+export function canEditPlanPriceOnly(user) {
+  return Boolean(user && user.role === ROLES.OWNER);
+}
+
+/**
+ * Return the staff role this user may create (`main_manager` for owner, `service_manager` for main_manager).
+ */
+export function getCreatableStaffRole(user) {
+  if (!user) return null;
+  if (user.role === ROLES.OWNER) return ROLES.MAIN_MANAGER;
+  if (user.role === ROLES.MAIN_MANAGER) return ROLES.SERVICE_MANAGER;
+  return null;
+}
+
+/**
+ * True when `actor` has permission to edit, reset PIN, unlock, or deactivate `target`.
+ */
+export function canManageStaffMember(actor, target) {
+  if (!actor || !target) return false;
+  return (
+    (actor.role === ROLES.OWNER && target.role === ROLES.MAIN_MANAGER) ||
+    (actor.role === ROLES.MAIN_MANAGER && target.role === ROLES.SERVICE_MANAGER)
+  );
+}
+
+/**
  * Resolve the default landing route after authentication based on role and assigned services.
  */
 export function getDefaultRouteForUser(user) {
