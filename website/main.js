@@ -68,6 +68,7 @@ const TEXT = {
     d4t: "Kihon, kata and kumite. Precision and control, from your first white belt onwards.",
     d5: "Boxing",
     d5t: "Footwork, pads and the heavy bag. A workout that also teaches you to stay calm under pressure.",
+    dCall: "Call to ask about times and prices",
     quizTitle: "What brings you here?",
     quizHint: "Pick your goal and we will point you to the right room.",
     quizCall: "Call to start",
@@ -144,6 +145,7 @@ const TEXT = {
     d4t: "Kihon, kata et kumite. Précision et contrôle, dès votre première ceinture blanche.",
     d5: "Boxe",
     d5t: "Jeu de jambes, pattes d’ours et sac de frappe. Un entraînement qui apprend aussi à rester calme sous pression.",
+    dCall: "Appelez pour les horaires et les tarifs",
     quizTitle: "Qu’est-ce qui vous amène ?",
     quizHint: "Choisissez votre objectif, on vous indique la bonne salle.",
     quizCall: "Appeler pour commencer",
@@ -289,6 +291,11 @@ languageHooks.push(function renderGyms(t) {
       el.href = tel;
       el.hidden = false;
     }
+    // Call links inside the discipline cards.
+    document.querySelectorAll(".tel-link").forEach((el) => {
+      el.href = tel;
+      el.hidden = false;
+    });
     // The number itself, readable and copyable (not only inside tel: links).
     document.querySelectorAll(".phone-link").forEach((el) => {
       el.href = tel;
@@ -711,9 +718,11 @@ function startScene() {
   geometry.setAttribute("aLetter", aLetter);
 
   // Opening timing (seconds): a short beat, then one letter every LETTER_GAP.
-  const HOLD = 0.2, LETTER_GAP = 0.15, FLIGHT = 0.26;
+  // Each letter travels for FLIGHT seconds; letters overlap, so the whole word
+  // lands in about a second.
+  const HOLD = 0.1, LETTER_GAP = 0.09, FLIGHT = 0.55;
   const LAST_HIT = 5 * LETTER_GAP + FLIGHT; // when N lands
-  const INTRO_END = LAST_HIT + 0.35;        // after the last dust settles
+  const INTRO_END = LAST_HIT + 0.3;         // after the last dust settles
 
   const uniforms = {
     uMix: { value: 0 },
@@ -779,9 +788,10 @@ function startScene() {
           float t = (uIntroTime - aLetter * ${LETTER_GAP.toFixed(3)}) / ${FLIGHT.toFixed(3)};
           float k = clamp(t, 0.0, 1.0);
           vec3 start = aFrom * 1.5 + vec3(0.0, 0.0, 3.2) + dir * 0.6;
-          p = mix(start, aFrom, k * k * k);                       // speeds up into the hit
-          p += dir * 0.09 * exp(-max(t - 1.0, 0.0) * 9.0) * step(1.0, t); // dust on impact
-          introAlpha = smoothstep(0.0, 0.25, t);
+          float e = 1.0 - pow(1.0 - k, 3.0);                      // glides in, settles softly
+          p = mix(start, aFrom, e);
+          p += dir * 0.04 * exp(-max(t - 1.0, 0.0) * 6.0) * step(1.0, t); // soft dust on landing
+          introAlpha = smoothstep(0.0, 0.3, t);
         }
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -921,15 +931,15 @@ function startScene() {
         // A small shake on each impact, fading fast.
         for (let L = 0; L < 6; L++) {
           const since = tt - (L * LETTER_GAP + FLIGHT);
-          if (since >= 0 && since < 0.4) shake = Math.max(shake, Math.exp(-since * 12));
+          if (since >= 0 && since < 0.4) shake = Math.max(shake, Math.exp(-since * 8));
         }
         if (tt >= LAST_HIT) showHero(); // the headline arrives with the last letter
         if (tt >= INTRO_END) introDone = true;
       }
     }
     uniforms.uIntroOn.value = introDone ? 0 : 1;
-    camera.position.x = (Math.random() - 0.5) * 0.05 * shake;
-    camera.position.y = (Math.random() - 0.5) * 0.05 * shake;
+    camera.position.x = (Math.random() - 0.5) * 0.018 * shake; // a gentle bump, not a jolt
+    camera.position.y = (Math.random() - 0.5) * 0.018 * shake;
     uniforms.uNight.value = nightLevel;
     usePair(fromName, toName);
     uniforms.uMix.value = mix;
