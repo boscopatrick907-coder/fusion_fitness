@@ -328,111 +328,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
   max-width: 14ch;
 }
 
-/* Services: a compact two-column list (not six boxed cards), beside the 3D cup. */
-.after-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 18rem));
-  column-gap: 32px;
-  max-width: 40rem;
-}
-.after-grid article {
-  padding: 16px 0;
-  border-top: 1.5px solid var(--rose);
-}
-.after-grid h3 {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 1.5rem;
-  text-transform: uppercase;
-  margin: 0 0 4px;
-  line-height: 1.1;
-}
-.after-grid p { margin: 0; color: var(--plum); }
 
-.join-text { max-width: 30rem; margin: 0 0 24px; }
-
-.pay {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.pay li {
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: var(--rose);
-  font-weight: 600;
-}
-.pay li:nth-child(2) { background: #FFF1CC; } /* MTN yellow, softened */
-.pay li:nth-child(3) { background: #FFE3CC; } /* Orange, softened */
-
-.gyms {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 24px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)); /* four gyms: a 2 x 2 grid */
-  gap: 16px;
-  max-width: 40rem;
-}
-.gyms li {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1.5px solid var(--rose);
-  border-radius: var(--radius);
-  padding: 20px 22px;
-}
-.gyms strong {
-  font-family: var(--display);
-  font-weight: 900;
-  font-size: 1.75rem;
-  text-transform: uppercase;
-  line-height: 1.1;
-}
-.gyms span { color: var(--mauve); font-size: 0.9375rem; }
-.gyms .hours { color: var(--plum); font-weight: 600; margin-top: 4px; }
-.gyms a.hours { color: var(--raspberry); min-height: 44px; display: inline-flex; align-items: center; }
-.pill-small { min-height: 44px; padding: 0 16px; font-size: 0.875rem; margin-top: 10px; }
-
-.contact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-.contact-number {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 600;
-  color: var(--plum);
-  text-decoration: none;
-}
-.contact-number { font-size: 1.125rem; }
-.footer .phone-link { color: var(--plum); margin-left: 6px; }
-
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 28px var(--gutter);
-  font-size: 0.875rem;
-  color: var(--mauve);
-  border-top: 1px solid var(--rose);
-  background: var(--paper);
-}
-.social { display: flex; gap: 16px; }
-.social a {
-  color: var(--plum);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 4px;
-}
-.footer p { margin: 0; }
-.footer p:first-child { font-weight: 600; color: var(--plum); }
 
 /* --- Hero extras --------------------------------------------------------------- */
 /* Opening status: typeset like a door sign, no pill, no pulsing dot. */
@@ -541,65 +437,127 @@ main, .footer, .nav { position: relative; z-index: 1; }
   .js .hero-copy > * { transform: none; transition: opacity 0.2s; }
 }
 
-/* --- Quiz ------------------------------------------------------------------- */
-.panel { max-width: 36rem; }
-.quiz-hint { margin: -16px 0 20px; color: var(--mauve); }
-.quiz-options { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* --- Phone action bar ------------------------------------------------------ */
+.action-bar { display: none; }
+
+/* --- Phones: the 3D object sits in the top half, text in the bottom half ------ */
+/* =========================================================================
+   Second half of the page: quiz, champions, kids, recovery, quote, first
+   visit, gyms and footer. The night returns twice (champions, gyms).
+   ========================================================================= */
+
+/* Night sections: main.js moves one fixed dark layer under each [data-night]
+   section, behind the particles, so they glow there like in the hero. */
+.night-band {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 60% at 72% 42%, var(--night-glow) 0%, transparent 70%),
+    var(--night-bg);
+  will-change: transform;
+}
+[data-night] { color: var(--on-night); }
+
+/* Buttons on dark backgrounds */
+.pill-ghost {
+  background: transparent;
+  color: var(--on-night);
+  border-color: rgba(255, 244, 248, 0.5);
+}
+.pill-ghost:hover { background: var(--on-night); color: var(--plum); }
+.pill-small { min-height: 44px; padding: 0 16px; font-size: 0.875rem; margin-top: 14px; }
+
+/* --- Quiz: big answer tiles, the answer as a plum card ---------------------- */
+.panel { max-width: 38rem; }
+.quiz-hint { margin: -16px 0 24px; color: var(--mauve); }
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 .chip {
-  font: 600 0.9375rem var(--body);
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1.5px solid var(--plum);
-  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: flex-end;
+  min-height: 92px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(42, 16, 48, 0.14);
+  background: rgba(255, 255, 255, 0.92);
+  font: 900 1.3125rem/1.05 var(--display);
+  text-transform: uppercase;
+  text-align: left;
   color: var(--plum);
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s, transform 0.15s;
 }
 .chip:hover { border-color: var(--raspberry); }
+.chip:active { transform: scale(0.98); }
 .chip[aria-pressed="true"] { background: var(--raspberry); border-color: var(--raspberry); color: #fff; }
 
 .quiz-result {
-  margin-top: 24px;
-  padding: 24px;
-  border-radius: var(--radius);
-  background: #fff;
-  box-shadow: 0 18px 44px -20px rgba(216, 27, 96, 0.45);
+  margin-top: 14px;
+  padding: 26px 26px 24px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--night-glow) 0%, transparent 60%),
+    var(--plum);
+  color: var(--on-night);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 244, 248, 0.08),
+    0 30px 70px -32px rgba(42, 16, 48, 0.65);
 }
 .quiz-pick {
-  margin: 0 0 6px;
-  font-family: var(--display);
-  font-weight: 900;
+  margin: 0 0 8px;
+  font: 900 clamp(2.25rem, 4.5vw, 3.25rem)/1.05 var(--display);
   text-transform: uppercase;
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  line-height: 1.1;
 }
-.quiz-result p:not(.quiz-pick) { margin: 0; }
-.quiz-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.quiz-why { margin: 0; color: var(--on-night-dim); }
+.quiz-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 
-/* --- Champions ---------------------------------------------------------------- */
-.champ-lede { margin: -12px 0 28px; max-width: 30rem; }
-.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
-.timeline li {
+/* --- Champions (night): a scoreboard, years in gold ------------------------ */
+.champions .panel { max-width: 40rem; }
+.champ-lede { margin: -12px 0 36px; max-width: 32rem; color: var(--on-night-dim); }
+.record {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 244, 248, 0.14);
+}
+.record li {
   display: grid;
-  grid-template-columns: 5.5rem 1fr;
-  column-gap: 16px;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 20px;
   align-items: baseline;
+  padding: 20px 0;
+  border-bottom: 1px solid rgba(255, 244, 248, 0.14);
 }
-.timeline .year {
-  grid-row: span 2;
-  font-family: var(--display);
-  font-weight: 900;
-  font-size: 2.75rem;
-  line-height: 1;
-  color: var(--raspberry);
+.record .year {
+  font: 900 clamp(2.75rem, 5vw, 4rem)/1 var(--display);
+  color: var(--gold);
 }
-.timeline strong { font-size: 1.125rem; }
-.timeline li > span:last-child { color: var(--mauve); font-size: 0.9375rem; }
-.source { margin: 28px 0 0; font-size: 0.8125rem; color: var(--mauve); }
+.record .result { display: grid; gap: 4px; }
+.record strong { font-size: 1.1875rem; color: var(--on-night); }
+.record .result span { font-size: 0.9375rem; color: var(--on-night-dim); }
+.source { margin: 24px 0 0; font-size: 0.8125rem; color: var(--on-night-dim); }
 
-/* --- Kids --------------------------------------------------------------------- */
-.kids p { max-width: 30rem; margin: -12px 0 20px; }
+/* --- Kids: three values, set big ------------------------------------------- */
+.values {
+  margin: 0 0 24px;
+  font: 900 clamp(3.25rem, 8vw, 6.5rem)/1.05 var(--display); /* room for É */
+  text-transform: uppercase;
+}
+.values span { display: block; }
+.values span:nth-child(1) { color: var(--plum); }
+.values span:nth-child(2) { color: var(--raspberry); }
+.values span:nth-child(3) { color: transparent; -webkit-text-stroke: 2px var(--plum); }
+.kids h2 { font-size: clamp(1.75rem, 3vw, 2.25rem); margin: 0 0 12px; }
+.kids-text { max-width: 30rem; margin: 0 0 20px; }
 .ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ticks li { position: relative; padding-left: 28px; font-weight: 600; }
 .ticks li::before {
@@ -614,59 +572,211 @@ main, .footer, .nav { position: relative; z-index: 1; }
   transform: rotate(-45deg);
 }
 
-/* --- A member's words ----------------------------------------------------------- */
-.voice figure { margin: 0; max-width: 40rem; } /* left, so the 3D ring sits beside it */
+/* --- Recovery: a spec sheet with line icons; the 3D cup sits on the left ---- */
+.after-inner { max-width: 44rem; margin-left: auto; }
+.after-lede { margin: -16px 0 32px; max-width: 30rem; }
+.services {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--rose);
+}
+.services li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 14px;
+  align-content: start;
+  padding: 22px 18px 22px 0;
+  border-bottom: 1px solid var(--rose);
+}
+.services li:nth-child(odd) { border-right: 1px solid var(--rose); }
+.services li:nth-child(even) { padding-left: 22px; }
+.services .icon {
+  grid-row: span 2;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--raspberry);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.services h3 {
+  margin: 2px 0 4px;
+  font: 700 1.375rem/1.1 var(--display);
+  text-transform: uppercase;
+}
+.services p { margin: 0; font-size: 0.9375rem; color: var(--plum); }
+
+/* --- A member's words ------------------------------------------------------- */
+.voice figure { margin: 0; max-width: 46rem; }
+.quote-mark {
+  display: block;
+  margin-bottom: 8px;
+  font: 900 6rem/0.7 var(--display);
+  color: var(--raspberry);
+}
 .voice blockquote {
   margin: 0;
-  padding-left: 20px;
-  border-left: 3px solid var(--raspberry);
   font-style: italic;
-  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
-  line-height: 1.3;
+  font-size: clamp(1.625rem, 3.4vw, 2.5rem);
+  line-height: 1.25;
   color: var(--plum);
 }
-.voice-translation { margin: 16px 0 0; color: var(--mauve); }
-.voice figcaption { margin-top: 16px; font-size: 0.875rem; font-weight: 600; }
-.rating {
-  display: inline-flex;
+.voice-translation { margin: 18px 0 0; color: var(--mauve); }
+.voice figcaption {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 28px 0 0;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: #fff;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
-.stars { color: var(--gold); letter-spacing: 2px; white-space: nowrap; }
+.voice figcaption::before { content: ""; width: 28px; height: 2px; background: var(--raspberry); }
 
-/* --- First visit: a real sequence, so it is numbered ------------------------------ */
-.steps {
+/* --- First visit: a path, numbers joined by a line ---------------------------- */
+.path {
+  position: relative;
   list-style: none;
   counter-reset: step;
+  margin: 8px 0 28px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.path::before { /* the line that joins the numbers */
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 23px;
+  height: 2px;
+  background: linear-gradient(to right, var(--raspberry), var(--rose));
+}
+.path li { position: relative; counter-increment: step; display: grid; gap: 6px; align-content: start; }
+.path li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--raspberry);
+  box-shadow: 0 0 0 6px var(--paper);
+  font: 900 1.5rem/1 var(--display);
+  color: #fff;
+}
+.path strong { font-size: 1.125rem; }
+.path span { font-size: 0.9688rem; }
+.join-text { margin: 0; color: var(--mauve); }
+
+/* --- Gyms (night) and the final call ------------------------------------------ */
+.visit-lede { margin: -16px 0 32px; max-width: 32rem; color: var(--on-night-dim); }
+.gyms {
+  list-style: none;
   margin: 0 0 24px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 17rem));
-  gap: 24px 28px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
-.steps li { counter-increment: step; display: grid; gap: 4px; }
-.steps li::before {
-  content: counter(step);
-  font-family: var(--display);
-  font-weight: 900;
-  font-size: 3rem;
-  line-height: 1;
-  color: var(--raspberry);
+.gyms li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 22px;
+  border-radius: 20px;
+  background: rgba(255, 244, 248, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 244, 248, 0.12);
 }
-.steps strong { font-size: 1.125rem; }
-.steps span { color: var(--plum); }
+.gyms strong {
+  font: 900 2rem/1.05 var(--display);
+  text-transform: uppercase;
+  color: var(--on-night);
+}
+.gyms span { font-size: 0.9375rem; color: var(--on-night-dim); }
+.gyms .hours { margin-top: 6px; font-weight: 600; color: var(--on-night); }
+.visit .gyms .pill {
+  background: transparent;
+  color: var(--on-night);
+  border-color: rgba(255, 244, 248, 0.5);
+}
+.visit .gyms .pill:hover { background: var(--on-night); color: var(--plum); }
+.best-time { margin: 0 0 40px; max-width: 34rem; color: var(--on-night-dim); }
 
-.best-time { margin: 0 0 24px; max-width: 34rem; color: var(--plum); }
+.final {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 36px;
+  border-radius: 28px;
+  background: var(--raspberry);
+  color: #fff;
+}
+.final-title {
+  margin: 0 0 20px;
+  font: 900 clamp(2.5rem, 6vw, 5rem)/1 var(--display);
+  text-transform: uppercase;
+}
+.final .pill-solid { background: #fff; border-color: #fff; color: var(--raspberry); }
+.final .pill-solid:hover { background: var(--plum); border-color: var(--plum); color: #fff; }
+.final .pill-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.7); }
+.contact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.contact-number {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+}
+.rating { margin: 0; display: grid; justify-items: end; gap: 4px; text-align: right; }
+.rating-num { font: 900 4.5rem/0.9 var(--display); }
+.stars { letter-spacing: 2px; white-space: nowrap; }
+.rating > span:last-child { font-size: 0.875rem; }
 
-/* --- Phone action bar ------------------------------------------------------ */
-.action-bar { display: none; }
+/* --- Footer: the night continues --------------------------------------------- */
+.footer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  gap: 24px 40px;
+  padding: 56px var(--gutter) 40px;
+  background: var(--night-bg);
+  color: var(--on-night-dim);
+  font-size: 0.875rem;
+}
+.footer p { margin: 0; }
+.footer-brand {
+  font: 900 clamp(2.5rem, 6vw, 4.5rem)/0.9 var(--display);
+  text-transform: uppercase;
+  color: var(--on-night);
+}
+.footer-brand span { margin-left: 0.15em; color: #FF3D8A; }
+.footer-info { display: grid; gap: 4px; }
+.footer .phone-link { margin-left: 6px; color: var(--on-night); }
+.social { display: flex; gap: 16px; }
+.social a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-weight: 600;
+  color: var(--on-night);
+}
 
-/* --- Phones: the 3D object sits in the top half, text in the bottom half ------ */
+@media (min-width: 761px) and (max-width: 1150px) {
+  .gyms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 760px) {
   /* Phone hero: the text sits low and compact, leaving the top of the screen
      to the FUSION particles (main.js measures that free space). */
@@ -691,20 +801,6 @@ main, .footer, .nav { position: relative; z-index: 1; }
     margin: 0 -4px;
   }
   .d-copy h2 { font-size: 2.75rem; }
-  .after-grid, .gyms, .steps { grid-template-columns: 1fr; }
-  /* Long sections become readable cards over the particles. */
-  .quiz .panel, .champions .panel, .kids .panel {
-    background: rgba(255, 250, 251, 0.92);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    border-radius: var(--radius);
-    padding: 24px 20px;
-    margin: 0 -4px;
-  }
-  /* Leave room above the champions card so the gold medal is seen first. */
-  .champions { padding-top: 52svh; }
-  .timeline li { grid-template-columns: 4.5rem 1fr; }
-  .timeline .year { font-size: 2.25rem; }
   .nav .pill { display: none; }
 
   .action-bar {
@@ -736,6 +832,54 @@ main, .footer, .nav { position: relative; z-index: 1; }
   .hero-copy { max-width: 46%; }
   .hero-title { font-size: clamp(2rem, 4.5vw, 3rem); }
   .discipline { min-height: 130svh; }
-  .after-grid, .gyms { max-width: 58%; }
-  .join-text { max-width: 50%; }
+  .gyms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- Second half on phones ------------------------------------------------------ */
+@media (max-width: 760px) {
+  .chip { min-height: 78px; font-size: 1.125rem; }
+  .quiz { padding-bottom: calc(18vh + 80px); } /* the result card stays clear of the action bar */
+  /* Long sections on pink get a soft card so the particles never fight the text. */
+  .quiz .panel, .kids .panel {
+    background: rgba(255, 250, 251, 0.92);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin: 0 -4px;
+  }
+  /* Champions: the gold medal is seen first, then the scoreboard on dark glass. */
+  .champions { padding-top: 46svh; }
+  .champions .panel {
+    background: rgba(28, 11, 33, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin: 0 -4px;
+  }
+  .record li { grid-template-columns: 4.75rem 1fr; gap: 14px; }
+  .record .year { font-size: 2.5rem; }
+  .after-inner { margin-left: 0; }
+  .services { grid-template-columns: 1fr; }
+  .services li:nth-child(odd) { border-right: 0; }
+  .services li:nth-child(even) { padding-left: 0; }
+  .voice .quote-mark { font-size: 4.5rem; }
+  /* The path runs down the left side on phones. */
+  .path { grid-template-columns: 1fr; gap: 24px; }
+  .path::before {
+    left: 23px;
+    right: auto;
+    top: 24px;
+    bottom: 24px;
+    width: 2px;
+    height: auto;
+    background: linear-gradient(var(--raspberry), var(--rose));
+  }
+  .path li { grid-template-columns: 48px 1fr; column-gap: 16px; row-gap: 4px; }
+  .path li::before { grid-row: span 2; margin-bottom: 0; }
+  .gyms { grid-template-columns: 1fr; }
+  .final { padding: 26px 22px; }
+  .rating { justify-items: start; text-align: left; }
+  .footer { grid-template-columns: 1fr; padding-bottom: 110px; } /* room for the action bar */
 }

@@ -122,7 +122,11 @@ const TEXT = {
     laundryText: "Leave your kit with us and pick it up clean.",
     voiceTranslation: "“A real pro of a coach who follows you with a personal programme. In 3 months I already saw real changes!”",
     voiceCite: "A member, review on Ayila’a, February 2025",
-    rating: "4.0 on Google, from 144 reviews",
+    ratingCount: "144 Google reviews",
+    val1: "Respect.", val2: "Balance.", val3: "Confidence.",
+    afterLede: "Training is half the work. The rest happens here, under the same roof.",
+    visitLede: "Same hours everywhere: every day, 5:30 to 22:00.",
+    finalTitle: "Come train with us",
     joinTitle: "Your first visit",
     s1: "Come to reception", s1t: "At any of our four gyms in Yaoundé.",
     s2: "Tell us your goal", s2t: "We help you choose the discipline and the plan.",
@@ -214,7 +218,11 @@ const TEXT = {
     laundryText: "Laissez-nous votre tenue et récupérez-la propre.",
     voiceTranslation: "",
     voiceCite: "Un membre, avis sur Ayila’a, février 2025",
-    rating: "4,0 sur Google, 144 avis",
+    ratingCount: "144 avis Google",
+    val1: "Respect.", val2: "Équilibre.", val3: "Confiance.",
+    afterLede: "L’entraînement, c’est la moitié du travail. Le reste se passe ici, sous le même toit.",
+    visitLede: "Mêmes horaires partout : tous les jours, de 5h30 à 22h.",
+    finalTitle: "Venez vous entraîner",
     joinTitle: "Votre première visite",
     s1: "Passez à l’accueil", s1t: "Dans l’une de nos quatre salles à Yaoundé.",
     s2: "Dites-nous votre objectif", s2t: "On vous aide à choisir la discipline et la formule.",
@@ -431,6 +439,17 @@ let wordReveal = 0; // 0 = solid opening title, 1 = particle word (set by scroll
   const nav = document.querySelector(".nav");
   const hero = document.querySelector(".hero");
   const root = document.documentElement.style;
+  // Some sections (champions, gyms) bring the night back: each gets a fixed dark
+  // layer that follows it exactly, behind the particles, so they glow there too.
+  const scene = document.getElementById("scene");
+  const nightSections = [...document.querySelectorAll("[data-night]")];
+  const bands = nightSections.map(() => {
+    const band = document.createElement("div");
+    band.className = "night-band";
+    band.setAttribute("aria-hidden", "true");
+    scene.before(band);
+    return band;
+  });
   function update() {
     const vh = window.innerHeight;
     const heroH = hero.offsetHeight;
@@ -439,8 +458,20 @@ let wordReveal = 0; // 0 = solid opening title, 1 = particle word (set by scroll
     root.setProperty("--scroll", Math.min(y, heroH + 20) + "px");
     // Particles switch to day colours while the hero's bottom edge crosses mid-screen.
     const t = Math.min(1, Math.max(0, (heroH - y - vh * 0.35) / (vh * 0.3)));
-    nightLevel = t * t * (3 - 2 * t);
-    nav.classList.toggle("on-night", y < heroH - 64);
+    let level = t;
+    let navOnNight = y < heroH - 64;
+    const navH = nav.offsetHeight;
+    nightSections.forEach((sec, i) => {
+      const r = sec.getBoundingClientRect();
+      bands[i].style.transform = `translate3d(0, ${r.top}px, 0)`;
+      bands[i].style.height = `${r.height}px`;
+      // How far the middle of the screen is inside this night section.
+      const inside = Math.min(vh * 0.5 - r.top, r.bottom - vh * 0.5) / (vh * 0.3);
+      level = Math.max(level, Math.min(1, Math.max(0, inside)));
+      if (r.top < navH && r.bottom > navH) navOnNight = true;
+    });
+    nightLevel = level * level * (3 - 2 * level);
+    nav.classList.toggle("on-night", navOnNight);
     // The solid title fades over the first bit of scrolling; the particles take over.
     const solid = 1 - Math.min(1, y / (vh * 0.12));
     root.setProperty("--word-solid", solid.toFixed(3));
@@ -448,6 +479,8 @@ let wordReveal = 0; // 0 = solid opening title, 1 = particle word (set by scroll
   }
   window.addEventListener("scroll", update, { passive: true });
   window.addEventListener("resize", update);
+  window.addEventListener("fusion:relayout", () => requestAnimationFrame(update));
+  window.addEventListener("load", update);
   update();
 })();
 
@@ -814,20 +847,23 @@ function startScene() {
   // `faint`: the section asked (data-backdrop) for its shape to stay in the background on phones.
   function layoutFor(name, faint = false) {
     const small = isSmall();
-    if (name === "word") return { x: wordBox.x, y: wordBox.y, s: 1, spin: 0, swing: 0, fade: 1 };
+    if (name === "word") return { x: wordBox.x, y: wordBox.y, s: 1, spin: 0, swing: 0, fade: 1, gold: 0 };
     const short = isShort();
     const s = small ? Math.min(view.w * 0.42, view.h * 0.22) : short ? view.h * 0.24 : view.h * 0.27;
     // Shapes behind text-heavy sections: on phones they become a faint backdrop.
-    const backdrop = name === "ring" || name === "cup" || (faint && small);
+    // faint === "all": the section wants its shape faint on every screen size.
+    const backdrop = name === "ring" || name === "cup" || faint === "all" || (faint && small);
     return {
-      x: small ? 0 : short ? view.w * 0.3 : view.w * 0.2,
+      // The cup sits on the left (its section's text is on the right), the rest on the right.
+      x: small ? 0 : short ? view.w * 0.3 : (name === "cup" ? -view.w * 0.24 : view.w * 0.2),
       y: small ? (backdrop ? 0 : view.h * 0.2) : 0,
       s: name === "ring" ? s * 1.15 : s,
       spin: 1,
       // Flat objects (the medal) swing gently instead of turning edge-on.
       swing: name === "medal" ? 1 : 0,
       // Behind text on phones and short screens: barely there, so text stays easy to read.
-      fade: backdrop ? (small ? 0.1 : short ? 0.25 : name === "ring" ? 0.5 : 0.85) : 1,
+      fade: backdrop ? (small ? 0.1 : short ? 0.25 : faint === "all" ? 0.3 : name === "ring" ? 0.5 : 0.85) : 1,
+      gold: name === "medal" ? 1 : 0,
     };
   }
 
@@ -847,6 +883,7 @@ function startScene() {
     uTurb: { value: reduceMotion ? 0 : 1 },
     uBurst: { value: 1 },  // how far particles fly mid-morph
     uNight: { value: 1 },  // 1 over the night hero (glowing colours), 0 on the pink page (ink)
+    uGoldMix: { value: 0 }, // 1 for the medal: mostly gold particles
     uTime: { value: 0 },
     uSize: { value: isSmall() ? 15 : 19 },
     uPixelRatio: { value: renderer.getPixelRatio() },
@@ -871,6 +908,7 @@ function startScene() {
       attribute vec3 aFrom;
       attribute vec3 aTo;
       attribute vec4 aRand;
+      uniform float uGoldMix;
       uniform float uMix, uTurb, uBurst, uNight, uTime, uSize, uPixelRatio, uPointerForce, uScale;
       uniform vec3 uPointer;
       uniform vec3 uPlum, uRaspberry, uGold, uGlowPink, uGlowGold, uGlowWhite;
@@ -910,6 +948,9 @@ function startScene() {
         vec3 day = aRand.x < 0.72 ? uPlum : (aRand.x < 0.93 ? uRaspberry : uGold);
         // Night: glowing pink, pale rose and gold, like spotlights in a dark arena.
         vec3 night = aRand.x < 0.45 ? uGlowPink : (aRand.x < 0.75 ? uGlowWhite : uGlowGold);
+        // The medal glows gold.
+        vec3 nightGold = aRand.x < 0.12 ? uGlowPink : (aRand.x < 0.35 ? uGlowWhite : uGlowGold);
+        night = mix(night, nightGold, uGoldMix);
         vColor = mix(day, night, uNight);
         // Particles further back are paler: a cheap depth cue.
         vAlpha = mix(0.3, 0.95, smoothstep(-8.0, -4.6, mv.z));
@@ -944,7 +985,11 @@ function startScene() {
   function measure() {
     stops = sections.map((el) => {
       const r = el.getBoundingClientRect();
-      return { name: el.dataset.shape, faint: el.hasAttribute("data-backdrop"), center: r.top + window.scrollY + r.height / 2 };
+      return {
+        name: el.dataset.shape,
+        faint: el.dataset.faint === "all" ? "all" : el.hasAttribute("data-backdrop"),
+        center: r.top + window.scrollY + r.height / 2,
+      };
     });
   }
 
@@ -994,7 +1039,7 @@ function startScene() {
   /* ---- Animation loop ---- */
   let smoothScroll = window.scrollY;
   const smooth = new THREE.Vector3(); // x, y, scale of the object (eased)
-  let smoothSpin = 0, smoothSwing = 0, smoothFade = 1, spinAngle = 0;
+  let smoothSpin = 0, smoothSwing = 0, smoothFade = 1, smoothGold = 0, spinAngle = 0;
   const clock = new THREE.Clock();
 
   function frame() {
@@ -1030,6 +1075,8 @@ function startScene() {
     smoothSpin += (THREE.MathUtils.lerp(la.spin, lb.spin, k) - smoothSpin) * 0.08;
     smoothFade += (THREE.MathUtils.lerp(la.fade, lb.fade, k) - smoothFade) * 0.08;
     smoothSwing += (THREE.MathUtils.lerp(la.swing, lb.swing, k) - smoothSwing) * 0.08;
+    smoothGold += (THREE.MathUtils.lerp(la.gold, lb.gold, k) - smoothGold) * 0.08;
+    uniforms.uGoldMix.value = smoothGold;
 
     points.position.set(smooth.x, smooth.y, 0);
     points.scale.setScalar(smooth.z);
