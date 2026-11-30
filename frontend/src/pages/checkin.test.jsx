@@ -15,6 +15,7 @@ import {
   enqueueCheckin,
   flushCheckinQueue,
   generateClientUuid,
+  needsAttention,
 } from "../offline/syncEngine.js";
 
 function renderApp(initialRoute = "/checkin") {
@@ -245,6 +246,46 @@ describe("Offline Door Check-in PWA & Sync Queue", () => {
     await waitFor(() => {
       expect(within(dialog).getByText("No rejected check-ins.")).toBeInTheDocument();
     });
+  });
+
+  it("clears a refusal the door already gave instead of flagging it", async () => {
+    signInAs("service_manager");
+
+    await enqueueCheckin({
+      serviceId: 1,
+      memberRecord: {
+        member: 98,
+        name: "Refused At The Door",
+        phone: "+237699000098",
+        qr_token: "ff-qr-server-expired",
+      },
+      qrToken: "ff-qr-server-expired",
+      verdictInfo: { verdict: "rejected", reason: "expired" },
+    });
+
+    const token = useSessionStore.getState().token;
+    const result = await flushCheckinQueue(token);
+    expect(result).toEqual({ synced: 1, attention: 0, remaining: 0 });
+    expect(await db.checkinQueue.count()).toBe(0);
+  });
+
+  it("decides attention from the door verdict and the server answer", () => {
+    const granted = { local_verdict: "active" };
+    const refused = { local_verdict: "rejected" };
+    expect(needsAttention(granted, { outcome: "created", result: "rejected" })).toBe(true);
+    expect(needsAttention(refused, { outcome: "created", result: "rejected" })).toBe(false);
+    expect(needsAttention(granted, { outcome: "created", result: "accepted" })).toBe(false);
+    expect(needsAttention(refused, { outcome: "invalid", result: null })).toBe(true);
+  });
+
+  it("records whether the phone was online at the scan", async () => {
+    const onlineSpy = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const offlineEntry = await enqueueCheckin({ serviceId: 1, verdictInfo: { verdict: "active" } });
+    onlineSpy.mockReturnValue(true);
+    const onlineEntry = await enqueueCheckin({ serviceId: 1, verdictInfo: { verdict: "active" } });
+    onlineSpy.mockRestore();
+    expect(offlineEntry.source).toBe("offline");
+    expect(onlineEntry.source).toBe("online");
   });
 
   it("blocks owner and daily-sales-only service_manager from /checkin", async () => {

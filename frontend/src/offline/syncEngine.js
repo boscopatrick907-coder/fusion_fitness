@@ -137,6 +137,9 @@ export async function enqueueCheckin({
     member_phone: memberRecord?.phone ?? "",
     qr_token: qrToken || memberRecord?.qr_token || "",
     checked_at: checkedAt || new Date().toISOString(),
+    // Was the phone online at the moment of the scan? Sent to the server so
+    // managers can tell real offline check-ins from ones sent straight away.
+    source: typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "online",
     local_verdict: verdictInfo?.verdict || "rejected",
     local_reason: verdictInfo?.reason || "",
     status: "pending",
@@ -187,6 +190,7 @@ export async function flushCheckinQueue(token, opts = {}) {
           client_uuid: item.client_uuid,
           service: item.service,
           checked_at: item.checked_at,
+          source: item.source || "offline", // items queued before this field existed
         };
         if (item.member) {
           mapped.member = item.member;
@@ -208,10 +212,7 @@ export async function flushCheckinQueue(token, opts = {}) {
             continue;
           }
 
-          if (
-            serverRes.outcome === "invalid" ||
-            serverRes.result === "rejected"
-          ) {
+          if (needsAttention(item, serverRes)) {
             await db.checkinQueue.update(item.client_uuid, {
               status: "attention",
               server_outcome: serverRes.outcome,
@@ -248,6 +249,18 @@ export async function flushCheckinQueue(token, opts = {}) {
   } finally {
     activeFlushPromise = null;
   }
+}
+
+/**
+ * A synced item needs a manager's attention only when something went wrong:
+ *  - the server could not process it (unknown member, service not yours), or
+ *  - the door let the person in but the server refused (e.g. expired offline).
+ * A refusal the door already gave is simply confirmed and cleared.
+ */
+export function needsAttention(item, serverRes) {
+  if (serverRes.outcome === "invalid") return true;
+  const doorLetThemIn = item.local_verdict === "active" || item.local_verdict === "expiring_soon";
+  return serverRes.result === "rejected" && doorLetThemIn;
 }
 
 /**

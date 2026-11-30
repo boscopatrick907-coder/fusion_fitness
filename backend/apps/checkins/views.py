@@ -109,7 +109,7 @@ def sync(request):
             continue
         checkin, outcome = record_checkin(
             user=request.user, member=member, service=service, client_uuid=key,
-            checked_at=item["checked_at"], source=CheckIn.Source.OFFLINE,
+            checked_at=item["checked_at"], source=item["source"],
         )
         results[key] = (outcome, checkin)
 

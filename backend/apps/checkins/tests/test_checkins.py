@@ -347,3 +347,13 @@ def test_database_refuses_a_refusal_without_reason(client_for, main_manager, val
     check_in(client_for(main_manager), valid_member, service)
     with pytest.raises(IntegrityError), transaction.atomic():
         CheckIn.objects.update(result="rejected", reason="")
+
+
+def test_sync_keeps_whether_the_phone_was_online(client_for, main_manager, valid_member, service):
+    """The app queues every scan; it tells the server if the phone was online at the time."""
+    online = {**item(valid_member, service, at(YESTERDAY(), 7)), "source": "online"}
+    offline = item(valid_member, service, at(today(), 7))  # no source: an older app, counted as offline
+    client_for(main_manager).post(SYNC, {"items": [online, offline]}, format="json")
+    assert sorted(CheckIn.objects.values_list("source", flat=True)) == ["offline", "online"]
+    bad = {**item(valid_member, service, at(today(), 8)), "source": "satellite"}
+    assert client_for(main_manager).post(SYNC, {"items": [bad]}, format="json").status_code == 400

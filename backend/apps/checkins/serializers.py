@@ -40,6 +40,9 @@ class CheckInCreateSerializer(_WhoAndWhere):
 class SyncItemSerializer(_WhoAndWhere):
     client_uuid = serializers.UUIDField()
     checked_at = serializers.DateTimeField()
+    # The app sends every scan through the queue; it says whether the phone was
+    # online at that moment, so managers can see which visits were really offline.
+    source = serializers.ChoiceField(choices=CheckIn.Source.choices, default=CheckIn.Source.OFFLINE)
 
 
 class SyncSerializer(serializers.Serializer):
