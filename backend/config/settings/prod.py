@@ -3,12 +3,13 @@ Production settings. Everything important MUST come from environment variables:
 the app refuses to start if one is missing, so a misconfiguration is visible
 immediately instead of silently running with unsafe defaults.
 """
+import copy
 import os
 
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401,F403
-from .base import LOGGING, SILENCED_SYSTEM_CHECKS, env_list
+from .base import DATABASES, LOGGING, SILENCED_SYSTEM_CHECKS, env_list
 
 
 def required(name):
@@ -22,6 +23,12 @@ DEBUG = False
 SECRET_KEY = required("DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS") or [required("DJANGO_ALLOWED_HOSTS")]
 required("DATABASE_URL")  # never fall back to SQLite in production
+
+# Neon's pooled connection (PgBouncer, transaction mode) hands each transaction
+# to any server connection, so cursors that live across transactions break.
+# Django's docs require this setting behind such a pooler. Harmless without one.
+DATABASES = copy.deepcopy(DATABASES)  # copy: never change the shared base settings in place
+DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 # HTTPS only. The host's own health pings arrive over plain HTTP inside its
 # network, so the liveness URL must answer them instead of redirecting.
@@ -51,6 +58,7 @@ STORAGES = {
 }
 
 # One JSON line per log entry, easy to search on the hosting dashboard.
+LOGGING = copy.deepcopy(LOGGING)
 LOGGING["handlers"]["console"]["formatter"] = "json"
 
 # Crash reports (optional): set SENTRY_DSN on the host to turn them on.
