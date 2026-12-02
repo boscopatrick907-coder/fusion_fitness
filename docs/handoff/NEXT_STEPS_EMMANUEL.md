@@ -20,7 +20,10 @@ Your redesign is good: tests pass, the bundle is much smaller, and most of the d
    - `CheckInPage.module.css` `.modeButtonActive`
    - `MemberProfilePage.module.css` `.methodPillActive`
    Use `color: var(--primary-contrast);` like `Button.module.css` already does (about 5.3:1).
-3. **Palette.** The brief (CLAUDE.md section 13) says raspberry `#D81B60` and gold `#E8B04A`; your branch uses dusty rose `#D46D7A` and yellow `#FFDD00`, and the public website uses raspberry. **Wait for Patrick's decision** before merging. If it is "keep the brief", only `src/styles/tokens.css` changes back. Keep all the layout and UX work either way.
+3. **Palette: decided, keep raspberry** (Patrick, Dec 2026). The app must match the brief (CLAUDE.md section 13) and the public website. In `src/styles/tokens.css` put back:
+   - `--primary: #D81B60` (raspberry), `--gold: #E8B04A`, text `#2A1030`, muted `#8A7390`, background `#FFFAFB`, soft rose `#FCE4EC`
+   - remove the olive accent, and set the PWA `theme_color` back to match.
+   Keep all your layout and UX work and the Big Shoulders font. Then check contrast again: white text on `#D81B60` is about 4.9:1, which passes, so buttons can use white or plum text.
 4. Small leftovers from the review:
    - Daily sales: money fields start **empty**, not prefilled.
    - The "Welcome back" toast must not cover the page title (shorter, or under the header).
