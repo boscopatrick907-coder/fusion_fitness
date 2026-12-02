@@ -59,6 +59,7 @@ def test_prod_settings_are_safe(monkeypatch):
     assert prod.SECURE_SSL_REDIRECT is True
     assert prod.ALLOWED_HOSTS == ["api.example.com"]
     assert prod.SECURE_REDIRECT_EXEMPT == [r"^api/v1/health/live$"]
+    assert prod.DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] is True  # Neon pooler
 
 
 @pytest.mark.parametrize("missing", ["DJANGO_SECRET_KEY", "DJANGO_ALLOWED_HOSTS", "DATABASE_URL"])
