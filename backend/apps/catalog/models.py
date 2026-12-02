@@ -12,12 +12,14 @@ from apps.core.models import TimeStampedModel
 class Service(TimeStampedModel):
     """
     A line of business offered at one gym, e.g. weight room or cafeteria.
-    Subscription services have plans and check-in; daily_sales services record daily totals.
+    Subscription services have plans and check-in; daily_sales services record daily totals;
+    rental services (e.g. hall rental) take one payment per booking, amount agreed each time.
     """
 
     class ServiceType(models.TextChoices):
         SUBSCRIPTION = "subscription", _("Subscription")
         DAILY_SALES = "daily_sales", _("Daily sales")
+        RENTAL = "rental", _("Rental")
 
     gym = models.ForeignKey("organizations.Gym", on_delete=models.PROTECT, related_name="services")
     name = models.CharField(max_length=150)

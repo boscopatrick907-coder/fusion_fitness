@@ -69,6 +69,7 @@ Enforce with DRF permission classes and queryset filtering by gym and assigned s
 ## 6. Services
 - **Subscription services:** weight room, fitness room, judo, karate, boxing. Members have subscriptions with plans and expiry dates. Check-in applies.
 - **Daily-sales services:** cafeteria, laundry. No members, no plans, no check-in. The manager enters a daily total with a payment-method split, then closes the day.
+- **Rental services:** hall rental. No members, no plans, no check-in. Each booking is one payment: customer name and phone, event date, amount agreed and typed by the manager, method, note. No booking calendar in v1. *(Decided with the client, Dec 2026.)*
 - Services are data, not code. The main manager can add or deactivate services.
 - A user can manage **several services**.
 
@@ -94,7 +95,7 @@ All tables have `id`, `created_at`, `updated_at`. All gym data carries `gym_id`.
 3. **Renewal date:** if the subscription is still active, `new_end = old_end + plan.duration_days`. If expired, `new_end = today + plan.duration_days`.
 4. **Status:** active if `end_date >= today`; "expiring soon" if within 7 days; expired otherwise.
 5. **Check-in is allowed only** if the member has an active, non-frozen subscription to that service. Otherwise return a clear reason (`expired`, `no_subscription`, `frozen`). Only one check-in per member per service per day counts; repeats return the existing one.
-6. **Payments are never deleted.** Cancelling needs a reason and sets status `cancelled`. Only `main_manager` (and owner if configured) may cancel.
+6. **Payments are never deleted.** Cancelling needs a reason and sets status `cancelled`. Only `main_manager` (and owner if configured) may cancel. **Cancelling a subscription payment takes back what it bought:** if it was the subscription's only valid payment, the subscription is cancelled; if it was the latest renewal, the end date goes back to the previous one; an older payment removes its days. *(Decided with the client, Dec 2026.)*
 7. **Price snapshot:** a payment stores the plan price at that time. Changing a plan price affects future renewals only.
 8. **Daily sales:** one entry per service per day. After closing, only `main_manager` can edit it, and the edit is logged. `difference = counted_cash - amount_cash`.
 9. **Permissions** are enforced server-side by gym and assigned services.
