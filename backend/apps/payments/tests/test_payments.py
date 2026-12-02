@@ -123,7 +123,11 @@ def test_database_refuses_zero_or_unknown_method(paid):
         Payment.objects.filter(pk=paid).update(method="bitcoin")
 
 
-def test_payments_cannot_be_created_or_deleted_through_the_api(client_for, main_manager, paid):
+def test_payments_cannot_be_created_or_deleted_through_the_api(client_for, main_manager, paid, plan):
     c = client_for(main_manager)
-    assert c.post(URL, {"amount": 5000, "method": "cash"}, format="json").status_code == 405
+    # POST only takes rental payments (test_rentals.py); a subscription service refuses it.
+    res = c.post(URL, {"service": plan.service_id, "amount": 5000, "method": "cash",
+                       "customer_name": "Someone"}, format="json")
+    assert res.status_code == 400 and res.json()["code"] == "not_rental_service"
+    assert c.post(URL, {"amount": 5000, "method": "cash"}, format="json").status_code == 400
     assert c.delete(f"{URL}/{paid}").status_code == 405

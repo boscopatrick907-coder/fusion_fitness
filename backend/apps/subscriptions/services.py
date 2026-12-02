@@ -32,7 +32,7 @@ def _check_plan_can_be_sold(user, plan, service=None):
         raise ApiError("not_your_service", _("You do not manage this service."), status_code=403)
 
 
-def _record_payment(*, user, subscription, plan, method):
+def _record_payment(*, user, subscription, plan, method, previous_end_date=None):
     payment = Payment.objects.create(
         gym=subscription.gym,
         member=subscription.member,
@@ -40,6 +40,9 @@ def _record_payment(*, user, subscription, plan, method):
         service=subscription.service,
         amount=plan.price,               # from the server, never from the app
         plan_price_snapshot=plan.price,  # rule 7: later price changes never touch this
+        previous_end_date=previous_end_date,
+        period_end_date=subscription.end_date,
+        days_added=plan.duration_days,
         method=method,
         recorded_by=user,
     )
@@ -121,6 +124,7 @@ def renew_subscription(*, user, subscription_id, method, plan=None):
         _check_plan_can_be_sold(user, plan, service=subscription.service)
 
         before = snapshot(subscription)
+        previous_end_date = subscription.end_date
         now = today()
         start_from = subscription.end_date if subscription.end_date >= now else now
         subscription.end_date = period_end(start_from, plan)
@@ -130,5 +134,8 @@ def renew_subscription(*, user, subscription_id, method, plan=None):
             user=user, action=AuditLog.Action.UPDATE, instance=subscription,
             before=before, after=snapshot(subscription), gym=subscription.gym,
         )
-        payment = _record_payment(user=user, subscription=subscription, plan=plan, method=method)
+        payment = _record_payment(
+            user=user, subscription=subscription, plan=plan, method=method,
+            previous_end_date=previous_end_date,
+        )
     return subscription, payment

@@ -37,6 +37,16 @@ class Payment(NoDeleteMixin, TimeStampedModel):
     method = models.CharField(max_length=20, choices=Method.choices)
     # The plan's price at the moment of payment (rule 7). Later price changes never touch it.
     plan_price_snapshot = models.PositiveIntegerField(null=True, blank=True)
+    # What a subscription payment bought, so cancelling it can take back exactly
+    # those days (see payments/services.py). Empty for rental payments.
+    previous_end_date = models.DateField(null=True, blank=True)  # end date before; empty for a first sale
+    period_end_date = models.DateField(null=True, blank=True)    # end date this payment paid up to
+    days_added = models.PositiveIntegerField(null=True, blank=True)
+    # Rental payments (e.g. hall rental): no member or subscription, a customer instead.
+    customer_name = models.CharField(max_length=150, blank=True, default="")
+    customer_phone = models.CharField(max_length=30, blank=True, default="")
+    event_date = models.DateField(null=True, blank=True)
+    note = models.TextField(blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.VALID)
     cancel_reason = models.TextField(blank=True, default="")
     cancelled_by = models.ForeignKey(
@@ -56,6 +66,11 @@ class Payment(NoDeleteMixin, TimeStampedModel):
             # A cancelled payment always says why.
             models.CheckConstraint(
                 condition=Q(status="valid") | ~Q(cancel_reason=""), name="payment_cancel_needs_reason"
+            ),
+            # Every payment says what it was for: a subscription, or a named rental customer.
+            models.CheckConstraint(
+                condition=Q(subscription__isnull=False) | ~Q(customer_name=""),
+                name="payment_has_subscription_or_customer",
             ),
         ]
         indexes = [models.Index(fields=["gym", "created_at"]), models.Index(fields=["service", "created_at"])]

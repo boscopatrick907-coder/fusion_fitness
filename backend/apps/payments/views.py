@@ -1,25 +1,35 @@
 from drf_spectacular.utils import extend_schema
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from apps.accounts.permissions import IsStaff
+from apps.accounts.models import User
+from apps.accounts.permissions import HasRole, IsStaff
 from apps.core.params import parse_choice_param, parse_int_param
 
 from .models import Payment
 from .permissions import visible_payments
-from .serializers import CancelPaymentSerializer, PaymentSerializer
-from .services import cancel_payment
+from .serializers import CancelPaymentSerializer, PaymentSerializer, RentalPaymentSerializer
+from .services import cancel_payment, record_rental_payment
+
+
+class CanRecordPayments(HasRole):
+    """Main and service managers record money. The owner only reads (open decision, CLAUDE.md 16)."""
+
+    allowed_roles = (User.Role.MAIN_MANAGER, User.Role.SERVICE_MANAGER)
 
 
 class PaymentListView(generics.ListAPIView):
     """
-    Payments are created when a subscription is sold or renewed
-    (POST /subscriptions, POST /subscriptions/{id}/renew), so this list is read-only.
+    Subscription payments are created when a subscription is sold or renewed
+    (POST /subscriptions, POST /subscriptions/{id}/renew). POST here is only for
+    rental services such as the hall, where the amount is agreed each time.
     """
 
     serializer_class = PaymentSerializer
-    permission_classes = [IsStaff]
+
+    def get_permissions(self):
+        return [CanRecordPayments()] if self.request.method == "POST" else [IsStaff()]
 
     def get_queryset(self):
         qs = visible_payments(self.request.user).select_related("member", "service")
@@ -32,6 +42,13 @@ class PaymentListView(generics.ListAPIView):
             if value:
                 qs = qs.filter(**{name: value})
         return qs
+
+    @extend_schema(request=RentalPaymentSerializer, responses={201: PaymentSerializer})
+    def post(self, request, *args, **kwargs):
+        data = RentalPaymentSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        payment = record_rental_payment(user=request.user, **data.validated_data)
+        return Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
 
 
 class PaymentDetailView(generics.RetrieveAPIView):

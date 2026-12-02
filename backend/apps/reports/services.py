@@ -99,7 +99,7 @@ def build_dashboard(*, gym, services, day):
             row["daily_sale_today"] = (
                 {"id": sale.id, "status": sale.status, "difference": sale.difference} if sale else None
             )
-        else:
+        elif svc.type == svc.ServiceType.SUBSCRIPTION:  # rentals have no door
             c = checkins.get(svc.id, {})
             row["checkins_today"] = {"accepted": c.get("accepted", 0), "rejected": c.get("rejected", 0)}
         rows.append(row)
