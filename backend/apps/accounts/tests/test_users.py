@@ -103,3 +103,30 @@ def test_bootstrap_org_refuses_to_run_twice(db):
 
     with pytest.raises(CommandError):
         call_command("bootstrap_org", **args)
+
+
+def test_reset_pin_sets_pin_unlocks_and_audits(db, main_manager):
+    from django.utils import timezone
+
+    main_manager.failed_login_attempts = 5
+    main_manager.locked_until = timezone.now() + timezone.timedelta(minutes=15)
+    main_manager.save()
+    AuthToken.issue(main_manager)  # a logged-in device
+    call_command("reset_pin", phone=main_manager.phone, pin="4321")
+    assert not main_manager.tokens.exists()
+    main_manager.refresh_from_db()
+    assert main_manager.check_pin("4321")
+    assert main_manager.failed_login_attempts == 0 and not main_manager.is_locked()
+    entry = AuditLog.objects.filter(model="accounts.User", action="update").latest("id")
+    assert entry.object_id == str(main_manager.pk)
+
+
+@pytest.mark.parametrize("args", [
+    {"phone": "690999999", "pin": "4321"},   # nobody has this phone
+    {"phone": "690000002", "pin": "12"},     # PIN too short
+])
+def test_reset_pin_refuses_bad_input(db, main_manager, args):
+    from django.core.management.base import CommandError
+
+    with pytest.raises(CommandError):
+        call_command("reset_pin", **args)

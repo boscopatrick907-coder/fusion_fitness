@@ -3,10 +3,11 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from apps.core.views import health
+from apps.core.views import health, live
 
 api_v1 = [
     path("health", health, name="health"),
+    path("health/live", live, name="health-live"),
     path("auth/", include("apps.accounts.urls")),
     path("", include("apps.accounts.staff_urls")),
     path("", include("apps.catalog.urls")),

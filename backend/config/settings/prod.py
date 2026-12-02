@@ -8,7 +8,7 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401,F403
-from .base import LOGGING, env_list
+from .base import LOGGING, SILENCED_SYSTEM_CHECKS, env_list
 
 
 def required(name):
@@ -23,14 +23,18 @@ SECRET_KEY = required("DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS") or [required("DJANGO_ALLOWED_HOSTS")]
 required("DATABASE_URL")  # never fall back to SQLite in production
 
-# HTTPS only
+# HTTPS only. The host's own health pings arrive over plain HTTP inside its
+# network, so the liveness URL must answer them instead of redirecting.
 SECURE_SSL_REDIRECT = True
+SECURE_REDIRECT_EXEMPT = [r"^api/v1/health/live$"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # host terminates TLS
 SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
+# HSTS preload needs our own domain; an onrender.com address cannot be preloaded.
+SILENCED_SYSTEM_CHECKS = [*SILENCED_SYSTEM_CHECKS, "security.W021"]
 
 # Rate-limit counters shared by all server processes (stored in the database).
 # Run `python manage.py createcachetable` once when deploying.
@@ -48,3 +52,13 @@ STORAGES = {
 
 # One JSON line per log entry, easy to search on the hosting dashboard.
 LOGGING["handlers"]["console"]["formatter"] = "json"
+
+# Crash reports (optional): set SENTRY_DSN on the host to turn them on.
+# RENDER_GIT_COMMIT is set by Render, so each report says which version crashed.
+from apps.core.errortracking import init_error_tracking  # noqa: E402
+
+init_error_tracking(
+    os.environ.get("SENTRY_DSN", ""),
+    environment=os.environ.get("SENTRY_ENVIRONMENT", "production"),
+    release=os.environ.get("RENDER_GIT_COMMIT"),
+)
