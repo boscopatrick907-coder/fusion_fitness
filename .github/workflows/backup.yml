@@ -1,0 +1,99 @@
+# Nightly encrypted database backup to Google Drive (ops/backup/backup.sh).
+# Setup and restore: docs/RUNBOOK.md, section "Backups".
+#
+# Secrets (Settings -> Secrets and variables -> Actions):
+#   BACKUP_DATABASE_URL   Neon direct (non-pooled) connection string
+#   BACKUP_PASSPHRASE     long random passphrase; keep a copy offline, without it backups cannot be opened
+#   RCLONE_CONFIG         contents of rclone.conf with a remote named "gdrive"
+#
+# A failed run sends an email to the repository owner. The logs are public
+# (public repository), so the script prints no data and no connection strings.
+name: Nightly backup
+
+on:
+  schedule:
+    - cron: "17 1 * * *"   # 01:17 UTC = 02:17 in Yaoundé, when the gyms are closed
+  workflow_dispatch:        # "Run workflow" button for a backup right now
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # Never run in forks: they do not have the secrets.
+    if: github.repository == 'boscopatrick907-coder/fusion_fitness'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      # Empty scratch database: the backup is restored here to prove it works.
+      restoretest:
+        image: postgres:18
+        env:
+          POSTGRES_USER: restore
+          POSTGRES_PASSWORD: restore
+          POSTGRES_DB: restore
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U restore" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      # Until the three secrets exist (docs/RUNBOOK.md), skip instead of failing
+      # every night. If only some exist, fail: a half setup must not look fine.
+      - name: Check backup secrets
+        id: setup
+        env:
+          HAS_DB: ${{ secrets.BACKUP_DATABASE_URL != '' }}
+          HAS_PASS: ${{ secrets.BACKUP_PASSPHRASE != '' }}
+          HAS_RCLONE: ${{ secrets.RCLONE_CONFIG != '' }}
+        run: |
+          if [ "$HAS_DB$HAS_PASS$HAS_RCLONE" = "falsefalsefalse" ]; then
+            echo "::warning::Backups are not set up yet (docs/RUNBOOK.md, Backups). Skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_DB$HAS_PASS$HAS_RCLONE" = "truetruetrue" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Some backup secrets are missing: database=$HAS_DB passphrase=$HAS_PASS rclone=$HAS_RCLONE"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.setup.outputs.ready == 'true'
+
+      - name: Install PostgreSQL 18 client tools and rclone
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-client-18 rclone
+          # pg_dump must be as new as the server or newer: use 18 explicitly.
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Write rclone config
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          mkdir -p ~/.config/rclone
+          printf '%s\n' "$RCLONE_CONFIG_CONTENT" > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+
+      - name: Back up
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_REMOTE: gdrive:FusionFitnessBackups
+          BACKUP_KEEP_DAYS: "30"
+          RESTORE_TEST_URL: postgres://restore:restore@localhost:5433/restore
+        run: ops/backup/backup.sh
+
+      - name: Remove rclone config
+        if: always()
+        run: rm -f ~/.config/rclone/rclone.conf

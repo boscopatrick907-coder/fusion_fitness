@@ -160,8 +160,8 @@ Member-facing app and rotating QR, reminders by SMS or WhatsApp, real mobile-mon
 ## 16. Open decisions (ask me before assuming)
 - Final plan names and prices per service.
 - Whether the owner can edit data or only view reports.
-- Hosting provider and region for production.
-- Backup destination for nightly exports.
+- ~~Hosting provider and region~~: Render + Neon, both Frankfurt; free plans for the pilot, paid when live (Dec 2026, `docs/DEPLOYMENT.md`).
+- ~~Backup destination~~: Google Drive, nightly, encrypted (Dec 2026, `docs/RUNBOOK.md`).
 - Gym name and branding assets.
 
 ## 17. How to work with me

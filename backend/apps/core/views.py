@@ -40,3 +40,17 @@ def health(request):
         {"status": "ok" if healthy else "error", "database": database, "time": timezone.now().isoformat()},
         status=200 if healthy else 503,
     )
+
+
+@extend_schema(responses=inline_serializer("Live", {"status": serializers.CharField()}))
+@transaction.non_atomic_requests
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def live(request):
+    """
+    "The web server is up", without touching the database. The host pings this
+    every few seconds; using /health there would keep the database awake all
+    day and use up a free database plan's monthly compute hours.
+    """
+    return Response({"status": "ok"})
