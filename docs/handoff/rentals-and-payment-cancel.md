@@ -39,3 +39,43 @@ What to change in the app:
 - Payments list: rental payments have `member: null`. Show `customer_name` instead, plus `event_date`.
 - Dashboard: rental services appear in `services` with `type: "rental"`, money in `today` / `month`, and no `checkins_today`.
 - Suggested screen: on the Payments page, "Record rental" opens a short form (service, customer, phone, event date, amount, method, note). Keep the amount field empty, never prefilled.
+
+---
+
+## Update, 3 December: two server changes to use in the app
+
+### A. Cancel warning: use `cancel_effect` from the server (replaces your own logic)
+`GET /payments/{id}` now includes `cancel_effect`. It is computed by **the same function the real cancel uses**, so the warning is always right, including the cases a simple rule gets wrong (first payment while renewals are still valid, an older renewal, the last remaining payment).
+
+```json
+"cancel_effect": {
+  "action": "remove_days",
+  "subscription": 42,
+  "end_date_before": "2027-03-03",
+  "end_date_after": "2027-02-01"
+}
+```
+
+| `action` | Show in the cancel dialog |
+|---|---|
+| `cancel_subscription` | "This also cancels {member}'s {service} subscription." |
+| `restore_end_date` | "{member}'s {service} end date goes back to {end_date_after}." |
+| `remove_days` | "{member}'s {service} end date moves from {end_date_before} to {end_date_after}." |
+| `none` | Nothing extra (the subscription was already cancelled). |
+| `cancel_effect: null` | Nothing extra (rental payment, or already cancelled). |
+
+- When the cancel dialog opens, fetch `GET /payments/{id}` and show the line above. While it loads, show the dialog without the line, and keep the Confirm button disabled.
+- Delete `getCancelSubscriptionWarning` in `PaymentsPage.jsx`: the rule must live in one place, on the server.
+- The list (`GET /payments`) does not include `cancel_effect`, on purpose: it stays fast.
+
+### B. Never record a payment twice: send `client_uuid`
+`POST /subscriptions`, `POST /subscriptions/{id}/renew` and `POST /payments` (rental) accept an optional `client_uuid`.
+If the same `client_uuid` arrives again, the server **returns the first result** instead of recording a second payment, and adds the header `Idempotent-Replayed: true`.
+
+How to use it:
+1. When the user presses Pay / Renew / Record rental, create the key once: `crypto.randomUUID()`.
+2. Keep the **same** key while retrying that same attempt (after the 90 s timeout, after "Try again").
+3. Make a **new** key only when the form changes (other plan, amount, member) or after success.
+4. A `409 idempotency_conflict` means the key was reused for a different payment: make a new key. That is a bug in the app if it happens.
+
+With this, your timeout message can say: "The server did not answer. Press Try again: the payment will not be recorded twice."

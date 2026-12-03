@@ -9,7 +9,12 @@ from apps.core.params import parse_choice_param, parse_int_param
 
 from .models import Payment
 from .permissions import visible_payments
-from .serializers import CancelPaymentSerializer, PaymentSerializer, RentalPaymentSerializer
+from .serializers import (
+    CancelPaymentSerializer,
+    PaymentDetailSerializer,
+    PaymentSerializer,
+    RentalPaymentSerializer,
+)
 from .services import cancel_payment, record_rental_payment
 
 
@@ -48,15 +53,20 @@ class PaymentListView(generics.ListAPIView):
         data = RentalPaymentSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         payment = record_rental_payment(user=request.user, **data.validated_data)
-        return Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
+        response = Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
+        if getattr(payment, "replayed", False):
+            response["Idempotent-Replayed"] = "true"  # a retry: nothing new was recorded
+        return response
 
 
 class PaymentDetailView(generics.RetrieveAPIView):
-    serializer_class = PaymentSerializer
+    serializer_class = PaymentDetailSerializer
     permission_classes = [IsStaff]
 
     def get_queryset(self):
-        return visible_payments(self.request.user).select_related("member", "service")
+        return visible_payments(self.request.user).select_related(
+            "member", "service", "subscription", "subscription__plan"
+        )
 
 
 @extend_schema(request=CancelPaymentSerializer, responses=PaymentSerializer)
