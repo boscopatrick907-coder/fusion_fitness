@@ -22,6 +22,7 @@ const en = {
     offlineBanner: "You are offline. Check-ins stay saved on this phone.",
     offlineWithPending: "Offline · {{count}} item(s) waiting to sync",
     onlineWithPending: "{{count}} check-in(s) waiting to sync",
+    serverWakingUp: "Starting the server, this can take up to a minute…",
     noData: "Nothing to show yet",
     required: "Required",
     progress: "Progress",
@@ -76,12 +77,18 @@ const en = {
     date_in_future: "Choose today or an earlier date.",
     date_too_old: "This day is too old to enter. Ask the main manager.",
     not_daily_sales: "This service does not record daily sales.",
+    not_rental_service:
+      "Only rental services take direct payments. Subscriptions are paid when sold or renewed.",
+    service_unavailable: "This service is deactivated.",
     validation_error: "Please check the highlighted fields and try again.",
     not_found: "We could not find the requested record.",
     not_authenticated: "Please sign in to continue.",
     authentication_failed: "Your session has expired. Please sign in again.",
     permission_denied: "You do not have permission to perform this action.",
     server_error: "Something went wrong on the server. Please try again shortly.",
+    server_unreachable: "Server not reachable, try again.",
+    idempotency_conflict:
+      "This payment was already sent with different details. Close the form, check the payments list, then start again.",
     request_failed: "Request failed. Check your connection and try again.",
     crashTitle: "Something went wrong",
     crashDescription:
@@ -183,11 +190,14 @@ const en = {
     filterInactive: "Inactive",
     typeSubscription: "Subscription",
     typeDailySales: "Daily sales",
+    typeRental: "Rental",
     statusActive: "Active",
     statusInactive: "Inactive",
     noPlans: "No plans yet for this service.",
     dailySalesNoPlans:
       "Daily sales services track daily cash & mobile money totals instead of plans.",
+    rentalNoPlans:
+      "Rental services record one-off booking payments — no membership plans.",
     durationDays: "{{days}} days",
     loading: "Loading services and plans...",
     loadError: "Could not load services.",
@@ -294,6 +304,25 @@ const en = {
     title: "Payments",
     subtitle: "{{count}} payment(s)",
     quickSubscribe: "Quick subscribe & pay",
+    recordRentalAction: "Record rental",
+    rentalModalTitle: "Record hall rental",
+    rentalModalSubtitle:
+      "Enter the agreed booking amount and customer details.",
+    rentalServiceLabel: "Rental service",
+    rentalCustomerNameLabel: "Customer name",
+    rentalCustomerNamePlaceholder: "e.g. Église Bethel",
+    rentalCustomerPhoneLabel: "Customer phone",
+    rentalCustomerPhonePlaceholder: "690 00 00 00",
+    rentalEventDateLabel: "Event date",
+    rentalAmountLabel: "Amount (FCFA)",
+    rentalAmountPlaceholder: "0",
+    rentalNoteLabel: "Note",
+    rentalNotePlaceholder: "e.g. Saturday afternoon event",
+    rentalSubmitAction: "Record payment",
+    rentalRecordedToast: "Rental payment recorded",
+    validationServiceRequired: "Please select a rental service.",
+    validationCustomerRequired: "Please enter the customer's name (at least 2 characters).",
+    validationAmountRequired: "Enter a whole integer between 1 and 10 000 000 FCFA.",
     filterService: "All services",
     filterMethod: "All methods",
     filterStatus: "All statuses",
@@ -305,6 +334,9 @@ const en = {
     methodLabel: "Method",
     amountLabel: "Amount",
     dateLabel: "Recorded",
+    eventDateLabel: "Event date",
+    customerPhoneLabel: "Phone",
+    noteLabel: "Note",
     statusLabel: "Status",
     recordedByLabel: "Recorded by",
     methods: {
@@ -320,6 +352,15 @@ const en = {
     cancelTitle: "Cancel payment?",
     cancelDescription:
       "Payments are never deleted. Enter a reason for the audit log.",
+    cancelWarningCancelSub:
+      "This also cancels {{member}}'s {{service}} subscription.",
+    cancelWarningRestoreDate:
+      "This removes the latest renewal: {{member}}'s {{service}} end date goes back from {{before}} to {{after}}.",
+    cancelWarningRemoveDays:
+      "This removes the days this payment paid for: {{member}}'s {{service}} end date moves from {{before}} to {{after}}.",
+    cancelWarningChecking: "Checking what this changes…",
+    cancelWarningUnknown:
+      "Could not check what this does to {{member}}'s {{service}} subscription. Cancelling may shorten or cancel it.",
     cancelReasonLabel: "Cancellation reason",
     cancelReasonPlaceholder: "e.g. Duplicate entry or wrong payment method",
     cancelReasonRequired: "Please enter at least 3 characters explaining why.",

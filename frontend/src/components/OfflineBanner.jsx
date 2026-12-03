@@ -1,12 +1,13 @@
-import { CloudUpload, WifiOff } from "lucide-react";
+import { CloudUpload, Loader2, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { useServerStatusStore } from "../api/serverStatusStore.js";
 import { t } from "../i18n/index.js";
 import styles from "./OfflineBanner.module.css";
 
 /**
- * Sticky network & pending-sync banner.
- * Renders nothing when online with zero queued items.
+ * Sticky network, cold-start wake-up & pending-sync banner.
+ * Renders nothing when online with zero queued items and no slow wake-up request.
  */
 export default function OfflineBanner({
   isOnline,
@@ -15,6 +16,7 @@ export default function OfflineBanner({
   onSyncNow,
   className = "",
 }) {
+  const isServerWaking = useServerStatusStore((state) => state.isWaking);
   const [browserOnline, setBrowserOnline] = useState(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -38,20 +40,31 @@ export default function OfflineBanner({
 
   const effectiveOnline = typeof isOnline === "boolean" ? isOnline : browserOnline;
 
-  if (effectiveOnline && pendingCount === 0) {
+  if (effectiveOnline && pendingCount === 0 && !isServerWaking) {
     return null;
   }
 
   let message;
+  let toneClass = styles.pending;
+  let iconElement = <CloudUpload size={16} />;
+
   if (!effectiveOnline && pendingCount > 0) {
     message = t("common.offlineWithPending", { count: pendingCount });
+    toneClass = styles.offline;
+    iconElement = <WifiOff size={16} />;
   } else if (!effectiveOnline) {
     message = t("common.offlineBanner");
-  } else {
+    toneClass = styles.offline;
+    iconElement = <WifiOff size={16} />;
+  } else if (pendingCount > 0) {
     message = t("common.onlineWithPending", { count: pendingCount });
+    toneClass = styles.pending;
+    iconElement = <CloudUpload size={16} />;
+  } else {
+    message = t("common.serverWakingUp");
+    toneClass = styles.waking;
+    iconElement = <Loader2 size={16} className={styles.wakingIcon} />;
   }
-
-  const toneClass = !effectiveOnline ? styles.offline : styles.pending;
 
   return (
     <div
@@ -61,7 +74,7 @@ export default function OfflineBanner({
     >
       <div className={styles.messageGroup}>
         <span className={styles.icon} aria-hidden="true">
-          {!effectiveOnline ? <WifiOff size={16} /> : <CloudUpload size={16} />}
+          {iconElement}
         </span>
         <span className={styles.text}>{message}</span>
       </div>

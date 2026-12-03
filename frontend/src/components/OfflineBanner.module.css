@@ -21,6 +21,22 @@
   border-bottom-color: rgba(216, 27, 96, 0.2);
 }
 
+.waking {
+  background-color: var(--surface-tinted);
+  color: var(--text);
+  border-bottom-color: var(--border);
+}
+
+.wakingIcon {
+  animation: wakeSpin 900ms linear infinite;
+}
+
+@keyframes wakeSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .messageGroup {
   display: flex;
   align-items: center;

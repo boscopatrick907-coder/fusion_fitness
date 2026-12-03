@@ -200,6 +200,15 @@ const DEFAULT_SERVICES = [
     created_at: "2026-10-03T08:00:00Z",
     updated_at: "2026-10-03T08:00:00Z",
   },
+  {
+    id: 4,
+    gym: 1,
+    name: "Event Hall",
+    type: "rental",
+    active: true,
+    created_at: "2026-10-04T08:00:00Z",
+    updated_at: "2026-10-04T08:00:00Z",
+  },
 ];
 
 const DEFAULT_PLANS = [
@@ -299,14 +308,14 @@ let mockStaff = DEFAULT_STAFF.map((item) => ({
   gyms: item.gyms.map((g) => ({ ...g })),
   services: item.services.map((s) => ({ ...s })),
 }));
-let nextServiceId = 4;
+let nextServiceId = 5;
 let nextPlanId = 4;
 let nextStaffId = 5;
 
 export function resetMockCatalog() {
   mockServices = DEFAULT_SERVICES.map((item) => ({ ...item }));
   mockPlans = DEFAULT_PLANS.map((item) => ({ ...item }));
-  nextServiceId = 4;
+  nextServiceId = 5;
   nextPlanId = 4;
 }
 
@@ -370,6 +379,13 @@ const DEFAULT_PAYMENTS = [
     amount: 15000,
     method: "cash",
     plan_price_snapshot: 15000,
+    previous_end_date: null,
+    period_end_date: "2026-12-20",
+    days_added: 30,
+    customer_name: "",
+    customer_phone: "",
+    event_date: null,
+    note: "",
     status: "valid",
     cancel_reason: "",
     cancelled_by: null,
@@ -388,6 +404,13 @@ const DEFAULT_PAYMENTS = [
     amount: 15000,
     method: "mtn_momo",
     plan_price_snapshot: 15000,
+    previous_end_date: "2026-10-26",
+    period_end_date: "2026-11-25",
+    days_added: 30,
+    customer_name: "",
+    customer_phone: "",
+    event_date: null,
+    note: "",
     status: "valid",
     cancel_reason: "",
     cancelled_by: null,
@@ -399,12 +422,14 @@ const DEFAULT_PAYMENTS = [
 
 let mockSubscriptions = DEFAULT_SUBSCRIPTIONS.map((item) => ({ ...item }));
 let mockPayments = DEFAULT_PAYMENTS.map((item) => ({ ...item }));
+let mockRentalReplays = new Map(); // client_uuid -> payment
 let nextSubscriptionId = 3;
 let nextPaymentId = 3;
 
 export function resetMockBilling() {
   mockSubscriptions = DEFAULT_SUBSCRIPTIONS.map((item) => ({ ...item }));
   mockPayments = DEFAULT_PAYMENTS.map((item) => ({ ...item }));
+  mockRentalReplays = new Map();
   nextSubscriptionId = 3;
   nextPaymentId = 3;
 }
@@ -416,6 +441,30 @@ function addDaysIso(baseIsoDate, durationDays) {
   const mm = String(next.getUTCMonth() + 1).padStart(2, "0");
   const dd = String(next.getUTCDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
+}
+
+/**
+ * Mirror of the server's plan_cancel_effect: what cancelling a payment would
+ * do to its subscription. null for rentals and already-cancelled payments.
+ */
+function mockCancelEffect(payment) {
+  if (!payment?.subscription || payment.status !== "valid") return null;
+  const sub = mockSubscriptions.find((s) => s.id === payment.subscription);
+  if (!sub) return null;
+  const effect = { subscription: sub.id, end_date_before: sub.end_date };
+  if (sub.status === "cancelled") return { ...effect, action: "none", end_date_after: sub.end_date };
+  const othersValid = mockPayments.some(
+    (p) => p.subscription === sub.id && p.id !== payment.id && p.status === "valid"
+  );
+  if (!othersValid) return { ...effect, action: "cancel_subscription", end_date_after: null };
+  if (payment.previous_end_date && payment.period_end_date === sub.end_date) {
+    return { ...effect, action: "restore_end_date", end_date_after: payment.previous_end_date };
+  }
+  return {
+    ...effect,
+    action: "remove_days",
+    end_date_after: addDaysIso(sub.end_date, -(payment.days_added || 0)),
+  };
 }
 
 function getTodayIsoDouala() {
@@ -479,6 +528,10 @@ export function resetMockSales() {
 }
 
 export const handlers = [
+  http.get("/api/v1/health/live", () =>
+    HttpResponse.json({ status: "ok" }, { status: 200 })
+  ),
+
   http.post("/api/v1/auth/login", async ({ request }) => {
     const body = await request.json().catch(() => ({}));
     const localPhone = normalizeLocalPhone(body?.phone);
@@ -932,7 +985,12 @@ export const handlers = [
       id: nextServiceId++,
       gym,
       name,
-      type: type === "daily_sales" ? "daily_sales" : "subscription",
+      type:
+        type === "daily_sales"
+          ? "daily_sales"
+          : type === "rental"
+          ? "rental"
+          : "subscription",
       active: true,
       created_at: "2026-11-30T15:00:00Z",
       updated_at: "2026-11-30T15:00:00Z",
@@ -1379,6 +1437,13 @@ export const handlers = [
       amount: planObj.price,
       method: body?.method || "cash",
       plan_price_snapshot: planObj.price,
+      previous_end_date: null,
+      period_end_date: endDate,
+      days_added: planObj.duration_days,
+      customer_name: "",
+      customer_phone: "",
+      event_date: null,
+      note: "",
       status: "valid",
       cancel_reason: "",
       cancelled_by: null,
@@ -1447,6 +1512,13 @@ export const handlers = [
       amount: chosenPlan.price,
       method: body?.method || "cash",
       plan_price_snapshot: chosenPlan.price,
+      previous_end_date: current.end_date,
+      period_end_date: newEndDate,
+      days_added: chosenPlan.duration_days,
+      customer_name: "",
+      customer_phone: "",
+      event_date: null,
+      note: "",
       status: "valid",
       cancel_reason: "",
       cancelled_by: null,
@@ -1499,6 +1571,137 @@ export const handlers = [
     );
   }),
 
+  http.post("/api/v1/payments", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+
+    if (
+      auth.user.role !== "main_manager" &&
+      auth.user.role !== "service_manager"
+    ) {
+      return HttpResponse.json(
+        { code: "forbidden", message: "Permission denied.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const replay = body?.client_uuid && mockRentalReplays.get(body.client_uuid);
+    if (replay) {
+      return HttpResponse.json(replay, {
+        status: 201,
+        headers: { "Idempotent-Replayed": "true" },
+      });
+    }
+    const serviceObj = mockServices.find(
+      (s) => Number(s.id) === Number(body?.service)
+    );
+    if (!serviceObj) {
+      return HttpResponse.json(
+        {
+          code: "validation_error",
+          message: "Validation failed.",
+          details: { service: ["Invalid service."] },
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      auth.user.role === "service_manager" &&
+      !(auth.user.services || []).some((s) => Number(s.id) === Number(serviceObj.id))
+    ) {
+      return HttpResponse.json(
+        { code: "not_your_service", message: "You do not manage this service.", details: {} },
+        { status: 403 }
+      );
+    }
+
+    if (serviceObj.type !== "rental") {
+      return HttpResponse.json(
+        {
+          code: "not_rental_service",
+          message: "Only rental services take direct payments.",
+          details: {},
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!serviceObj.active) {
+      return HttpResponse.json(
+        {
+          code: "service_unavailable",
+          message: "This service is deactivated.",
+          details: {},
+        },
+        { status: 400 }
+      );
+    }
+
+    const amount = Number(body?.amount);
+    const customerName = String(body?.customer_name ?? "").trim();
+    const fieldErrors = {};
+    if (customerName.length < 2) {
+      fieldErrors.customer_name = ["Enter the customer's name."];
+    }
+    if (!Number.isInteger(amount) || amount < 1 || amount > 10_000_000) {
+      fieldErrors.amount = ["Enter a whole integer between 1 and 10 000 000."];
+    }
+    if (!["cash", "mtn_momo", "orange_money"].includes(body?.method)) {
+      fieldErrors.method = ["Select a valid method."];
+    }
+    if (Object.keys(fieldErrors).length > 0) {
+      return HttpResponse.json(
+        { code: "validation_error", message: "Validation failed.", details: fieldErrors },
+        { status: 400 }
+      );
+    }
+
+    const created = {
+      id: nextPaymentId++,
+      gym: serviceObj.gym,
+      member: null,
+      member_name: null,
+      subscription: null,
+      service: serviceObj.id,
+      service_name: serviceObj.name,
+      amount,
+      method: body.method,
+      plan_price_snapshot: null,
+      previous_end_date: null,
+      period_end_date: null,
+      days_added: null,
+      customer_name: customerName,
+      customer_phone: String(body?.customer_phone ?? "").trim(),
+      event_date: body?.event_date || null,
+      note: String(body?.note ?? "").trim(),
+      status: "valid",
+      cancel_reason: "",
+      cancelled_by: null,
+      cancelled_at: null,
+      recorded_by: auth.user.id,
+      created_at: "2026-12-03T10:00:00Z",
+    };
+
+    mockPayments = [created, ...mockPayments];
+    if (body?.client_uuid) mockRentalReplays.set(body.client_uuid, created);
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.get("/api/v1/payments/:id", ({ request, params }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+    const payment = mockPayments.find((p) => String(p.id) === String(params.id));
+    if (!payment) {
+      return HttpResponse.json(
+        { code: "not_found", message: "Payment not found.", details: {} },
+        { status: 404 }
+      );
+    }
+    return HttpResponse.json({ ...payment, cancel_effect: mockCancelEffect(payment) });
+  }),
+
   http.post("/api/v1/payments/:id/cancel", async ({ request, params }) => {
     const auth = getAuthenticatedUser(request);
     if (auth.error) return auth.error;
@@ -1535,6 +1738,7 @@ export const handlers = [
       );
     }
 
+    const effect = mockCancelEffect(mockPayments[index]); // computed before cancelling
     const updated = {
       ...mockPayments[index],
       status: "cancelled",
@@ -1543,6 +1747,16 @@ export const handlers = [
       cancelled_at: "2026-11-30T15:40:00Z",
     };
     mockPayments[index] = updated;
+
+    const subIdx = effect
+      ? mockSubscriptions.findIndex((s) => s.id === effect.subscription)
+      : -1;
+    if (subIdx !== -1 && effect.action === "cancel_subscription") {
+      mockSubscriptions[subIdx] = { ...mockSubscriptions[subIdx], status: "cancelled", state: "expired" };
+    } else if (subIdx !== -1 && effect.action !== "none") {
+      mockSubscriptions[subIdx] = { ...mockSubscriptions[subIdx], end_date: effect.end_date_after };
+    }
+
     return HttpResponse.json(updated, { status: 200 });
   }),
 

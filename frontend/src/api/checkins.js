@@ -37,6 +37,7 @@ export function syncCheckinsApi(items, token, { signal, onUnauthorized } = {}) {
     token,
     signal,
     onUnauthorized,
+    trackWakeUp: false,
   });
 }
 

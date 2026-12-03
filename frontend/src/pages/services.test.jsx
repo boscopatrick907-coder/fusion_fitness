@@ -149,4 +149,25 @@ describe("Services & Plans page", () => {
     expect(screen.queryByRole("button", { name: /edit price/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^edit$/i })).not.toBeInTheDocument();
   });
+
+  it("allows main_manager to create a rental service without membership plans", async () => {
+    const user = userEvent.setup();
+    signInAs("main_manager");
+    renderApp("/services");
+
+    expect(await screen.findByText("Event Hall")).toBeInTheDocument();
+    const rentalNotices = screen.getAllByText(
+      /rental services record one-off booking payments/i
+    );
+    expect(rentalNotices.length).toBeGreaterThanOrEqual(1);
+
+    await user.click(screen.getByRole("button", { name: /new service/i }));
+    const svcDialog = screen.getByRole("dialog", { name: /new service/i });
+    await user.type(within(svcDialog).getByLabelText(/service name/i), "Meeting Room");
+    await user.selectOptions(within(svcDialog).getByLabelText(/service type/i), "rental");
+    await user.click(within(svcDialog).getByRole("button", { name: /create service/i }));
+
+    expect(await screen.findByText("Service created")).toBeInTheDocument();
+    expect(await screen.findByText("Meeting Room")).toBeInTheDocument();
+  });
 });
