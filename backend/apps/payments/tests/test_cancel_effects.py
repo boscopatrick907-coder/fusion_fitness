@@ -18,8 +18,9 @@ TODAY = date(2026, 12, 2)
 @pytest.fixture(autouse=True)
 def _fixed_today(monkeypatch):
     """Freeze 'today' so the end dates below are exact."""
-    monkeypatch.setattr("apps.subscriptions.models.today", lambda: TODAY)
-    monkeypatch.setattr("apps.subscriptions.services.today", lambda: TODAY)
+    # Patch Django's own clock, not `today` in our modules: a module that imports
+    # `today` while it is patched would keep the fake date for later tests.
+    monkeypatch.setattr("django.utils.timezone.localdate", lambda *args, **kwargs: TODAY)
 
 
 @pytest.fixture

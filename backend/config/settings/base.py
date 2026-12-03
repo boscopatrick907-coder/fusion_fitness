@@ -156,6 +156,8 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 
 # --- CORS: which websites may call the API from a browser --------------------
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
+# Let the app read this header: it marks a retried payment that was not recorded twice.
+CORS_EXPOSE_HEADERS = ["Idempotent-Replayed"]
 
 # --- Language and time --------------------------------------------------------
 
