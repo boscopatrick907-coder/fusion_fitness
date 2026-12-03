@@ -47,16 +47,15 @@ function formatDifference(diff) {
 }
 
 function CloseDayModal({ open, onClose, sale, onSuccess }) {
-  const [countedInput, setCountedInput] = useState(
-    String(sale.amount_cash ?? 0)
-  );
+  const [countedInput, setCountedInput] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [bannerError, setBannerError] = useState("");
 
   const formId = useId();
   const closeMutation = useCloseDailySale();
 
-  const parsedCounted = parseNonNegInt(countedInput);
+  const hasCountedValue = countedInput.trim() !== "";
+  const parsedCounted = hasCountedValue ? parseNonNegInt(countedInput) : null;
   const liveDifference =
     parsedCounted !== null ? parsedCounted - Number(sale.amount_cash || 0) : null;
 
@@ -64,7 +63,7 @@ function CloseDayModal({ open, onClose, sale, onSuccess }) {
     event.preventDefault();
     setBannerError("");
 
-    if (parsedCounted === null) {
+    if (!hasCountedValue || parsedCounted === null) {
       setFieldError(t("sales.amountError"));
       return;
     }
@@ -127,6 +126,7 @@ function CloseDayModal({ open, onClose, sale, onSuccess }) {
           inputMode="numeric"
           min="0"
           step="1"
+          placeholder="0"
           required
           value={countedInput}
           error={fieldError}

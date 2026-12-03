@@ -1,7 +1,7 @@
 .container {
   position: fixed;
   left: 50%;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(74px + env(safe-area-inset-top, 0px));
   transform: translateX(-50%);
   z-index: var(--z-toast);
   width: min(calc(100% - var(--space-6)), calc(var(--shell-max-width) - var(--space-6)));

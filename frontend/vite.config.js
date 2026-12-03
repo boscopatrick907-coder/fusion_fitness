@@ -15,8 +15,8 @@ export default defineConfig({
         name: "Fusion Fitness",
         short_name: "Fusion",
         description: "Gym Manager for Fusion Fitness",
-        theme_color: "#FDF9F9",
-        background_color: "#FDF9F9",
+        theme_color: "#D81B60",
+        background_color: "#FFFAFB",
         display: "standalone",
         icons: [
           {

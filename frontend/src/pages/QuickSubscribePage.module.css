@@ -168,7 +168,7 @@
 .choicePillActive {
   background-color: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
 }
 
 .plansGrid {
@@ -229,7 +229,7 @@
   padding: var(--space-3);
   border-radius: var(--radius-sm);
   background-color: var(--gold-soft);
-  border: 1px solid rgba(166, 161, 89, 0.35);
+  border: 1px solid rgba(232, 176, 74, 0.4);
   border-left: 4px solid var(--gold);
   color: var(--text);
   font-size: var(--text-sm);

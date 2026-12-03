@@ -491,7 +491,7 @@ const en = {
   },
   designSystem: {
     pageTitle: "Design System",
-    pageSubtitle: "Warm Boutique Studio tokens, components & stress cases",
+    pageSubtitle: "Mobile-first raspberry & white tokens, components & stress cases",
     paletteTitle: "Brand Palette & Typography",
     buttonsTitle: "Buttons & Tap Feedback",
     chipsTitle: "Status Chips",

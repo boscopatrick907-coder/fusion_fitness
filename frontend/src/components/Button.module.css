@@ -76,7 +76,7 @@
   }
 
   .secondary:hover:not(:disabled) {
-    background-color: #F6DCE1;
+    background-color: #FAD3E1;
   }
 
   .ghost:hover:not(:disabled) {

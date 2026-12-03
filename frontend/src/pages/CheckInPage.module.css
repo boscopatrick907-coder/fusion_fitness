@@ -116,7 +116,7 @@
 .modeButtonActive {
   background-color: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
 }
 
 .verdictBanner {
