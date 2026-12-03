@@ -21,6 +21,17 @@ SaleResponse = inline_serializer(
 )
 
 
+def _sale_response(subscription, payment, status_code):
+    """Same body for a first request and a retried one; a retry is marked by a header."""
+    response = Response(
+        {"subscription": SubscriptionSerializer(subscription).data, "payment": PaymentSerializer(payment).data},
+        status=status_code,
+    )
+    if getattr(payment, "replayed", False):
+        response["Idempotent-Replayed"] = "true"
+    return response
+
+
 def _plan_or_error(plan_id):
     plan = Plan.objects.select_related("service", "service__gym").filter(pk=plan_id).first()
     if plan is None:
@@ -65,12 +76,10 @@ class SubscriptionListCreateView(generics.ListCreateAPIView):
         )
         plan = _plan_or_error(data.validated_data["plan"])
         subscription, payment = sell_subscription(
-            user=request.user, member=member, plan=plan, method=data.validated_data["method"]
+            user=request.user, member=member, plan=plan, method=data.validated_data["method"],
+            client_uuid=data.validated_data["client_uuid"],
         )
-        return Response(
-            {"subscription": SubscriptionSerializer(subscription).data, "payment": PaymentSerializer(payment).data},
-            status=status.HTTP_201_CREATED,
-        )
+        return _sale_response(subscription, payment, status.HTTP_201_CREATED)
 
 
 class SubscriptionDetailView(generics.RetrieveAPIView):
@@ -90,8 +99,7 @@ def renew(request, pk):
     data.is_valid(raise_exception=True)
     plan = _plan_or_error(data.validated_data["plan"]) if "plan" in data.validated_data else None
     subscription, payment = renew_subscription(
-        user=request.user, subscription_id=pk, method=data.validated_data["method"], plan=plan
+        user=request.user, subscription_id=pk, method=data.validated_data["method"], plan=plan,
+        client_uuid=data.validated_data["client_uuid"],
     )
-    return Response(
-        {"subscription": SubscriptionSerializer(subscription).data, "payment": PaymentSerializer(payment).data}
-    )
+    return _sale_response(subscription, payment, status.HTTP_200_OK)

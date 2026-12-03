@@ -54,6 +54,10 @@ class Payment(NoDeleteMixin, TimeStampedModel):
     )
     cancelled_at = models.DateTimeField(null=True, blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    # Sent by the app with each payment. If the same request arrives twice (the
+    # phone retried after a timeout), the second one returns the first payment
+    # instead of charging the member again. Optional; unique when present.
+    client_uuid = models.UUIDField(null=True, blank=True, unique=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]

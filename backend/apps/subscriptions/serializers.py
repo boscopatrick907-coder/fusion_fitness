@@ -35,8 +35,10 @@ class SellSubscriptionSerializer(serializers.Serializer):
     member = serializers.IntegerField(min_value=1)
     plan = serializers.IntegerField(min_value=1)
     method = serializers.ChoiceField(choices=Payment.Method.choices)
+    client_uuid = serializers.UUIDField(required=False, allow_null=True, default=None, help_text="Random id made by the app for this payment. Send the same one when retrying: the server then returns the first result instead of charging again.")
 
 
 class RenewSubscriptionSerializer(serializers.Serializer):
     plan = serializers.IntegerField(min_value=1, required=False, help_text="Leave out to keep the current plan.")
     method = serializers.ChoiceField(choices=Payment.Method.choices)
+    client_uuid = serializers.UUIDField(required=False, allow_null=True, default=None, help_text="Random id made by the app for this payment. Send the same one when retrying: the server then returns the first result instead of charging again.")
