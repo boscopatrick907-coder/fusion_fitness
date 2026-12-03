@@ -44,3 +44,14 @@ export function logoutApi(token) {
     token,
   });
 }
+
+/**
+ * Lightweight ping after sign-in (`GET /api/v1/health/live`) to keep the server warm
+ * without hitting the database or triggering the slow-request waking banner.
+ */
+export function wakeServerApi() {
+  return apiRequest("/health/live", {
+    method: "GET",
+    trackWakeUp: false,
+  }).catch(() => null);
+}

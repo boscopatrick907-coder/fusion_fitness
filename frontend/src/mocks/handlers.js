@@ -502,6 +502,10 @@ export function resetMockSales() {
 }
 
 export const handlers = [
+  http.get("/api/v1/health/live", () =>
+    HttpResponse.json({ status: "ok" }, { status: 200 })
+  ),
+
   http.post("/api/v1/auth/login", async ({ request }) => {
     const body = await request.json().catch(() => ({}));
     const localPhone = normalizeLocalPhone(body?.phone);

@@ -22,6 +22,7 @@ const en = {
     offlineBanner: "You are offline. Check-ins stay saved on this phone.",
     offlineWithPending: "Offline · {{count}} item(s) waiting to sync",
     onlineWithPending: "{{count}} check-in(s) waiting to sync",
+    serverWakingUp: "Starting the server, this can take up to a minute…",
     noData: "Nothing to show yet",
     required: "Required",
     progress: "Progress",
@@ -85,6 +86,7 @@ const en = {
     authentication_failed: "Your session has expired. Please sign in again.",
     permission_denied: "You do not have permission to perform this action.",
     server_error: "Something went wrong on the server. Please try again shortly.",
+    server_unreachable: "Server not reachable, try again.",
     request_failed: "Request failed. Check your connection and try again.",
     crashTitle: "Something went wrong",
     crashDescription:

@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 
 configure({ asyncUtilTimeout: 8000 });
 
+import { useServerStatusStore } from "../api/serverStatusStore.js";
 import { server } from "../mocks/server.js";
 
 beforeAll(() => {
@@ -13,6 +14,7 @@ beforeAll(() => {
 
 afterEach(() => {
   server.resetHandlers();
+  useServerStatusStore.getState().resetServerStatus();
 });
 
 afterAll(() => {

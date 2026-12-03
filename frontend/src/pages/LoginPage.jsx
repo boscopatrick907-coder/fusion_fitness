@@ -3,7 +3,7 @@ import { AlertCircle, Dumbbell, Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { loginApi } from "../api/auth.js";
+import { loginApi, wakeServerApi } from "../api/auth.js";
 import { ApiError } from "../api/client.js";
 import { getSafeRedirectTarget, isStaffUser } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
@@ -56,6 +56,7 @@ export default function LoginPage() {
       setFormError("");
       setFieldErrors({});
       setSession(data.token, data.user, data.expires_at ?? null);
+      wakeServerApi();
       const userName = data.user?.name?.trim();
       addToast({
         title: userName ? t("auth.welcome", { name: userName }) : t("auth.loginTitle"),
