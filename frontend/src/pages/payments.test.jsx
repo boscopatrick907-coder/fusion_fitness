@@ -147,6 +147,7 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
 
   it("allows main_manager to filter and cancel payments with a required reason while keeping row visible", async () => {
     const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
     signInAs("main_manager");
     renderApp("/payments");
 
@@ -165,6 +166,12 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     );
 
     const dialog = screen.getByRole("dialog", { name: /cancel payment\?/i });
+    expect(
+      within(dialog).getByTestId("cancel-subscription-warning")
+    ).toHaveTextContent(
+      /this also cancels jean-baptiste nguepi tchatchouang's weight room subscription/i
+    );
+
     await user.click(
       within(dialog).getByRole("button", { name: /confirm cancellation/i })
     );
@@ -186,6 +193,79 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     expect(
       within(updatedCard).getByText(/duplicate entry by mistake/i)
     ).toBeInTheDocument();
+
+    // Door active-members cache refresh was triggered after subscription payment cancel
+    const activeMembersCall = fetchSpy.mock.calls.find(([url]) =>
+      String(url).includes("/checkins/active-members?service=1")
+    );
+    expect(activeMembersCall).toBeTruthy();
+
+    // Renewal payment (previous_end_date present) warns with rollback date
+    const renewalCard = screen.getByTestId("payment-card-2");
+    await user.click(
+      within(renewalCard).getByRole("button", { name: /details/i })
+    );
+    const renewalDetailDialog = screen.getByRole("dialog", { name: /payment details/i });
+    await user.click(
+      within(renewalDetailDialog).getByRole("button", { name: /cancel payment/i })
+    );
+    const renewalCancelDialog = screen.getByRole("dialog", { name: /cancel payment\?/i });
+    expect(
+      within(renewalCancelDialog).getByTestId("cancel-subscription-warning")
+    ).toHaveTextContent(/rolls clarisse bella's weight room end date back to 26 oct 2026/i);
+  });
+
+  it("records a hall rental payment with empty amount start, client validation, and displays customer name & event date", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    signInAs("main_manager");
+    renderApp("/payments");
+
+    await screen.findByTestId("payment-card-1");
+    await user.click(screen.getByRole("button", { name: /record rental/i }));
+
+    const dialog = screen.getByRole("dialog", { name: /record hall rental/i });
+    const amountInput = within(dialog).getByLabelText(/amount \(fcfa\)/i);
+    expect(amountInput).toHaveValue(null);
+
+    // Submit empty -> client validation for required fields & amount > 0
+    await user.click(within(dialog).getByRole("button", { name: /record payment/i }));
+    expect(
+      within(dialog).getByText(/please enter the customer's name/i)
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/enter a whole integer between 1 and 10 000 000 fcfa/i)
+    ).toBeInTheDocument();
+
+    await user.type(
+      within(dialog).getByLabelText(/customer name/i),
+      "Église Bethel"
+    );
+    await user.type(within(dialog).getByLabelText(/customer phone/i), "690400001");
+    await user.type(within(dialog).getByLabelText(/event date/i), "2026-12-20");
+    await user.type(amountInput, "50000");
+    await user.click(within(dialog).getByRole("button", { name: /orange money/i }));
+    await user.type(within(dialog).getByLabelText(/note/i), "Saturday afternoon");
+    await user.click(within(dialog).getByRole("button", { name: /record payment/i }));
+
+    expect(await screen.findByText("Rental payment recorded")).toBeInTheDocument();
+    expect(await screen.findByText("Église Bethel")).toBeInTheDocument();
+    expect(screen.getByText("50 000 FCFA")).toBeInTheDocument();
+    expect(screen.getByText(/event hall · 20 dec 2026/i)).toBeInTheDocument();
+
+    const rentalPost = fetchSpy.mock.calls.find(
+      ([url, init]) => String(url).endsWith("/payments") && init?.method === "POST"
+    );
+    expect(rentalPost).toBeTruthy();
+    expect(JSON.parse(rentalPost[1].body)).toEqual({
+      service: 4,
+      amount: 50000,
+      method: "orange_money",
+      customer_name: "Église Bethel",
+      customer_phone: "690400001",
+      event_date: "2026-12-20",
+      note: "Saturday afternoon",
+    });
   });
 
   it("enforces role permissions across service_manager, owner, and sales_manager", async () => {
@@ -206,6 +286,9 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     expect(await screen.findByTestId("payment-card-1")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /quick subscribe & pay/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /record rental/i })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /cancel payment/i })

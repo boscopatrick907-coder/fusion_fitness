@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Building2,
   Dumbbell,
   Pencil,
   Plus,
@@ -136,6 +137,7 @@ function ServiceFormModal({ open, onClose, service = null, gyms = [], onSuccess 
             options={[
               { value: "subscription", label: t("catalog.typeSubscription") },
               { value: "daily_sales", label: t("catalog.typeDailySales") },
+              { value: "rental", label: t("catalog.typeRental") },
             ]}
             onChange={(event) => setType(event.target.value)}
           />
@@ -487,6 +489,7 @@ export default function ServicesPage() {
           {filteredServices.map((service) => {
             const servicePlans = plans.filter((plan) => plan.service === service.id);
             const isSubscription = service.type === "subscription";
+            const isRental = service.type === "rental";
 
             return (
               <Card key={service.id} padding="md" className={styles.serviceCard}>
@@ -497,11 +500,15 @@ export default function ServicesPage() {
                       <span className={styles.typeBadge}>
                         {isSubscription ? (
                           <Dumbbell size={12} aria-hidden="true" />
+                        ) : isRental ? (
+                          <Building2 size={12} aria-hidden="true" />
                         ) : (
                           <ShoppingBag size={12} aria-hidden="true" />
                         )}
                         {isSubscription
                           ? t("catalog.typeSubscription")
+                          : isRental
+                          ? t("catalog.typeRental")
                           : t("catalog.typeDailySales")}
                       </span>
                       <StatusChip
@@ -549,7 +556,11 @@ export default function ServicesPage() {
 
                 <div className={styles.plansSection}>
                   {!isSubscription ? (
-                    <p className={styles.mutedNote}>{t("catalog.dailySalesNoPlans")}</p>
+                    <p className={styles.mutedNote}>
+                      {isRental
+                        ? t("catalog.rentalNoPlans")
+                        : t("catalog.dailySalesNoPlans")}
+                    </p>
                   ) : (
                     <>
                       {servicePlans.length === 0 ? (

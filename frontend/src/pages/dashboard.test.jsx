@@ -114,4 +114,41 @@ describe("Owner DashboardPage", () => {
     renderApp("/dashboard");
     expect(await screen.findByText("Access restricted")).toBeInTheDocument();
   });
+
+  it("renders rental services with revenue and Rental label without check-in counts", async () => {
+    server.use(
+      http.get("/api/v1/reports/dashboard", () =>
+        HttpResponse.json({
+          gym: { id: 1, name: "Douala Akwa Flagship" },
+          date: "2026-12-03",
+          month_start: "2026-12-01",
+          totals: {
+            today: { total: 50000, cash: 0, mtn_momo: 0, orange_money: 50000 },
+            month: { total: 150000, cash: 50000, mtn_momo: 0, orange_money: 100000 },
+          },
+          cancelled_today: { count: 0, amount: 0 },
+          checkins_today: { accepted: 0, rejected: 0 },
+          services: [
+            {
+              id: 4,
+              name: "Event Hall",
+              type: "rental",
+              active: true,
+              today: { total: 50000, cash: 0, mtn_momo: 0, orange_money: 50000 },
+              month: { total: 150000, cash: 50000, mtn_momo: 0, orange_money: 100000 },
+            },
+          ],
+          expiring: { count: 0, members: [] },
+        })
+      )
+    );
+
+    signInAs("owner");
+    renderApp("/dashboard");
+
+    expect(await screen.findByText("Event Hall")).toBeInTheDocument();
+    expect(screen.getByText("Rental")).toBeInTheDocument();
+    expect(screen.getByText("This Month: 150 000 FCFA")).toBeInTheDocument();
+    expect(screen.queryByText(/accepted:.*rejected:/i)).not.toBeInTheDocument();
+  });
 });

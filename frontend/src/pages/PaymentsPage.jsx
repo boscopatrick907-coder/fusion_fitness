@@ -1,15 +1,29 @@
-import { AlertCircle, Ban, ChevronRight, CreditCard, Plus } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Ban,
+  Building2,
+  ChevronRight,
+  CreditCard,
+  Plus,
+} from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useServices } from "../api/catalog.js";
 import { resolveApiFormError } from "../api/client.js";
 import {
+  MAX_RENTAL_AMOUNT,
   PAYMENT_METHODS,
   useCancelPayment,
   usePayments,
+  useRecordRentalPayment,
 } from "../api/payments.js";
-import { canCancelPayments, canWriteSubscriptions } from "../auth/roles.js";
+import {
+  canCancelPayments,
+  canRecordRentals,
+  canWriteSubscriptions,
+} from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import {
   Button,
@@ -22,13 +36,31 @@ import {
   useToastStore,
 } from "../components/index.js";
 import { t } from "../i18n/index.js";
-import { formatDateTimeDouala, formatFCFA } from "../utils/format.js";
+import {
+  formatDateDouala,
+  formatDateTimeDouala,
+  formatFCFA,
+} from "../utils/format.js";
 import styles from "./PaymentsPage.module.css";
 
 function extractList(data) {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.results)) return data.results;
   return [];
+}
+
+function getCancelSubscriptionWarning(payment) {
+  if (!payment?.subscription) return "";
+  const member = payment.member_name || `#${payment.member || ""}`;
+  const service = payment.service_name || "";
+  if (!payment.previous_end_date) {
+    return t("payments.cancelWarningCancelSub", { member, service });
+  }
+  return t("payments.cancelWarningRestoreDate", {
+    member,
+    service,
+    date: formatDateDouala(payment.previous_end_date),
+  });
 }
 
 function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
@@ -38,6 +70,7 @@ function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
 
   const formId = useId();
   const cancelMutation = useCancelPayment();
+  const subscriptionWarning = getCancelSubscriptionWarning(payment);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -67,7 +100,7 @@ function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
       open={open}
       onClose={onClose}
       title={t("payments.cancelTitle")}
-      description={`${payment?.member_name || ""} · ${formatFCFA(payment?.amount)}`}
+      description={`${payment?.member_name || payment?.customer_name || ""} · ${formatFCFA(payment?.amount)}`}
       footer={
         <div className={styles.modalFooter}>
           <Button
@@ -91,6 +124,17 @@ function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
       }
     >
       <form id={formId} onSubmit={handleSubmit} noValidate className={styles.form}>
+        {subscriptionWarning ? (
+          <div
+            className={styles.cancelWarning}
+            role="note"
+            data-testid="cancel-subscription-warning"
+          >
+            <AlertTriangle size={18} className={styles.warnIcon} aria-hidden="true" />
+            <span>{subscriptionWarning}</span>
+          </div>
+        ) : null}
+
         <p className={styles.mutedNote}>{t("payments.cancelDescription")}</p>
 
         {bannerError ? (
@@ -116,6 +160,224 @@ function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
   );
 }
 
+function RecordRentalModal({ open, onClose, rentalServices, onSuccess }) {
+  const [serviceId, setServiceId] = useState(
+    rentalServices[0]?.id !== undefined ? String(rentalServices[0].id) : ""
+  );
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState("cash");
+  const [note, setNote] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [bannerError, setBannerError] = useState("");
+
+  const formId = useId();
+  const recordMutation = useRecordRentalPayment();
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setBannerError("");
+
+    const nextErrors = {};
+    if (!serviceId) {
+      nextErrors.service = t("payments.validationServiceRequired");
+    }
+    if (customerName.trim().length < 2) {
+      nextErrors.customer_name = t("payments.validationCustomerRequired");
+    }
+    const trimmedAmount = amount.trim();
+    const numericAmount = Number(trimmedAmount);
+    if (
+      !trimmedAmount ||
+      !/^\d+$/.test(trimmedAmount) ||
+      !Number.isInteger(numericAmount) ||
+      numericAmount < 1 ||
+      numericAmount > MAX_RENTAL_AMOUNT
+    ) {
+      nextErrors.amount = t("payments.validationAmountRequired");
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    if (recordMutation.isPending) return;
+
+    try {
+      await recordMutation.mutateAsync({
+        service: serviceId,
+        amount: numericAmount,
+        method,
+        customer_name: customerName,
+        customer_phone: customerPhone,
+        event_date: eventDate,
+        note,
+      });
+      onSuccess?.();
+      onClose?.();
+    } catch (err) {
+      const parsed = resolveApiFormError(err, [
+        "service",
+        "customer_name",
+        "customer_phone",
+        "event_date",
+        "amount",
+        "method",
+        "note",
+      ]);
+      setFieldErrors(parsed.fieldErrors);
+      setBannerError(parsed.bannerError);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("payments.rentalModalTitle")}
+      description={t("payments.rentalModalSubtitle")}
+      footer={
+        <div className={styles.modalFooter}>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={onClose}
+            disabled={recordMutation.isPending}
+          >
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            size="md"
+            loading={recordMutation.isPending}
+          >
+            {t("payments.rentalSubmitAction")}
+          </Button>
+        </div>
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit} noValidate className={styles.form}>
+        {bannerError ? (
+          <div className={styles.alert} role="alert">
+            <AlertCircle size={18} aria-hidden="true" />
+            <span>{bannerError}</span>
+          </div>
+        ) : null}
+
+        <Select
+          label={t("payments.rentalServiceLabel")}
+          required
+          value={serviceId}
+          error={fieldErrors.service}
+          options={rentalServices.map((svc) => ({
+            value: String(svc.id),
+            label: svc.name,
+          }))}
+          onChange={(event) => {
+            setServiceId(event.target.value);
+            if (fieldErrors.service) {
+              setFieldErrors((prev) => ({ ...prev, service: undefined }));
+            }
+          }}
+        />
+
+        <Input
+          label={t("payments.rentalCustomerNameLabel")}
+          placeholder={t("payments.rentalCustomerNamePlaceholder")}
+          required
+          value={customerName}
+          error={fieldErrors.customer_name}
+          onChange={(event) => {
+            setCustomerName(event.target.value);
+            if (fieldErrors.customer_name) {
+              setFieldErrors((prev) => ({ ...prev, customer_name: undefined }));
+            }
+          }}
+        />
+
+        <Input
+          label={t("payments.rentalCustomerPhoneLabel")}
+          placeholder={t("payments.rentalCustomerPhonePlaceholder")}
+          type="tel"
+          inputMode="tel"
+          value={customerPhone}
+          error={fieldErrors.customer_phone}
+          onChange={(event) => setCustomerPhone(event.target.value)}
+        />
+
+        <Input
+          label={t("payments.rentalEventDateLabel")}
+          type="date"
+          value={eventDate}
+          error={fieldErrors.event_date}
+          onChange={(event) => setEventDate(event.target.value)}
+        />
+
+        <Input
+          label={t("payments.rentalAmountLabel")}
+          placeholder={t("payments.rentalAmountPlaceholder")}
+          type="number"
+          inputMode="numeric"
+          min="1"
+          max={String(MAX_RENTAL_AMOUNT)}
+          step="1"
+          required
+          value={amount}
+          error={fieldErrors.amount}
+          onChange={(event) => {
+            setAmount(event.target.value);
+            if (fieldErrors.amount) {
+              setFieldErrors((prev) => ({ ...prev, amount: undefined }));
+            }
+          }}
+        />
+
+        <div className={styles.methodField}>
+          <span className={styles.detailLabel}>{t("payments.methodLabel")}</span>
+          <div
+            className={styles.methodPillsGroup}
+            role="group"
+            aria-label={t("payments.methodLabel")}
+          >
+            {PAYMENT_METHODS.map((key) => {
+              const active = method === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  className={[
+                    styles.choicePill,
+                    active ? styles.choicePillActive : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => setMethod(key)}
+                >
+                  {t(`payments.methods.${key}`)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <Input
+          label={t("payments.rentalNoteLabel")}
+          placeholder={t("payments.rentalNotePlaceholder")}
+          value={note}
+          error={fieldErrors.note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </form>
+    </Modal>
+  );
+}
+
 function PaymentDetailModal({
   open,
   onClose,
@@ -131,7 +393,11 @@ function PaymentDetailModal({
       open={open}
       onClose={onClose}
       title={t("payments.detailTitle")}
-      description={payment.member_name || `#${payment.member || ""}`}
+      description={
+        payment.member_name ||
+        payment.customer_name ||
+        (payment.member ? `#${payment.member}` : "")
+      }
       footer={
         <div className={styles.modalFooter}>
           <Button variant="secondary" size="md" onClick={onClose}>
@@ -197,6 +463,33 @@ function PaymentDetailModal({
           </span>
         </div>
 
+        {payment.event_date ? (
+          <div className={styles.detailRow}>
+            <span className={styles.detailLabel}>
+              {t("payments.eventDateLabel")}
+            </span>
+            <span className={styles.detailValue}>
+              {formatDateDouala(payment.event_date)}
+            </span>
+          </div>
+        ) : null}
+
+        {payment.customer_phone ? (
+          <div className={styles.detailRow}>
+            <span className={styles.detailLabel}>
+              {t("payments.customerPhoneLabel")}
+            </span>
+            <span className={styles.detailValue}>{payment.customer_phone}</span>
+          </div>
+        ) : null}
+
+        {payment.note ? (
+          <div className={styles.detailRow}>
+            <span className={styles.detailLabel}>{t("payments.noteLabel")}</span>
+            <span className={styles.detailValue}>{payment.note}</span>
+          </div>
+        ) : null}
+
         {isCancelled && payment.cancel_reason ? (
           <p className={styles.cancelNote}>
             {t("payments.cancelledByNote", {
@@ -212,6 +505,7 @@ function PaymentDetailModal({
 export default function PaymentsPage() {
   const user = useSessionStore((state) => state.user);
   const canSell = canWriteSubscriptions(user);
+  const canRent = canRecordRentals(user);
   const canCancel = canCancelPayments(user);
   const navigate = useNavigate();
   const addToast = useToastStore((state) => state.addToast);
@@ -221,15 +515,18 @@ export default function PaymentsPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [detailTarget, setDetailTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [isRentalOpen, setIsRentalOpen] = useState(false);
 
-  const servicesQuery = useServices({ type: "subscription" });
+  const servicesQuery = useServices({ active: true });
   const paymentsQuery = usePayments({
     service: serviceFilter,
     method: methodFilter,
     status: statusFilter,
   });
 
-  const services = extractList(servicesQuery.data);
+  const allServices = extractList(servicesQuery.data);
+  const services = allServices.filter((svc) => svc.type !== "daily_sales");
+  const rentalServices = allServices.filter((svc) => svc.type === "rental" && svc.active);
   const payments = extractList(paymentsQuery.data);
   const totalCount =
     typeof paymentsQuery.data?.count === "number"
@@ -248,15 +545,30 @@ export default function PaymentsPage() {
           ) : null}
         </div>
 
-        {canSell ? (
-          <Button
-            variant="primary"
-            size="md"
-            icon={<Plus size={18} aria-hidden="true" />}
-            onClick={() => navigate("/payments/new")}
-          >
-            {t("payments.quickSubscribe")}
-          </Button>
+        {canSell || (canRent && rentalServices.length > 0) ? (
+          <div className={styles.headerActions}>
+            {canRent && rentalServices.length > 0 ? (
+              <Button
+                variant="secondary"
+                size="md"
+                icon={<Building2 size={18} aria-hidden="true" />}
+                onClick={() => setIsRentalOpen(true)}
+              >
+                {t("payments.recordRentalAction")}
+              </Button>
+            ) : null}
+
+            {canSell ? (
+              <Button
+                variant="primary"
+                size="md"
+                icon={<Plus size={18} aria-hidden="true" />}
+                onClick={() => navigate("/payments/new")}
+              >
+                {t("payments.quickSubscribe")}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </header>
 
@@ -397,10 +709,16 @@ export default function PaymentsPage() {
                         {payment.member_name || `#${payment.member}`}
                       </Link>
                     ) : (
-                      <span className={styles.memberLink}>—</span>
+                      <span className={styles.customerName}>
+                        {payment.customer_name || "—"}
+                      </span>
                     )}
                     <p className={styles.serviceMeta}>
-                      {payment.service_name || "—"} ·{" "}
+                      {payment.service_name || "—"}
+                      {payment.event_date
+                        ? ` · ${formatDateDouala(payment.event_date)}`
+                        : ""}
+                      {" · "}
                       {formatDateTimeDouala(payment.created_at)}
                     </p>
                   </div>
@@ -479,6 +797,18 @@ export default function PaymentsPage() {
           payment={cancelTarget}
           onSuccess={() =>
             addToast({ title: t("payments.cancelledToast"), variant: "success" })
+          }
+        />
+      ) : null}
+
+      {isRentalOpen && rentalServices.length > 0 ? (
+        <RecordRentalModal
+          key="record-rental-modal"
+          open
+          onClose={() => setIsRentalOpen(false)}
+          rentalServices={rentalServices}
+          onSuccess={() =>
+            addToast({ title: t("payments.rentalRecordedToast"), variant: "success" })
           }
         />
       ) : null}

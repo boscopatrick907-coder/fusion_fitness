@@ -276,6 +276,7 @@ export default function DashboardPage() {
               <ul className={styles.serviceList}>
                 {services.map((svc) => {
                   const isDaily = svc.type === "daily_sales";
+                  const isRental = svc.type === "rental";
                   const till = svc.daily_sale_today;
                   const checkins = svc.checkins_today;
 
@@ -290,6 +291,10 @@ export default function DashboardPage() {
                                 ? t("dashboard.tillClosed")
                                 : t("dashboard.tillOpen")
                               : t("dashboard.tillNotEntered")}
+                          </p>
+                        ) : isRental ? (
+                          <p className={styles.rowMeta}>
+                            {t("catalog.typeRental")}
                           </p>
                         ) : (
                           <p className={styles.rowMeta}>

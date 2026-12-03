@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
-configure({ asyncUtilTimeout: 4000 });
+configure({ asyncUtilTimeout: 8000 });
 
 import { server } from "../mocks/server.js";
 

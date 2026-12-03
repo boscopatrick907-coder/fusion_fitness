@@ -132,6 +132,22 @@ export function canCancelPayments(user) {
 }
 
 /**
+ * True when the user may record one-off hall rental payments (`main_manager`
+ * or `service_manager` assigned to at least one `rental` service).
+ */
+export function canRecordRentals(user) {
+  if (!user) return false;
+  if (user.role === ROLES.MAIN_MANAGER) return true;
+  if (user.role === ROLES.SERVICE_MANAGER) {
+    return (
+      Array.isArray(user.services) &&
+      user.services.some((service) => service?.type === "rental")
+    );
+  }
+  return false;
+}
+
+/**
  * True when the user may enter or close daily sales (`main_manager` or `service_manager` with daily-sales services).
  */
 export function canEnterDailySales(user) {
