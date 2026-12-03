@@ -62,7 +62,7 @@
 .filterPillActive {
   background-color: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
 }
 
 .serviceList {
@@ -115,6 +115,7 @@
   padding: 2px var(--space-3);
   border-radius: var(--radius-pill);
   background-color: var(--primary-soft);
+  border: 1px solid var(--primary-soft-border);
   color: var(--primary-ink);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -188,7 +189,7 @@
   font-family: var(--font-display);
   font-size: var(--text-base);
   font-weight: 800;
-  color: var(--primary-ink);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 

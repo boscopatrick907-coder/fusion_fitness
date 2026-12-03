@@ -252,20 +252,19 @@ export default function QuickSubscribePage() {
             ) : (
               <>
                 <div className={styles.memberSearchRow}>
-                  <div className={styles.memberSearchInput}>
-                    <Input
-                      aria-label={t("subscriptions.memberSearchPlaceholder")}
-                      placeholder={t("subscriptions.memberSearchPlaceholder")}
-                      type="search"
-                      inputMode="search"
-                      value={memberSearch}
-                      onChange={(event) => setMemberSearch(event.target.value)}
-                      prefix={<Search size={18} aria-hidden="true" />}
-                    />
-                  </div>
+                  <Input
+                    aria-label={t("subscriptions.memberSearchPlaceholder")}
+                    placeholder={t("subscriptions.memberSearchPlaceholder")}
+                    type="search"
+                    inputMode="search"
+                    value={memberSearch}
+                    onChange={(event) => setMemberSearch(event.target.value)}
+                    prefix={<Search size={18} aria-hidden="true" />}
+                  />
                   <Button
                     variant="secondary"
                     size="md"
+                    fullWidth
                     icon={<UserPlus size={18} aria-hidden="true" />}
                     onClick={() => setIsNewMemberOpen(true)}
                   >

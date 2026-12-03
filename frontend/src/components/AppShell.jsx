@@ -17,7 +17,7 @@ export default function AppShell({
   offlineBannerProps = {},
   children,
 }) {
-  const hasNav = navItems.length > 0;
+  const hasNav = navItems.length > 1;
   const { pathname } = useLocation();
   // An item can stay active on related pages too (e.g. "More" while on /sales).
   const isUnder = (paths = []) => paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));

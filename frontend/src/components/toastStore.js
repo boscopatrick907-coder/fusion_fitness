@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 const MAX_TOASTS = 3;
-const DEFAULT_DURATION_MS = 4000;
+const DEFAULT_DURATION_MS = 2500;
 const timers = new Map();
 
 function createToastId() {

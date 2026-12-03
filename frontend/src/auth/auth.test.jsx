@@ -108,9 +108,9 @@ describe("LoginPage", () => {
     const nav = screen.getByRole("navigation", { name: /primary navigation/i });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Dashboard",
+      "Home",
       "Members",
-      "Payments",
+      "Pay",
       "Services",
       "Staff",
     ]);
@@ -292,7 +292,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Check-in",
       "Members",
-      "Payments",
+      "Pay",
     ]);
   });
 
@@ -307,10 +307,9 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     expect(
       await screen.findByRole("heading", { name: "Sales" })
     ).toBeInTheDocument();
-    const nav = screen.getByRole("navigation", { name: /primary navigation/i });
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Sales",
-    ]);
+    expect(
+      screen.queryByRole("navigation", { name: /primary navigation/i })
+    ).not.toBeInTheDocument();
   });
 
   it("ignores / as redirect origin and routes to role default after login", async () => {

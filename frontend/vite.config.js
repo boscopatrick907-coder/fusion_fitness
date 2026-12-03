@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
       },
       manifest: {
         name: "Fusion Fitness",
@@ -34,6 +34,17 @@ export default defineConfig({
     // Forward /api/* requests to Django in local development.
     proxy: {
       "/api": "http://localhost:8000",
+    },
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules") && id.includes("dexie")) {
+            return "offline-vendor";
+          }
+        },
+      },
     },
   },
   test: {

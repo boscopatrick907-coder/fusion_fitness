@@ -146,10 +146,11 @@ function ProtectedLayout() {
           size="md"
           onClick={handleSignOut}
           loading={isSigningOut}
+          aria-label={t("auth.signOut")}
+          title={t("auth.signOut")}
+          className={styles.iconActionButton}
           icon={<LogOut size={18} aria-hidden="true" />}
-        >
-          {t("auth.signOut")}
-        </Button>
+        />
       }
     >
       <Suspense fallback={<RouteFallback />}>

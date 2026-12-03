@@ -6,6 +6,9 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { queryClient } from "./api/queryClient.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import "@fontsource/big-shoulders-display/latin-700";
+import "@fontsource/big-shoulders-display/latin-800";
+
 import "./styles/tokens.css";
 import "./styles/base.css";
 import { reportError } from "./utils/errorReporting.js";

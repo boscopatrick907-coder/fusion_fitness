@@ -47,16 +47,15 @@ function formatDifference(diff) {
 }
 
 function CloseDayModal({ open, onClose, sale, onSuccess }) {
-  const [countedInput, setCountedInput] = useState(
-    String(sale.amount_cash ?? 0)
-  );
+  const [countedInput, setCountedInput] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [bannerError, setBannerError] = useState("");
 
   const formId = useId();
   const closeMutation = useCloseDailySale();
 
-  const parsedCounted = parseNonNegInt(countedInput);
+  const hasCountedValue = countedInput.trim() !== "";
+  const parsedCounted = hasCountedValue ? parseNonNegInt(countedInput) : null;
   const liveDifference =
     parsedCounted !== null ? parsedCounted - Number(sale.amount_cash || 0) : null;
 
@@ -64,7 +63,7 @@ function CloseDayModal({ open, onClose, sale, onSuccess }) {
     event.preventDefault();
     setBannerError("");
 
-    if (parsedCounted === null) {
+    if (!hasCountedValue || parsedCounted === null) {
       setFieldError(t("sales.amountError"));
       return;
     }
@@ -127,6 +126,7 @@ function CloseDayModal({ open, onClose, sale, onSuccess }) {
           inputMode="numeric"
           min="0"
           step="1"
+          placeholder="0"
           required
           value={countedInput}
           error={fieldError}
@@ -354,13 +354,13 @@ function DailySaleEditor({
   const isClosed = entry?.status === "closed";
 
   const [cash, setCash] = useState(
-    entry?.amount_cash !== undefined ? String(entry.amount_cash) : "0"
+    entry?.amount_cash !== undefined ? String(entry.amount_cash) : ""
   );
   const [momo, setMomo] = useState(
-    entry?.amount_momo !== undefined ? String(entry.amount_momo) : "0"
+    entry?.amount_momo !== undefined ? String(entry.amount_momo) : ""
   );
   const [orange, setOrange] = useState(
-    entry?.amount_orange !== undefined ? String(entry.amount_orange) : "0"
+    entry?.amount_orange !== undefined ? String(entry.amount_orange) : ""
   );
   const [fieldErrors, setFieldErrors] = useState({});
   const [bannerError, setBannerError] = useState("");
@@ -540,6 +540,7 @@ function DailySaleEditor({
             inputMode="numeric"
             min="0"
             step="1"
+            placeholder="0"
             value={cash}
             error={fieldErrors.amount_cash}
             onChange={(event) => {
@@ -556,6 +557,7 @@ function DailySaleEditor({
             inputMode="numeric"
             min="0"
             step="1"
+            placeholder="0"
             value={momo}
             error={fieldErrors.amount_momo}
             onChange={(event) => {
@@ -572,6 +574,7 @@ function DailySaleEditor({
             inputMode="numeric"
             min="0"
             step="1"
+            placeholder="0"
             value={orange}
             error={fieldErrors.amount_orange}
             onChange={(event) => {
@@ -684,13 +687,18 @@ export default function DailySalesPage() {
               onChange={(event) => setSelectedServiceId(event.target.value)}
             />
 
-            <Input
-              label={t("sales.dateLabel")}
-              type="date"
-              max={todayIso}
-              value={selectedDate}
-              onChange={(event) => setSelectedDate(event.target.value)}
-            />
+            <div className={styles.dateFieldWrap}>
+              <Input
+                label={t("sales.dateLabel")}
+                type="date"
+                max={todayIso}
+                value={selectedDate}
+                onChange={(event) => setSelectedDate(event.target.value)}
+              />
+              <span className={styles.dateDisplayBadge}>
+                {formatDateDouala(selectedDate)}
+              </span>
+            </div>
           </div>
 
           {entryQuery.isError ? (

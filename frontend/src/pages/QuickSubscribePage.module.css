@@ -71,12 +71,9 @@
 
 .memberSearchRow {
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-2);
-}
-
-.memberSearchInput {
-  flex: 1;
 }
 
 .memberResults {
@@ -171,7 +168,7 @@
 .choicePillActive {
   background-color: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
 }
 
 .plansGrid {
@@ -223,7 +220,7 @@
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 800;
-  color: var(--primary-ink);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -231,8 +228,9 @@
 .ruleBanner {
   padding: var(--space-3);
   border-radius: var(--radius-sm);
-  background-color: var(--surface-tinted);
-  border: 1px solid rgba(216, 27, 96, 0.2);
+  background-color: var(--gold-soft);
+  border: 1px solid rgba(232, 176, 74, 0.4);
+  border-left: 4px solid var(--gold);
   color: var(--text);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -244,8 +242,10 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--border);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-tinted);
+  border-left: 4px solid var(--gold);
 }
 
 .totalLabel {
@@ -258,7 +258,7 @@
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 800;
-  color: var(--primary-ink);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 

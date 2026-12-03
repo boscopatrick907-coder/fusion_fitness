@@ -42,7 +42,7 @@ export default function Button({
           {icon}
         </span>
       ) : null}
-      <span>{children}</span>
+      {children ? <span>{children}</span> : null}
     </button>
   );
 }
