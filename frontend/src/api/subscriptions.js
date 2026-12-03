@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSessionStore } from "../auth/sessionStore.js";
 import { apiRequest } from "./client.js";
 import { paymentKeys } from "./payments.js";
+import { useRetryKeys } from "./retryKey.js";
 
 export const subscriptionKeys = {
   all: ["subscriptions"],
@@ -39,13 +40,15 @@ export function fetchSubscriptionsApi(
  * Amount is always computed on the server from the chosen plan.
  */
 export function sellSubscriptionApi(
-  { member, plan, method },
+  { member, plan, method, client_uuid },
   token,
   { onUnauthorized } = {}
 ) {
+  const body = { member, plan, method };
+  if (client_uuid) body.client_uuid = client_uuid; // see retryKey.js
   return apiRequest("/subscriptions", {
     method: "POST",
-    body: { member, plan, method },
+    body,
     token,
     onUnauthorized,
   });
@@ -56,11 +59,12 @@ export function sellSubscriptionApi(
  */
 export function renewSubscriptionApi(
   id,
-  { plan, method },
+  { plan, method, client_uuid },
   token,
   { onUnauthorized } = {}
 ) {
   const body = { method };
+  if (client_uuid) body.client_uuid = client_uuid; // see retryKey.js
   if (plan !== undefined && plan !== null && plan !== "") {
     body.plan = plan;
   }
@@ -99,11 +103,17 @@ export function useSellSubscription() {
   const token = useSessionStore((state) => state.token);
   const queryClient = useQueryClient();
   const onUnauthorized = useHandleUnauthorized();
+  const retryKeys = useRetryKeys();
 
   return useMutation({
     mutationFn: (payload) =>
-      sellSubscriptionApi(payload, token, { onUnauthorized }),
+      sellSubscriptionApi(
+        { ...payload, client_uuid: retryKeys.keyFor(payload) },
+        token,
+        { onUnauthorized }
+      ),
     onSuccess: () => {
+      retryKeys.confirmed();
       queryClient.invalidateQueries({ queryKey: subscriptionKeys.all });
       queryClient.invalidateQueries({ queryKey: paymentKeys.all });
     },
@@ -115,10 +125,18 @@ export function useRenewSubscription() {
   const queryClient = useQueryClient();
   const onUnauthorized = useHandleUnauthorized();
 
+  const retryKeys = useRetryKeys();
+
   return useMutation({
     mutationFn: ({ id, payload }) =>
-      renewSubscriptionApi(id, payload, token, { onUnauthorized }),
+      renewSubscriptionApi(
+        id,
+        { ...payload, client_uuid: retryKeys.keyFor({ id, ...payload }) },
+        token,
+        { onUnauthorized }
+      ),
     onSuccess: () => {
+      retryKeys.confirmed();
       queryClient.invalidateQueries({ queryKey: subscriptionKeys.all });
       queryClient.invalidateQueries({ queryKey: paymentKeys.all });
     },

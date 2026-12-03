@@ -16,6 +16,7 @@ import {
   MAX_RENTAL_AMOUNT,
   PAYMENT_METHODS,
   useCancelPayment,
+  usePayment,
   usePayments,
   useRecordRentalPayment,
 } from "../api/payments.js";
@@ -49,18 +50,26 @@ function extractList(data) {
   return [];
 }
 
-function getCancelSubscriptionWarning(payment) {
-  if (!payment?.subscription) return "";
-  const member = payment.member_name || `#${payment.member || ""}`;
-  const service = payment.service_name || "";
-  if (!payment.previous_end_date) {
-    return t("payments.cancelWarningCancelSub", { member, service });
+/**
+ * Words the server's `cancel_effect` (GET /payments/<id>) for staff.
+ * The app never guesses: the server computes the effect with the same code
+ * that applies it, so what staff read here is what will happen.
+ */
+export function describeCancelEffect(payment, effect) {
+  if (!effect || effect.action === "none") return "";
+  const vars = {
+    member: payment?.member_name || `#${payment?.member || ""}`,
+    service: payment?.service_name || "",
+    before: formatDateDouala(effect.end_date_before),
+    after: effect.end_date_after ? formatDateDouala(effect.end_date_after) : "",
+  };
+  if (effect.action === "cancel_subscription") {
+    return t("payments.cancelWarningCancelSub", vars);
   }
-  return t("payments.cancelWarningRestoreDate", {
-    member,
-    service,
-    date: formatDateDouala(payment.previous_end_date),
-  });
+  if (effect.action === "restore_end_date") {
+    return t("payments.cancelWarningRestoreDate", vars);
+  }
+  return t("payments.cancelWarningRemoveDays", vars);
 }
 
 function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
@@ -70,7 +79,21 @@ function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
 
   const formId = useId();
   const cancelMutation = useCancelPayment();
-  const subscriptionWarning = getCancelSubscriptionWarning(payment);
+
+  // Only subscription payments can change a subscription; rentals need no check.
+  const needsEffect = Boolean(open && payment?.subscription);
+  const effectQuery = usePayment(payment?.id, { enabled: needsEffect });
+  const checkingEffect = needsEffect && effectQuery.isPending;
+  let subscriptionWarning = "";
+  if (needsEffect && effectQuery.isError) {
+    // The cancel still works (the server decides); staff just can't preview it.
+    subscriptionWarning = t("payments.cancelWarningUnknown", {
+      member: payment.member_name || "",
+      service: payment.service_name || "",
+    });
+  } else if (needsEffect && effectQuery.data) {
+    subscriptionWarning = describeCancelEffect(payment, effectQuery.data.cancel_effect);
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -82,7 +105,7 @@ function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
       return;
     }
 
-    if (cancelMutation.isPending) return;
+    if (cancelMutation.isPending || checkingEffect) return;
 
     try {
       await cancelMutation.mutateAsync({ id: payment.id, reason: trimmed });
@@ -117,6 +140,7 @@ function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
             variant="danger"
             size="md"
             loading={cancelMutation.isPending}
+            disabled={checkingEffect}
           >
             {t("payments.cancelConfirm")}
           </Button>
@@ -124,6 +148,12 @@ function CancelPaymentModal({ open, onClose, payment, onSuccess }) {
       }
     >
       <form id={formId} onSubmit={handleSubmit} noValidate className={styles.form}>
+        {checkingEffect ? (
+          <p className={styles.mutedNote} role="status" data-testid="cancel-effect-checking">
+            {t("payments.cancelWarningChecking")}
+          </p>
+        ) : null}
+
         {subscriptionWarning ? (
           <div
             className={styles.cancelWarning}

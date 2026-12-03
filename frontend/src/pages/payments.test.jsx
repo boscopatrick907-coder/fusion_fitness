@@ -4,7 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { http, HttpResponse } from "msw";
+
 import App from "../App.jsx";
+import { server } from "../mocks/server.js";
+
+// Every payment request carries a request id so a retry is never recorded twice.
+const UUID = expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 import { useSessionStore } from "../auth/sessionStore.js";
 import { useToastStore } from "../components/index.js";
 import {
@@ -87,7 +93,7 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     );
     expect(postCall).toBeTruthy();
     const body = JSON.parse(postCall[1].body);
-    expect(body).toEqual({ member: 3, plan: 1, method: "mtn_momo" });
+    expect(body).toEqual({ member: 3, plan: 1, method: "mtn_momo", client_uuid: UUID });
     expect(body).not.toHaveProperty("amount");
   });
 
@@ -166,8 +172,9 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     );
 
     const dialog = screen.getByRole("dialog", { name: /cancel payment\?/i });
+    // The warning comes from the server's cancel_effect, so it appears after a fetch.
     expect(
-      within(dialog).getByTestId("cancel-subscription-warning")
+      await within(dialog).findByTestId("cancel-subscription-warning")
     ).toHaveTextContent(
       /this also cancels jean-baptiste nguepi tchatchouang's weight room subscription/i
     );
@@ -200,7 +207,8 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     );
     expect(activeMembersCall).toBeTruthy();
 
-    // Renewal payment (previous_end_date present) warns with rollback date
+    // Clarisse's renewal is her subscription's only valid payment, so the server
+    // says cancelling it cancels the subscription (an app-side guess said "roll back").
     const renewalCard = screen.getByTestId("payment-card-2");
     await user.click(
       within(renewalCard).getByRole("button", { name: /details/i })
@@ -211,8 +219,8 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     );
     const renewalCancelDialog = screen.getByRole("dialog", { name: /cancel payment\?/i });
     expect(
-      within(renewalCancelDialog).getByTestId("cancel-subscription-warning")
-    ).toHaveTextContent(/rolls clarisse bella's weight room end date back to 26 oct 2026/i);
+      await within(renewalCancelDialog).findByTestId("cancel-subscription-warning")
+    ).toHaveTextContent(/this also cancels clarisse bella's weight room subscription/i);
   });
 
   it("records a hall rental payment with empty amount start, client validation, and displays customer name & event date", async () => {
@@ -265,6 +273,7 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
       customer_phone: "690400001",
       event_date: "2026-12-20",
       note: "Saturday afternoon",
+      client_uuid: UUID,
     });
   });
 
@@ -307,5 +316,65 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     cleanup();
     renderApp("/payments/new");
     expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+  });
+
+  it("sends the same request id when a rental is retried after a lost answer", async () => {
+    // Weak network: the first try never gets an answer. Staff tap again.
+    // The retry must carry the same client_uuid so the server records it once.
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    server.use(
+      http.post("/api/v1/payments", () => HttpResponse.error(), { once: true })
+    );
+    signInAs("main_manager");
+    renderApp("/payments");
+
+    await screen.findByTestId("payment-card-1");
+    await user.click(screen.getByRole("button", { name: /record rental/i }));
+    const dialog = screen.getByRole("dialog", { name: /record hall rental/i });
+    await user.type(within(dialog).getByLabelText(/customer name/i), "Club Mfoundi");
+    await user.type(within(dialog).getByLabelText(/amount \(fcfa\)/i), "30000");
+    await user.click(within(dialog).getByRole("button", { name: /record payment/i }));
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: /record payment/i }));
+    expect(await screen.findByText("Rental payment recorded")).toBeInTheDocument();
+
+    const posts = fetchSpy.mock.calls
+      .filter(([url, init]) => String(url).endsWith("/payments") && init?.method === "POST")
+      .map(([, init]) => JSON.parse(init.body).client_uuid);
+    expect(posts).toHaveLength(2);
+    expect(posts[0]).toEqual(UUID);
+    expect(posts[1]).toBe(posts[0]);
+  });
+
+  it("still lets the manager cancel when the warning cannot be checked", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/payments/:id", () =>
+        HttpResponse.json(
+          { code: "server_error", message: "Boom", details: {} },
+          { status: 500 }
+        )
+      )
+    );
+    signInAs("main_manager");
+    renderApp("/payments");
+
+    const card = await screen.findByTestId("payment-card-1");
+    await user.click(within(card).getByRole("button", { name: /details/i }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: /payment details/i })).getByRole("button", {
+        name: /cancel payment/i,
+      })
+    );
+    const dialog = screen.getByRole("dialog", { name: /cancel payment\?/i });
+    expect(
+      await within(dialog).findByTestId("cancel-subscription-warning")
+    ).toHaveTextContent(/could not check what this does to .*weight room subscription/i);
+
+    await user.type(within(dialog).getByLabelText(/cancellation reason/i), "Wrong member");
+    await user.click(within(dialog).getByRole("button", { name: /confirm cancellation/i }));
+    expect(await screen.findByText("Payment cancelled")).toBeInTheDocument();
   });
 });

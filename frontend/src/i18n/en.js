@@ -87,6 +87,8 @@ const en = {
     permission_denied: "You do not have permission to perform this action.",
     server_error: "Something went wrong on the server. Please try again shortly.",
     server_unreachable: "Server not reachable, try again.",
+    idempotency_conflict:
+      "This payment was already sent with different details. Close the form, check the payments list, then start again.",
     request_failed: "Request failed. Check your connection and try again.",
     crashTitle: "Something went wrong",
     crashDescription:
@@ -353,7 +355,12 @@ const en = {
     cancelWarningCancelSub:
       "This also cancels {{member}}'s {{service}} subscription.",
     cancelWarningRestoreDate:
-      "This rolls {{member}}'s {{service}} end date back to {{date}}.",
+      "This removes the latest renewal: {{member}}'s {{service}} end date goes back from {{before}} to {{after}}.",
+    cancelWarningRemoveDays:
+      "This removes the days this payment paid for: {{member}}'s {{service}} end date moves from {{before}} to {{after}}.",
+    cancelWarningChecking: "Checking what this changes…",
+    cancelWarningUnknown:
+      "Could not check what this does to {{member}}'s {{service}} subscription. Cancelling may shorten or cancel it.",
     cancelReasonLabel: "Cancellation reason",
     cancelReasonPlaceholder: "e.g. Duplicate entry or wrong payment method",
     cancelReasonRequired: "Please enter at least 3 characters explaining why.",

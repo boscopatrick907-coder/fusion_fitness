@@ -316,7 +316,6 @@
   border-radius: var(--radius-sm);
   background-color: var(--status-expiring-soft);
   border: 1px solid var(--status-expiring-border);
-  border-left: 4px solid var(--gold);
   color: var(--status-expiring-ink);
   font-size: var(--text-sm);
   font-weight: 700;

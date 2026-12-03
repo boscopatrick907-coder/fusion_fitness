@@ -5,6 +5,7 @@ import { refreshActiveMembers } from "../offline/syncEngine.js";
 import { apiRequest } from "./client.js";
 import { memberKeys } from "./members.js";
 import { reportKeys } from "./reports.js";
+import { useRetryKeys } from "./retryKey.js";
 
 export const PAYMENT_METHODS = ["cash", "mtn_momo", "orange_money"];
 export const MAX_RENTAL_AMOUNT = 10_000_000;
@@ -12,6 +13,7 @@ export const MAX_RENTAL_AMOUNT = 10_000_000;
 export const paymentKeys = {
   all: ["payments"],
   list: (filters = {}) => ["payments", "list", filters],
+  detail: (id) => ["payments", "detail", String(id)],
 };
 
 function buildQuery(paramsObj) {
@@ -46,6 +48,15 @@ export function fetchPaymentsApi(
 }
 
 /**
+ * Fetch one payment from `GET /api/v1/payments/<id>`.
+ * Only this detail answer has `cancel_effect`: what cancelling would do to the
+ * subscription, computed by the same server code as the real cancel.
+ */
+export function fetchPaymentApi(id, token, { signal, onUnauthorized } = {}) {
+  return apiRequest(`/payments/${id}`, { token, signal, onUnauthorized });
+}
+
+/**
  * Record a one-off rental payment via `POST /api/v1/payments`.
  */
 export function recordRentalPaymentApi(
@@ -57,6 +68,7 @@ export function recordRentalPaymentApi(
     customer_phone = "",
     event_date = "",
     note = "",
+    client_uuid,
   },
   token,
   { onUnauthorized } = {}
@@ -72,6 +84,7 @@ export function recordRentalPaymentApi(
       customer_phone: typeof customer_phone === "string" ? customer_phone.trim() : "",
       event_date: trimmedDate || null,
       note: typeof note === "string" ? note.trim() : "",
+      ...(client_uuid ? { client_uuid } : {}), // see retryKey.js
     },
     token,
     onUnauthorized,
@@ -112,15 +125,38 @@ export function usePayments(filters = {}, { enabled = true } = {}) {
   });
 }
 
+/**
+ * One payment with its `cancel_effect`. Always fetched fresh (staleTime 0):
+ * a renewal recorded a minute ago changes what a cancel would do.
+ */
+export function usePayment(id, { enabled = true } = {}) {
+  const token = useSessionStore((state) => state.token);
+  const onUnauthorized = useHandleUnauthorized();
+
+  return useQuery({
+    queryKey: paymentKeys.detail(id),
+    queryFn: ({ signal }) => fetchPaymentApi(id, token, { signal, onUnauthorized }),
+    enabled: Boolean(token && id && enabled),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
 export function useRecordRentalPayment() {
   const token = useSessionStore((state) => state.token);
   const queryClient = useQueryClient();
   const onUnauthorized = useHandleUnauthorized();
+  const retryKeys = useRetryKeys();
 
   return useMutation({
     mutationFn: (payload) =>
-      recordRentalPaymentApi(payload, token, { onUnauthorized }),
+      recordRentalPaymentApi(
+        { ...payload, client_uuid: retryKeys.keyFor(payload) },
+        token,
+        { onUnauthorized }
+      ),
     onSuccess: () => {
+      retryKeys.confirmed();
       queryClient.invalidateQueries({ queryKey: paymentKeys.all });
       queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
