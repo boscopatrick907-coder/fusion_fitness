@@ -17,6 +17,23 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  caret-color: var(--primary);
+  accent-color: var(--primary);
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+::selection {
+  background-color: var(--primary-soft);
+  color: var(--text);
+}
+
+a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 body {
@@ -64,7 +81,7 @@ button,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: color, background-color, border-color, opacity !important;
     scroll-behavior: auto !important;
   }
 }

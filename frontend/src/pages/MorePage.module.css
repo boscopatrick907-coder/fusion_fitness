@@ -9,14 +9,40 @@
   color: var(--text);
 }
 .description { margin: 0; color: var(--text-subtle); }
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.listItem {
+  border-bottom: 1px solid var(--border);
+}
+.listItem:last-child {
+  border-bottom: none;
+}
 .row {
   display: flex;
   align-items: center;
   gap: 14px;
   min-height: 64px;
+  padding: var(--space-3) var(--space-4);
   color: var(--text);
   text-decoration: none;
+  touch-action: manipulation;
+  transition: background-color var(--duration-press) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    background-color: var(--surface-tinted);
+  }
+}
+.row:active {
+  background-color: var(--primary-soft);
 }
 .icon {
   display: grid;

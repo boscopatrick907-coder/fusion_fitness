@@ -132,7 +132,7 @@ export default function DashboardPage() {
       ) : data ? (
         <>
           <div className={styles.kpiGrid}>
-            <Card tinted padding="md" className={styles.kpiCard}>
+            <Card padding="md" className={styles.kpiCard}>
               <p className={styles.kpiLabel}>{t("dashboard.todayRevenue")}</p>
               <p className={`${styles.kpiValue} ${styles.kpiValuePrimary}`}>
                 {formatFCFA(totalsToday.total)}

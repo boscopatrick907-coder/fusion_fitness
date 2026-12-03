@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { AlertCircle, Dumbbell, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -137,28 +137,25 @@ export default function LoginPage() {
       </div>
 
       <main className={styles.main}>
-        <Card padding="lg" className={styles.card}>
+        <Card padding="none" className={styles.card}>
           <header className={styles.header}>
-            <span className={styles.brandBadge}>
-              <Dumbbell size={14} strokeWidth={2.4} aria-hidden="true" />
-              {t("common.appName")}
-            </span>
             <h1 className={styles.title}>{t("auth.loginTitle")}</h1>
-            <p className={styles.subtitle}>{t("auth.loginSubtitle")}</p>
+            <p className={styles.subtitle}>{t("common.appName")}</p>
           </header>
 
-          {formError ? (
-            <div className={styles.alert} role="alert">
-              <AlertCircle
-                size={18}
-                className={styles.alertIcon}
-                aria-hidden="true"
-              />
-              <span>{formError}</span>
-            </div>
-          ) : null}
+          <div className={styles.cardBody}>
+            {formError ? (
+              <div className={styles.alert} role="alert">
+                <AlertCircle
+                  size={18}
+                  className={styles.alertIcon}
+                  aria-hidden="true"
+                />
+                <span>{formError}</span>
+              </div>
+            ) : null}
 
-          <form onSubmit={handleSubmit} noValidate className={styles.form}>
+            <form onSubmit={handleSubmit} noValidate className={styles.form}>
             <Input
               label={t("auth.phoneLabel")}
               placeholder={t("auth.phonePlaceholder")}
@@ -246,6 +243,7 @@ export default function LoginPage() {
               </Button>
             </div>
           </form>
+          </div>
         </Card>
       </main>
 

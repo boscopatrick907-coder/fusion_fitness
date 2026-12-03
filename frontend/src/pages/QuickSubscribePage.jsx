@@ -177,7 +177,6 @@ export default function QuickSubscribePage() {
 
       <header className={styles.header}>
         <h1 className={styles.title}>{t("subscriptions.quickTitle")}</h1>
-        <p className={styles.subtitle}>{t("subscriptions.quickSubtitle")}</p>
       </header>
 
       {receipt ? (

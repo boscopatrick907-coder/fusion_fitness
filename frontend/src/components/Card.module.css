@@ -11,6 +11,11 @@
   border-color: var(--primary-soft-border);
 }
 
+.none {
+  padding: 0;
+  overflow: hidden;
+}
+
 .sm {
   padding: var(--space-3);
 }

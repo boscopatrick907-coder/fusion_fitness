@@ -78,14 +78,37 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.listItem {
+  border-bottom: 1px solid var(--border);
+}
+
+.listItem:last-child {
+  border-bottom: none;
 }
 
 .memberLink {
   display: block;
+  padding: var(--space-3) var(--space-4);
   text-decoration: none;
   color: inherit;
-  border-radius: var(--radius-card);
+  touch-action: manipulation;
+  transition: background-color var(--duration-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .memberLink:hover {
+    background-color: var(--surface-tinted);
+  }
+}
+
+.memberLink:active {
+  background-color: var(--primary-soft);
 }
 
 .memberRow {

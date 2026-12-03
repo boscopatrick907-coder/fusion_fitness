@@ -27,7 +27,6 @@ import {
 import { useSessionStore } from "../auth/sessionStore.js";
 import {
   Button,
-  Card,
   EmptyState,
   Input,
   Modal,
@@ -688,14 +687,13 @@ export default function PaymentsPage() {
           }
         />
       ) : (
-        <div className={styles.list}>
+        <ul className={styles.list}>
           {payments.map((payment) => {
             const isCancelled = payment.status === "cancelled";
 
             return (
-              <Card
+              <li
                 key={payment.id}
-                padding="md"
                 className={styles.paymentCard}
                 data-testid={`payment-card-${payment.id}`}
               >
@@ -768,10 +766,10 @@ export default function PaymentsPage() {
                     })}
                   </p>
                 ) : null}
-              </Card>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {detailTarget ? (

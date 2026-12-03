@@ -217,17 +217,24 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0;
 }
 
 .subRow {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-tinted);
-  border: 1px solid var(--border);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.subRow:first-child {
+  padding-top: 0;
+}
+
+.subRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .subInfo {
@@ -261,7 +268,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0;
 }
 
 .paymentRow {
@@ -269,16 +276,23 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-tinted);
-  border: 1px solid var(--border);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.paymentRow:first-child {
+  padding-top: 0;
+}
+
+.paymentRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .paymentAmount {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-base);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;

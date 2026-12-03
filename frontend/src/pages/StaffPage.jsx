@@ -21,7 +21,6 @@ import {
 import { useSessionStore } from "../auth/sessionStore.js";
 import {
   Button,
-  Card,
   EmptyState,
   Input,
   Modal,
@@ -557,7 +556,7 @@ export default function StaffPage() {
           }
         />
       ) : (
-        <div className={styles.list}>
+        <ul className={styles.list}>
           {staffList.map((member) => {
             const canManage = canManageStaffMember(currentUser, member);
             const memberGyms = Array.isArray(member.gyms) ? member.gyms : [];
@@ -566,9 +565,8 @@ export default function StaffPage() {
               : [];
 
             return (
-              <Card
+              <li
                 key={member.id}
-                padding="md"
                 className={styles.staffCard}
                 data-testid={`staff-card-${member.id}`}
               >
@@ -679,10 +677,10 @@ export default function StaffPage() {
                     )}
                   </div>
                 ) : null}
-              </Card>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {formModal ? (

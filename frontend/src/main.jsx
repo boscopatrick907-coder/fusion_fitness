@@ -8,6 +8,9 @@ import { queryClient } from "./api/queryClient.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import "@fontsource/big-shoulders-display/latin-700";
 import "@fontsource/big-shoulders-display/latin-800";
+import "@fontsource/schibsted-grotesk/latin-400";
+import "@fontsource/schibsted-grotesk/latin-600";
+import "@fontsource/schibsted-grotesk/latin-700";
 
 import "./styles/tokens.css";
 import "./styles/base.css";

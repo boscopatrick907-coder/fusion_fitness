@@ -666,7 +666,6 @@ export default function DailySalesPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.title}>{t("sales.title")}</h1>
-        <p className={styles.subtitle}>{t("sales.subtitle")}</p>
       </header>
 
       {dailyServices.length === 0 && !servicesQuery.isLoading ? (
