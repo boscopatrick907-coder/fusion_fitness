@@ -35,4 +35,10 @@ def visible_subscriptions(user):
         return Subscription.objects.filter(gym__in=gyms_for(user))
     if user.role == User.Role.SERVICE_MANAGER:
         return Subscription.objects.filter(service__in=services_for(user))
+    if user.role == User.Role.COACH:
+        # A judo coach also sees a combo that includes judo.
+        from django.db.models import Q
+
+        theirs = services_for(user)
+        return Subscription.objects.filter(Q(service__in=theirs) | Q(service__includes__in=theirs)).distinct()
     return Subscription.objects.none()

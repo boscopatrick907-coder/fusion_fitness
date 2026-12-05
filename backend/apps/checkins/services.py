@@ -8,6 +8,7 @@ import uuid
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.subscriptions.models import Subscription
@@ -19,25 +20,43 @@ MAX_FUTURE = timedelta(minutes=10)  # a slightly fast clock is fine
 MAX_AGE = timedelta(days=30)        # an offline queue older than this is suspicious
 
 
+def door_subscriptions(service):
+    """Subscriptions that open this door: its own, and combos that include it."""
+    return Subscription.objects.filter(Q(service=service) | Q(service__includes=service)).exclude(
+        status=Subscription.Status.CANCELLED
+    )
+
+
+def _judge(sub, day):
+    if sub is None or day < sub.start_date:
+        return CheckIn.Reason.NO_SUBSCRIPTION
+    if sub.status == Subscription.Status.FROZEN:
+        return CheckIn.Reason.FROZEN
+    if day > sub.end_date:
+        return CheckIn.Reason.EXPIRED
+    return ""
+
+
+# When no subscription lets the member in, say the most useful reason.
+_REASON_ORDER = [CheckIn.Reason.FROZEN, CheckIn.Reason.EXPIRED, CheckIn.Reason.NO_SUBSCRIPTION]
+
+
 def decide(member, service, day):
     """
     Was this member allowed into this service on this day?
     Returns (subscription or None, reason or "").
     Judged on the day of the check-in, not the day of the sync: someone who
     trained while valid stays accepted even if the sync arrives after expiry.
+    A combo (e.g. Muscu + Fitness) opens every door it includes.
     """
-    sub = (
-        Subscription.objects.filter(member=member, service=service)
-        .exclude(status=Subscription.Status.CANCELLED)
-        .first()
-    )
-    if sub is None or day < sub.start_date:
-        return sub, CheckIn.Reason.NO_SUBSCRIPTION
-    if sub.status == Subscription.Status.FROZEN:
-        return sub, CheckIn.Reason.FROZEN
-    if day > sub.end_date:
-        return sub, CheckIn.Reason.EXPIRED
-    return sub, ""
+    subs = list(door_subscriptions(service).filter(member=member).distinct())
+    judged = [(sub, _judge(sub, day)) for sub in subs]
+    for sub, reason in judged:
+        if not reason:
+            return sub, ""
+    if not judged:
+        return None, CheckIn.Reason.NO_SUBSCRIPTION
+    return min(judged, key=lambda pair: _REASON_ORDER.index(pair[1]))
 
 
 def record_checkin(*, user, member, service, client_uuid=None, checked_at=None, source=CheckIn.Source.ONLINE):

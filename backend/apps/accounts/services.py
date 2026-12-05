@@ -118,7 +118,7 @@ def manageable_staff_for(actor):
     if actor.role == User.Role.MAIN_MANAGER:
         return User.objects.filter(
             organization_id=actor.organization_id,
-            role=User.Role.SERVICE_MANAGER,
+            role__in=[User.Role.SERVICE_MANAGER, User.Role.COACH],
             gyms__in=gyms_for(actor),
         ).distinct()
     return User.objects.none()
@@ -131,12 +131,12 @@ def readable_staff_for(actor):
     if actor.role == User.Role.OWNER:
         return User.objects.filter(
             organization_id=actor.organization_id,
-            role__in=[User.Role.OWNER, User.Role.MAIN_MANAGER, User.Role.SERVICE_MANAGER],
+            role__in=[User.Role.OWNER, User.Role.MAIN_MANAGER, User.Role.SERVICE_MANAGER, User.Role.COACH],
         )
     if actor.role == User.Role.MAIN_MANAGER:
         return User.objects.filter(
             organization_id=actor.organization_id,
-            role__in=[User.Role.MAIN_MANAGER, User.Role.SERVICE_MANAGER],
+            role__in=[User.Role.MAIN_MANAGER, User.Role.SERVICE_MANAGER, User.Role.COACH],
             gyms__in=gyms_for(actor),
         ).distinct()
     return User.objects.none()
@@ -178,6 +178,20 @@ def _resolve_staff_services(service_ids, gyms, allowed_inactive_ids=()):
     return services
 
 
+def _check_coach_services(services):
+    """A coach teaches a discipline: at least one, and only subscription services."""
+    from rest_framework import exceptions as drf_exceptions
+
+    from apps.catalog.models import Service
+
+    if not services:
+        raise drf_exceptions.ValidationError({"services": [_("Choose the discipline(s) this coach teaches.")]})
+    if any(s.type != Service.ServiceType.SUBSCRIPTION for s in services):
+        raise drf_exceptions.ValidationError(
+            {"services": [_("A coach can only be assigned to disciplines with members (not cafeteria, laundry or hall).")]}
+        )
+
+
 def create_staff(*, actor, name, phone, pin, role, gyms, services=()):
     """Create a staff member within the actor's role and gym scope."""
     from rest_framework import exceptions as drf_exceptions
@@ -186,10 +200,12 @@ def create_staff(*, actor, name, phone, pin, role, gyms, services=()):
     from apps.audit.services import record
     from apps.catalog.models import UserService
 
-    allowed_role = (
-        User.Role.MAIN_MANAGER if actor.role == User.Role.OWNER else User.Role.SERVICE_MANAGER
+    # The owner creates main managers; a main manager creates service managers and coaches.
+    allowed_roles = (
+        (User.Role.MAIN_MANAGER,) if actor.role == User.Role.OWNER
+        else (User.Role.SERVICE_MANAGER, User.Role.COACH)
     )
-    if role != allowed_role:
+    if role not in allowed_roles:
         raise ApiError("forbidden_role", _("You cannot create a user with this role."), status_code=403)
 
     normalized_phone = normalize_phone(phone)
@@ -198,11 +214,13 @@ def create_staff(*, actor, name, phone, pin, role, gyms, services=()):
 
     gym_objs = _resolve_actor_gyms(actor, gyms)
 
-    if role != User.Role.SERVICE_MANAGER and services:
+    if role not in (User.Role.SERVICE_MANAGER, User.Role.COACH) and services:
         raise drf_exceptions.ValidationError(
-            {"services": [_("Services can only be assigned to service managers.")]}
+            {"services": [_("Services can only be assigned to service managers and coaches.")]}
         )
     service_objs = _resolve_staff_services(services, gym_objs) if services else []
+    if role == User.Role.COACH:
+        _check_coach_services(service_objs)
 
     with transaction.atomic():
         user = User.objects.create_user(
@@ -237,9 +255,9 @@ def update_staff(*, actor, target, data):
     if not manageable_staff_for(actor).filter(pk=target.pk).exists():
         raise drf_exceptions.PermissionDenied(_("You cannot edit this staff account."))
 
-    if "services" in data and target.role != User.Role.SERVICE_MANAGER:
+    if "services" in data and target.role not in (User.Role.SERVICE_MANAGER, User.Role.COACH):
         raise drf_exceptions.ValidationError(
-            {"services": [_("Services can only be assigned to service managers.")]}
+            {"services": [_("Services can only be assigned to service managers and coaches.")]}
         )
 
     before = staff_snapshot(target)
@@ -298,6 +316,8 @@ def update_staff(*, actor, target, data):
             service_objs = _resolve_staff_services(
                 data["services"], resulting_gyms, allowed_inactive_ids=existing_service_ids
             )
+            if target.role == User.Role.COACH:
+                _check_coach_services(service_objs)
             desired_ids = {s.id for s in service_objs}
             UserService.objects.filter(user=target).exclude(service_id__in=desired_ids).delete()
             for svc in service_objs:

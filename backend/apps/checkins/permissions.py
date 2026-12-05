@@ -17,7 +17,7 @@ class CanCheckIn(BasePermission):
             return False
         if user.role == User.Role.MAIN_MANAGER:
             return True
-        return user.role == User.Role.SERVICE_MANAGER and has_subscription_service(user)
+        return user.role in (User.Role.SERVICE_MANAGER, User.Role.COACH) and has_subscription_service(user)
 
 
 def door_services(user):
@@ -31,6 +31,6 @@ def visible_checkins(user):
         return CheckIn.objects.none()
     if user.role in (User.Role.OWNER, User.Role.MAIN_MANAGER):
         return CheckIn.objects.filter(gym__in=gyms_for(user))
-    if user.role == User.Role.SERVICE_MANAGER:
+    if user.role in (User.Role.SERVICE_MANAGER, User.Role.COACH):
         return CheckIn.objects.filter(service__in=services_for(user))
     return CheckIn.objects.none()

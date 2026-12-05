@@ -6,7 +6,7 @@ from rest_framework import generics, serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from apps.accounts.permissions import IsStaff, gyms_for
+from apps.accounts.permissions import IsStaffOrCoach, gyms_for
 from apps.core.exceptions import ApiError
 from apps.core.params import parse_choice_param, parse_date_param, parse_int_param
 from apps.members.models import Member
@@ -22,7 +22,7 @@ from .serializers import (
     SyncItemResultSerializer,
     SyncSerializer,
 )
-from .services import record_checkin
+from .services import door_subscriptions, record_checkin
 
 # The offline list also keeps recently expired members, so the door can say
 # "expired" (and not "unknown") when they come back.
@@ -40,7 +40,7 @@ class CheckInListCreateView(generics.ListCreateAPIView):
     serializer_class = CheckInSerializer
 
     def get_permissions(self):
-        return [CanCheckIn()] if self.request.method == "POST" else [IsStaff()]
+        return [CanCheckIn()] if self.request.method == "POST" else [IsStaffOrCoach()]
 
     def get_queryset(self):
         qs = visible_checkins(self.request.user).select_related("member", "service")
@@ -152,14 +152,24 @@ def active_members(request):
         raise ApiError("not_your_service", "You do not work the door of this service.", status_code=403)
     now = today()
     subs = (
-        Subscription.objects.filter(service=service, end_date__gte=now - timedelta(days=RECENTLY_EXPIRED_DAYS))
-        .exclude(status=Subscription.Status.CANCELLED)
+        door_subscriptions(service)
+        .filter(end_date__gte=now - timedelta(days=RECENTLY_EXPIRED_DAYS))
         .select_related("member")
         .order_by("member__name", "id")
+        .distinct()
     )
+    # One line per member: if they have both their own subscription and a combo,
+    # keep the one that lets them in longest (an unfrozen one first).
+    best = {}
+    for sub in subs:
+        current = best.get(sub.member_id)
+        key = (sub.status != Subscription.Status.FROZEN, sub.end_date)
+        if current is None or key > (current.status != Subscription.Status.FROZEN, current.end_date):
+            best[sub.member_id] = sub
+    chosen = sorted(best.values(), key=lambda s: (s.member.name, s.id))
     return Response({
         "service": service.pk,
         "today": now,
         "generated_at": timezone.now(),
-        "members": ActiveMemberSerializer(subs, many=True).data,
+        "members": ActiveMemberSerializer(chosen, many=True).data,
     })
