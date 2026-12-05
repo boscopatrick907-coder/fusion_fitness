@@ -86,17 +86,17 @@ describe("roles helpers", () => {
       "/dashboard",
       "/members",
       "/payments",
-      "/services",
-      "/staff",
+      "/more",
     ]);
 
     const mainManagerNav = getNavItemsForUser(mockUsers.main_manager);
     expect(mainManagerNav.length).toBeLessThanOrEqual(5);
+    // The door first: most of the day happens at Accueil.
     expect(mainManagerNav.map((item) => item.to)).toEqual([
-      "/dashboard",
       "/checkin",
       "/members",
       "/payments",
+      "/dashboard",
       "/more",
     ]);
     // Nothing the main manager manages is unreachable: the rest is under "More".
@@ -105,7 +105,11 @@ describe("roles helpers", () => {
       "/services",
       "/staff",
     ]);
-    expect(getMoreItemsForUser(mockUsers.owner)).toEqual([]);
+    expect(getMoreItemsForUser(mockUsers.owner).map((item) => item.to)).toEqual(["/services", "/staff"]);
+
+    // A coach has the door and their members, never a money screen.
+    const coachNav = getNavItemsForUser({ id: 9, role: "coach", services: [{ id: 3, type: "subscription" }] });
+    expect(coachNav.map((item) => item.to)).toEqual(["/checkin", "/members"]);
 
     const serviceManagerNav = getNavItemsForUser(mockUsers.service_manager);
     expect(serviceManagerNav.length).toBeLessThanOrEqual(5);

@@ -108,11 +108,10 @@ describe("LoginPage", () => {
     const nav = screen.getByRole("navigation", { name: /primary navigation/i });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Home",
+      "Dashboard",
       "Members",
-      "Pay",
-      "Services",
-      "Staff",
+      "Caisse",
+      "More",
     ]);
 
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -290,9 +289,9 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: /primary navigation/i });
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Check-in",
+      "Accueil",
       "Members",
-      "Pay",
+      "Caisse",
     ]);
   });
 

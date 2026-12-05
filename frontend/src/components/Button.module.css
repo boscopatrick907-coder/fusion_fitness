@@ -6,10 +6,11 @@
   min-height: var(--touch-min);
   padding: 0 var(--space-5);
   border: 1.5px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: 14px;          /* our own shape: soft rectangle, not a pill */
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   line-height: 1;
   text-decoration: none;
   cursor: pointer;
@@ -23,13 +24,13 @@
 }
 
 .md {
-  min-height: var(--touch-min);
+  min-height: 48px;
   padding: 0 var(--space-5);
   font-size: var(--text-base);
 }
 
 .lg {
-  min-height: 54px;
+  min-height: 56px;
   padding: 0 var(--space-6);
   font-size: var(--text-lg);
 }
@@ -39,10 +40,16 @@
 }
 
 /* Variants */
+/* Raspberry means "do this": one per screen (Check in, Confirm). */
 .primary {
   background-color: var(--primary);
   color: var(--primary-contrast);
-  box-shadow: var(--shadow-xs);
+}
+
+/* Ink records or saves: strong, but not the screen's one call to action. */
+.ink {
+  background-color: var(--ink);
+  color: #FFFFFF;
 }
 
 .secondary {
@@ -55,13 +62,15 @@
 .ghost {
   background-color: transparent;
   color: var(--text);
-  border-color: var(--border-strong);
+  border-color: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-underline-offset: 4px;
 }
 
 .danger {
-  background-color: var(--status-expired);
+  background-color: var(--primary-pressed);
   color: #FFFFFF;
-  box-shadow: var(--shadow-xs);
 }
 
 .dangerOutline {
@@ -83,11 +92,14 @@
 
   .ghost:hover:not(:disabled) {
     background-color: var(--surface-tinted);
-    border-color: var(--primary);
+  }
+
+  .ink:hover:not(:disabled) {
+    background-color: var(--ink-hover);
   }
 
   .danger:hover:not(:disabled) {
-    background-color: #AC1730;
+    background-color: #730C35;
   }
 
   .dangerOutline:hover:not(:disabled) {
