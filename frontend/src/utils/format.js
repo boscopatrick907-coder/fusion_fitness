@@ -1,3 +1,5 @@
+import { getIntlLocale } from "../i18n/index.js";
+
 /**
  * Cameroon-specific display formatters:
  * - Whole-integer FCFA currency with regular ASCII spaces ("15 000 FCFA")
@@ -13,6 +15,14 @@ const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
  * Normalizes Intl's non-breaking spaces (\u00a0 / \u202f) so DOM text and tests
  * are 100% deterministic across browsers and Node ICU builds.
  */
+/** "172 500": an amount without the currency, for big serif numbers with a small FCFA label. */
+export function formatAmount(amount) {
+  const whole = Math.round(Number(amount) || 0);
+  return new Intl.NumberFormat("fr-FR", { useGrouping: true, maximumFractionDigits: 0 })
+    .format(whole)
+    .replace(/\u202f|\u00a0/g, " ");
+}
+
 export function formatFCFA(amount) {
   if (amount === null || amount === undefined || amount === "") {
     return "0 FCFA";
@@ -80,7 +90,7 @@ export function formatDateDouala(value) {
     return "—";
   }
 
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     timeZone: DOUALA_TIME_ZONE,
     day: "2-digit",
     month: "short",
@@ -99,7 +109,7 @@ export function formatDateTimeDouala(value) {
     return "—";
   }
 
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     timeZone: DOUALA_TIME_ZONE,
     day: "2-digit",
     month: "short",
@@ -136,6 +146,17 @@ function getDoualaCalendarParts(date) {
  * calendar date and `endDateStr` (`YYYY-MM-DD` or ISO string).
  * Returns negative when expired, `0` when expiring today, positive otherwise, or `null` if invalid.
  */
+/** "07:37" in Douala time, for "Updated …" notes on screens that show the day elsewhere. */
+export function formatTimeDouala(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(getIntlLocale(), {
+    timeZone: "Africa/Douala",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 export function daysRemaining(endDateStr, referenceDate = new Date()) {
   if (!endDateStr || !(referenceDate instanceof Date) || Number.isNaN(referenceDate.getTime())) {
     return null;

@@ -32,10 +32,8 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 800;
+  font-weight: 400;
   line-height: var(--leading-tight);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text);
 }
 
@@ -63,9 +61,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 400;
   color: var(--text);
 }
 
@@ -219,7 +215,7 @@
 .planPrice {
   font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: 400;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -255,7 +251,7 @@
 .totalAmount {
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 800;
+  font-weight: 400;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -295,7 +291,7 @@
 .receiptAmount {
   font-family: var(--font-display);
   font-size: var(--text-3xl);
-  font-weight: 800;
+  font-weight: 400;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -318,4 +314,19 @@
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-subtle);
+}
+
+.totalBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.totalLine {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
 }

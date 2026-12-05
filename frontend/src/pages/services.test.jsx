@@ -93,9 +93,13 @@ describe("Services & Plans page", () => {
     expect(await screen.findByText("Sauna Weekly")).toBeInTheDocument();
     expect(screen.getByText("5 000 FCFA")).toBeInTheDocument();
 
-    // Deactivate a service with confirmation modal
-    const deactivateButtons = screen.getAllByRole("button", { name: /^deactivate$/i });
-    await user.click(deactivateButtons[0]);
+    // Deactivate is no longer on every row: it is inside the service's Edit dialog,
+    // and still asks for confirmation.
+    expect(screen.queryByRole("button", { name: /^deactivate$/i })).not.toBeInTheDocument();
+    const editButtons = screen.getAllByRole("button", { name: /^edit$/i });
+    await user.click(editButtons[0]);
+    const editDialog = screen.getByRole("dialog", { name: /edit service/i });
+    await user.click(within(editDialog).getByRole("button", { name: /^deactivate$/i }));
     const confirmDialog = screen.getByRole("dialog", { name: /deactivate service\?/i });
     await user.click(within(confirmDialog).getByRole("button", { name: /^deactivate$/i }));
 

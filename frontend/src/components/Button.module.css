@@ -6,10 +6,11 @@
   min-height: var(--touch-min);
   padding: 0 var(--space-5);
   border: 1.5px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: 14px;          /* our own shape: soft rectangle, not a pill */
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   line-height: 1;
   text-decoration: none;
   cursor: pointer;
@@ -23,13 +24,13 @@
 }
 
 .md {
-  min-height: var(--touch-min);
+  min-height: 48px;
   padding: 0 var(--space-5);
   font-size: var(--text-base);
 }
 
 .lg {
-  min-height: 54px;
+  min-height: 56px;
   padding: 0 var(--space-6);
   font-size: var(--text-lg);
 }
@@ -39,28 +40,37 @@
 }
 
 /* Variants */
+/* Raspberry means "do this": one per screen (Check in, Confirm). */
 .primary {
   background-color: var(--primary);
   color: var(--primary-contrast);
-  box-shadow: var(--shadow-xs);
+}
+
+/* Ink records or saves: strong, but not the screen's one call to action. */
+.ink {
+  background-color: var(--ink);
+  color: #FFFFFF;
 }
 
 .secondary {
-  background-color: var(--primary-soft);
-  color: var(--primary-ink);
-  border-color: var(--primary-soft-border);
+  /* Quiet: white with a plum outline. Only .primary is filled. */
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
 }
 
 .ghost {
   background-color: transparent;
   color: var(--text);
-  border-color: var(--border-strong);
+  border-color: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-underline-offset: 4px;
 }
 
 .danger {
-  background-color: var(--status-expired);
+  background-color: var(--primary-pressed);
   color: #FFFFFF;
-  box-shadow: var(--shadow-xs);
 }
 
 .dangerOutline {
@@ -76,16 +86,20 @@
   }
 
   .secondary:hover:not(:disabled) {
-    background-color: #FAD3E1;
+    background-color: var(--surface-tinted);
+    border-color: var(--text-muted);
   }
 
   .ghost:hover:not(:disabled) {
     background-color: var(--surface-tinted);
-    border-color: var(--primary);
+  }
+
+  .ink:hover:not(:disabled) {
+    background-color: var(--ink-hover);
   }
 
   .danger:hover:not(:disabled) {
-    background-color: #AC1730;
+    background-color: #730C35;
   }
 
   .dangerOutline:hover:not(:disabled) {
@@ -103,8 +117,20 @@
 }
 
 .button:disabled {
-  opacity: 0.55;
+  background-color: var(--disabled-bg);
+  border-color: transparent;
+  color: var(--disabled-ink);
+  box-shadow: none;
   cursor: not-allowed;
+}
+
+/* A loading button keeps its colour: it is working, not unavailable. */
+.button[aria-busy="true"]:disabled {
+  opacity: 0.85;
+}
+.primary[aria-busy="true"]:disabled {
+  background-color: var(--primary);
+  color: var(--primary-contrast);
 }
 
 .icon {

@@ -23,10 +23,8 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 800;
+  font-weight: 400;
   line-height: var(--leading-tight);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text);
 }
 
@@ -90,33 +88,33 @@
 .modeTabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background-color: var(--surface-tinted);
 }
 
 .modeButton {
-  min-height: var(--touch-min);
+  min-height: 44px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--border-strong);
-  background-color: var(--surface);
-  color: var(--text);
+  border-radius: 10px;
+  border: 0;
+  background-color: transparent;
+  color: var(--text-subtle);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   cursor: pointer;
-  transition:
-    background-color var(--duration-press) var(--ease-out),
-    color var(--duration-press) var(--ease-out),
-    border-color var(--duration-press) var(--ease-out);
 }
 
 .modeButtonActive {
-  background-color: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-contrast);
+  background-color: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(20, 20, 20, 0.12);
 }
 
 .verdictBanner {
@@ -163,9 +161,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 400;
 }
 
 .verdictMember {
@@ -193,16 +189,19 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+}
+
+.memberList > li + li {
+  border-top: 1px solid var(--border);
 }
 
 .memberRowBtn {
   width: 100%;
-  min-height: 56px;
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background-color: var(--surface);
+  min-height: 60px;
+  padding: var(--space-3) var(--space-1);
+  border-radius: 0;
+  border: 0;
+  background-color: transparent;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -222,7 +221,7 @@
 }
 
 .memberRowBtn:active {
-  background-color: var(--primary-soft);
+  background-color: var(--surface-tinted);
   transform: scale(var(--press-scale));
 }
 

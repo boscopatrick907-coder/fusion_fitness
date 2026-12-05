@@ -1,0 +1,25 @@
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 14px var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .switch:hover {
+    background: var(--surface-tinted);
+  }
+}

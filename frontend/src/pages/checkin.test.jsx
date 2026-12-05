@@ -67,7 +67,7 @@ describe("Offline Door Check-in PWA & Sync Queue", () => {
     ).toBeInTheDocument();
 
     // Switch to offline Phone / Name search mode (and verify camera fallback doesn't crash)
-    await user.click(screen.getByRole("button", { name: /search phone \/ name/i }));
+    await user.click(screen.getByRole("button", { name: /^search$/i }));
     const searchInput = screen.getByRole("searchbox", { name: /search member pass/i });
 
     // 1. Active member via last 4 phone digits -> Green "Access granted"
@@ -109,7 +109,7 @@ describe("Offline Door Check-in PWA & Sync Queue", () => {
     );
 
     const { unmount } = renderApp("/checkin");
-    await user.click(screen.getByRole("button", { name: /search phone \/ name/i }));
+    await user.click(screen.getByRole("button", { name: /^search$/i }));
 
     // Trigger manual refresh after restoring cache via direct seed for offline start
     await db.activeMembers.bulkPut([
@@ -297,5 +297,48 @@ describe("Offline Door Check-in PWA & Sync Queue", () => {
     signInAs("sales_manager");
     renderApp("/checkin");
     expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+  });
+
+  it("sells a single session at the door: price from the plan, name optional, retry-safe", async () => {
+    const user = userEvent.setup();
+    let sent = null;
+    server.use(
+      http.get("/api/v1/plans", () =>
+        HttpResponse.json([
+          { id: 99, service: 1, service_name: "Weight Room", gym: 1, name: "Séance", kind: "session",
+            duration_days: 1, price: 2000, active: true },
+          { id: 1, service: 1, service_name: "Weight Room", gym: 1, name: "Monthly Pass", kind: "period",
+            duration_days: 30, price: 15000, active: true },
+        ])
+      ),
+      http.post("/api/v1/payments/sessions", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ id: 500, kind: "session", amount: 2000, method: sent.method,
+                                   customer_name: sent.customer_name, service: 1 }, { status: 201 });
+      })
+    );
+    signInAs("main_manager");
+    renderApp("/checkin");
+
+    const tile = await screen.findByRole("button", { name: /séance, 2 000 fcfa/i });
+    await user.click(tile);
+    const dialog = screen.getByRole("dialog", { name: /weight room session/i });
+    await user.click(within(dialog).getByRole("button", { name: "MoMo" }));
+    await user.type(within(dialog).getByLabelText(/name \(optional\)/i), "Paul");
+    await user.click(within(dialog).getByRole("button", { name: /record 2 000 fcfa/i }));
+
+    expect(await screen.findByText(/session recorded · 2 000 fcfa/i)).toBeInTheDocument();
+    expect(sent).toMatchObject({ plan: 99, method: "mtn_momo", customer_name: "Paul" });
+    expect(sent.client_uuid).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sent.amount).toBeUndefined(); // the price is the server's
+  });
+
+  it("a coach works the door but sees no money: no session sales, no Caisse", async () => {
+    signInAs("coach");
+    renderApp("/checkin");
+    expect(await screen.findByRole("heading", { name: "Front desk" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /single session/i })).not.toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: /primary navigation/i });
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Front desk", "Members"]);
   });
 });

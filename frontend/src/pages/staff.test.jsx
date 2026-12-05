@@ -156,6 +156,21 @@ describe("Staff management page", () => {
     ).toBeInTheDocument();
   });
 
+  it("lets the main manager add a coach, offering only disciplines with members", async () => {
+    const user = userEvent.setup();
+    signInAs("main_manager");
+    renderApp("/staff");
+    await user.click(await screen.findByRole("button", { name: /add staff/i }));
+    const dialog = screen.getByRole("dialog", { name: /add service manager/i });
+    expect(within(dialog).getByText("Cafeteria")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Coach" }));
+    const coachDialog = screen.getByRole("dialog", { name: /add coach/i });
+    expect(within(coachDialog).getByText(/never money/i)).toBeInTheDocument();
+    expect(within(coachDialog).getByText("Weight Room")).toBeInTheDocument();
+    expect(within(coachDialog).queryByText("Cafeteria")).not.toBeInTheDocument();
+  });
+
   it("blocks service_manager from accessing /staff", async () => {
     signInAs("service_manager");
     renderApp("/staff");

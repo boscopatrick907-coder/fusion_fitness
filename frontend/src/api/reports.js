@@ -52,3 +52,34 @@ export function useDashboard(filters = {}, { enabled = true } = {}) {
     enabled: Boolean(token && enabled),
   });
 }
+
+/**
+ * Money and activity for any period, from `GET /api/v1/reports/revenue`
+ * (both days included, Yaoundé time). Owner and main manager.
+ */
+export function fetchRevenueApi({ from, to, gym = "" }, token, { signal, onUnauthorized } = {}) {
+  const params = new URLSearchParams({ from, to });
+  if (gym !== undefined && gym !== null && String(gym).trim() !== "") {
+    params.set("gym", String(gym).trim());
+  }
+  return apiRequest(`/reports/revenue?${params.toString()}`, { token, signal, onUnauthorized });
+}
+
+export function useRevenue({ from, to, gym = "" }, { enabled = true } = {}) {
+  const token = useSessionStore((state) => state.token);
+  const clearSession = useSessionStore((state) => state.clearSession);
+  const queryClient = useQueryClient();
+
+  const onUnauthorized = () => {
+    clearSession();
+    queryClient.clear();
+  };
+
+  return useQuery({
+    queryKey: ["reports", "revenue", { from, to, gym }],
+    queryFn: ({ signal }) => fetchRevenueApi({ from, to, gym }, token, { signal, onUnauthorized }),
+    enabled: Boolean(token && enabled && from && to && from <= to),
+    // Keep the previous period on screen while the next one loads: no flash.
+    placeholderData: (previous) => previous,
+  });
+}

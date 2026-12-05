@@ -15,6 +15,7 @@ import {
   Button,
   Card,
   EmptyState,
+  DayStepper,
   Input,
   Modal,
   Select,
@@ -126,7 +127,6 @@ function CloseDayModal({ open, onClose, sale, onSuccess }) {
           inputMode="numeric"
           min="0"
           step="1"
-          placeholder="0"
           required
           value={countedInput}
           error={fieldError}
@@ -540,7 +540,6 @@ function DailySaleEditor({
             inputMode="numeric"
             min="0"
             step="1"
-            placeholder="0"
             value={cash}
             error={fieldErrors.amount_cash}
             onChange={(event) => {
@@ -557,7 +556,6 @@ function DailySaleEditor({
             inputMode="numeric"
             min="0"
             step="1"
-            placeholder="0"
             value={momo}
             error={fieldErrors.amount_momo}
             onChange={(event) => {
@@ -574,7 +572,6 @@ function DailySaleEditor({
             inputMode="numeric"
             min="0"
             step="1"
-            placeholder="0"
             value={orange}
             error={fieldErrors.amount_orange}
             onChange={(event) => {
@@ -687,18 +684,12 @@ export default function DailySalesPage() {
               onChange={(event) => setSelectedServiceId(event.target.value)}
             />
 
-            <div className={styles.dateFieldWrap}>
-              <Input
-                label={t("sales.dateLabel")}
-                type="date"
-                max={todayIso}
-                value={selectedDate}
-                onChange={(event) => setSelectedDate(event.target.value)}
-              />
-              <span className={styles.dateDisplayBadge}>
-                {formatDateDouala(selectedDate)}
-              </span>
-            </div>
+            <DayStepper
+              label={t("sales.dateLabel")}
+              value={selectedDate}
+              max={todayIso}
+              onChange={setSelectedDate}
+            />
           </div>
 
           {entryQuery.isError ? (
