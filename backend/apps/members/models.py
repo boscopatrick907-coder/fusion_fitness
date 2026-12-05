@@ -35,6 +35,10 @@ class Member(TimeStampedModel):
         on_delete=models.PROTECT,
         related_name="created_members",
     )
+    # When this member paid the registration fee (once, ever). Empty = not paid
+    # yet: their first subscription will add the fee. Members who existed before
+    # the fee was introduced count as paid (migration 0002).
+    registration_paid_on = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ["name", "id"]

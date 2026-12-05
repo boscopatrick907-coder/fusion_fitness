@@ -1,10 +1,10 @@
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, inline_serializer
-from rest_framework import generics, status
+from rest_framework import generics, serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from apps.accounts.permissions import IsStaff, gyms_for
+from apps.accounts.permissions import IsStaffOrCoach, gyms_for
 from apps.catalog.models import Plan
 from apps.core.exceptions import ApiError
 from apps.core.params import parse_choice_param, parse_int_param
@@ -17,14 +17,25 @@ from .serializers import RenewSubscriptionSerializer, SellSubscriptionSerializer
 from .services import renew_subscription, sell_subscription
 
 SaleResponse = inline_serializer(
-    "SubscriptionSale", {"subscription": SubscriptionSerializer(), "payment": PaymentSerializer()}
+    "SubscriptionSale",
+    {
+        "subscription": SubscriptionSerializer(),
+        "payment": PaymentSerializer(),
+        "registration_payment": PaymentSerializer(allow_null=True),
+        "total": serializers.IntegerField(help_text="FCFA to collect: payment plus registration fee."),
+    },
 )
 
 
-def _sale_response(subscription, payment, status_code):
+def _sale_response(subscription, payment, status_code, registration=None):
     """Same body for a first request and a retried one; a retry is marked by a header."""
     response = Response(
-        {"subscription": SubscriptionSerializer(subscription).data, "payment": PaymentSerializer(payment).data},
+        {
+            "subscription": SubscriptionSerializer(subscription).data,
+            "payment": PaymentSerializer(payment).data,
+            "registration_payment": PaymentSerializer(registration).data if registration else None,
+            "total": payment.amount + (registration.amount if registration else 0),
+        },
         status=status_code,
     )
     if getattr(payment, "replayed", False):
@@ -43,7 +54,7 @@ class SubscriptionListCreateView(generics.ListCreateAPIView):
     serializer_class = SubscriptionSerializer
 
     def get_permissions(self):
-        return [CanWriteSubscriptions()] if self.request.method == "POST" else [IsStaff()]
+        return [CanWriteSubscriptions()] if self.request.method == "POST" else [IsStaffOrCoach()]
 
     def get_queryset(self):
         qs = visible_subscriptions(self.request.user).select_related("member", "service", "plan")
@@ -75,16 +86,16 @@ class SubscriptionListCreateView(generics.ListCreateAPIView):
             Member.objects.filter(gym__in=gyms_for(request.user)), pk=data.validated_data["member"]
         )
         plan = _plan_or_error(data.validated_data["plan"])
-        subscription, payment = sell_subscription(
+        subscription, payment, registration = sell_subscription(
             user=request.user, member=member, plan=plan, method=data.validated_data["method"],
             client_uuid=data.validated_data["client_uuid"],
         )
-        return _sale_response(subscription, payment, status.HTTP_201_CREATED)
+        return _sale_response(subscription, payment, status.HTTP_201_CREATED, registration)
 
 
 class SubscriptionDetailView(generics.RetrieveAPIView):
     serializer_class = SubscriptionSerializer
-    permission_classes = [IsStaff]
+    permission_classes = [IsStaffOrCoach]
 
     def get_queryset(self):
         return visible_subscriptions(self.request.user).select_related("member", "service", "plan")

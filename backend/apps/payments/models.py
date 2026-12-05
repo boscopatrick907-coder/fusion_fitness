@@ -21,6 +21,12 @@ class Payment(NoDeleteMixin, TimeStampedModel):
         VALID = "valid", _("Valid")
         CANCELLED = "cancelled", _("Cancelled")
 
+    class Kind(models.TextChoices):
+        SUBSCRIPTION = "subscription", _("Subscription")  # a sale or a renewal
+        REGISTRATION = "registration", _("Registration fee")  # once per member, ever
+        SESSION = "session", _("Single session")  # one visit, name optional
+        RENTAL = "rental", _("Rental")  # e.g. hall rental, amount agreed each time
+
     gym = models.ForeignKey("organizations.Gym", on_delete=models.PROTECT, related_name="payments")
     member = models.ForeignKey(
         "members.Member", null=True, blank=True, on_delete=models.PROTECT, related_name="payments"
@@ -33,6 +39,7 @@ class Payment(NoDeleteMixin, TimeStampedModel):
     service = models.ForeignKey(
         "catalog.Service", null=True, blank=True, on_delete=models.PROTECT, related_name="payments"
     )
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.SUBSCRIPTION)
     amount = models.PositiveIntegerField()
     method = models.CharField(max_length=20, choices=Method.choices)
     # The plan's price at the moment of payment (rule 7). Later price changes never touch it.
@@ -71,13 +78,22 @@ class Payment(NoDeleteMixin, TimeStampedModel):
             models.CheckConstraint(
                 condition=Q(status="valid") | ~Q(cancel_reason=""), name="payment_cancel_needs_reason"
             ),
-            # Every payment says what it was for: a subscription, or a named rental customer.
+            # Every payment says what it was for, and carries what its kind needs.
             models.CheckConstraint(
-                condition=Q(subscription__isnull=False) | ~Q(customer_name=""),
-                name="payment_has_subscription_or_customer",
+                condition=(
+                    Q(kind="subscription", subscription__isnull=False)
+                    | Q(kind="registration", member__isnull=False, subscription__isnull=True)
+                    | Q(kind="session", service__isnull=False, subscription__isnull=True)
+                    | Q(kind="rental", subscription__isnull=True) & ~Q(customer_name="")
+                ),
+                name="payment_kind_has_what_it_needs",
             ),
         ]
-        indexes = [models.Index(fields=["gym", "created_at"]), models.Index(fields=["service", "created_at"])]
+        indexes = [
+            models.Index(fields=["gym", "created_at"]),
+            models.Index(fields=["service", "created_at"]),
+            models.Index(fields=["gym", "kind", "created_at"]),
+        ]
 
     def __str__(self):
         return f"{self.amount} FCFA ({self.get_method_display()}) {self.status}"
