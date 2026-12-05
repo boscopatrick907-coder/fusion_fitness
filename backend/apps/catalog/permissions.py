@@ -11,7 +11,7 @@ def services_for(user):
     """
     Services the user may access:
       - owner / main_manager: all services in gyms they can see
-      - service_manager: only services explicitly assigned to them in their gyms
+      - service_manager, coach: only services explicitly assigned to them in their gyms
       - everyone else: none
     """
     if not user or not user.is_authenticated or user.role == User.Role.MEMBER:
@@ -20,7 +20,7 @@ def services_for(user):
     gyms = gyms_for(user)
     if user.role in (User.Role.OWNER, User.Role.MAIN_MANAGER):
         return Service.objects.filter(gym__in=gyms)
-    if user.role == User.Role.SERVICE_MANAGER:
+    if user.role in (User.Role.SERVICE_MANAGER, User.Role.COACH):
         return Service.objects.filter(gym__in=gyms, user_assignments__user=user).distinct()
     return Service.objects.none()
 
@@ -34,7 +34,7 @@ def has_subscription_service(user):
         return False
     if user.role in (User.Role.OWNER, User.Role.MAIN_MANAGER):
         return True
-    if user.role == User.Role.SERVICE_MANAGER:
+    if user.role in (User.Role.SERVICE_MANAGER, User.Role.COACH):
         return services_for(user).filter(active=True, type=Service.ServiceType.SUBSCRIPTION).exists()
     return False
 

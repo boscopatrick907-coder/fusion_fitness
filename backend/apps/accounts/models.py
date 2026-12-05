@@ -53,6 +53,9 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
         MAIN_MANAGER = "main_manager", _("Main manager")
         # A "sales manager" is a service_manager assigned to daily-sales services.
         SERVICE_MANAGER = "service_manager", _("Service manager")
+        # Coaches (judo, karate, boxing): their disciplines' members and the door,
+        # never money (decided with the client, December 2026).
+        COACH = "coach", _("Coach")
         MEMBER = "member", _("Member")  # phase 2
 
     organization = models.ForeignKey("organizations.Organization", on_delete=models.PROTECT, related_name="users")

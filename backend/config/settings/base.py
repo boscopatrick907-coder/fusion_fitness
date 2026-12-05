@@ -145,6 +145,8 @@ SPECTACULAR_SETTINGS = {
         "PaymentStatusEnum": "apps.payments.models.Payment.Status",
         "CheckInResultEnum": "apps.checkins.models.CheckIn.Result",
         "DailySaleStatusEnum": "apps.sales.models.DailySale.Status",
+        "PaymentKindEnum": "apps.payments.models.Payment.Kind",
+        "PlanKindEnum": "apps.catalog.models.Plan.Kind",
     },
     # The docs pages are only routed when DEBUG is on (see config/urls.py).
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],

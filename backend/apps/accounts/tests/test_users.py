@@ -130,3 +130,29 @@ def test_reset_pin_refuses_bad_input(db, main_manager, args):
 
     with pytest.raises(CommandError):
         call_command("reset_pin", **args)
+
+
+# --- rename_gym: "TKC" was really "Borne 15" (Dec 2026) ----------------------
+
+def test_rename_gym_changes_the_name_and_is_audited(gym):
+    from django.core.management import call_command
+
+    from apps.audit.models import AuditLog
+
+    old = gym.name
+    call_command("rename_gym", "--from", old, "--to", "Borne 15")
+    gym.refresh_from_db()
+    assert gym.name == "Borne 15"
+    entry = AuditLog.objects.get(model="organizations.Gym", object_id=str(gym.pk))
+    assert entry.before["name"] == old and entry.after["name"] == "Borne 15"
+
+
+def test_rename_gym_refuses_unknown_or_taken_names(gym, other_gym):
+    import pytest as _pytest
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    with _pytest.raises(CommandError):
+        call_command("rename_gym", "--from", "Nowhere", "--to", "Borne 15")
+    with _pytest.raises(CommandError):
+        call_command("rename_gym", "--from", gym.name, "--to", other_gym.name)
