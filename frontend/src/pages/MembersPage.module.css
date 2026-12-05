@@ -22,10 +22,8 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 800;
+  font-weight: 400;
   line-height: var(--leading-tight);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text);
 }
 
@@ -107,8 +105,7 @@
   color: var(--primary-ink);
   font-family: var(--font-display);
   font-size: var(--text-base);
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  font-weight: 400;
   overflow: hidden;
 }
 

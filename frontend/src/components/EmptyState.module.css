@@ -25,8 +25,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 400;
   line-height: var(--leading-tight);
   color: var(--text);
 }

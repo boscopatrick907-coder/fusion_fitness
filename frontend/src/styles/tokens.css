@@ -1,66 +1,79 @@
 :root {
-  /* Fusion Fitness — Mobile-First Raspberry & White Palette */
-  --bg: #FFFAFB;
+  /* Encre & Framboise (chosen with the client, Dec 2026; design page on claude.ai).
+     Ink on paper, one raspberry gesture at a time:
+       raspberry = "do this" (one main button per screen, the day's money glow)
+       ink       = text, record/save buttons, selected navigation
+       paper     = background; cards are white with a hairline border */
+  --bg: #F8F7F5;               /* paper */
   --surface: #FFFFFF;
-  --surface-tinted: #FFF3F7;
-  --border: #F2DCE4;
-  --border-strong: #DFBAC9;
+  --surface-tinted: #F1EFEC;   /* wells, selected nav, inner rows */
+  --border: #E7E5E1;           /* hairline */
+  --border-strong: #D6D3CE;    /* control outlines */
 
-  /* Ink & Hierarchy */
-  --text: #2A1030;
-  --text-subtle: #5B4362;
-  --text-muted: #8A7390;
+  /* Ink & Hierarchy (all pass 4.5:1 on paper and white) */
+  --text: #141414;
+  --text-subtle: #3D3D40;
+  --text-muted: #66666B;
+  --ink: #141414;
+  --ink-hover: #2A2A2D;
 
-  /* Primary Accent — Raspberry (#D81B60) */
-  --primary: #D81B60;
+  /* Primary Accent — Raspberry */
+  --primary: #C2185B;
   --primary-contrast: #FFFFFF;
-  --primary-hover: #BF1654;
-  --primary-pressed: #A41247;
-  --primary-soft: #FCE4EC;
-  --primary-soft-border: rgba(216, 27, 96, 0.22);
-  --primary-ink: #9C1245;
+  --primary-hover: #A8144F;
+  --primary-pressed: #8E0F42;
+  --primary-soft: #FBEAF1;     /* petal: selected chips */
+  --primary-soft-border: rgba(194, 24, 91, 0.22);
+  --primary-ink: #9C1048;
 
-  /* Warm Gold Accent (#E8B04A) */
-  --gold: #E8B04A;
-  --gold-soft: #FEF5E4;
-  --gold-ink: #6B4707;
+  /* The one gradient: ink to raspberry, as a glow from the top-right corner */
+  --hero-gradient: radial-gradient(130% 120% at 100% 0%, #C2185B 0%, #6E0F3A 34%, #1C1015 70%, #141414 100%);
 
-  /* Operational Statuses */
-  --status-active: #15803D;
-  --status-active-soft: #ECFDF3;
-  --status-active-ink: #166534;
-  --status-active-border: #BBF7D0;
+  /* Kept for compatibility with older screens: gold is now a warm neutral note */
+  --gold: #B07A12;
+  --gold-soft: #FCF1DC;
+  --gold-ink: #7A4F06;
 
-  --status-expiring: #B45309;
-  --status-expiring-soft: #FEF5E4;
-  --status-expiring-ink: #7A4B00;
-  --status-expiring-border: #FDE68A;
+  /* Operational Statuses (always said in words too: days left, a date) */
+  --status-active: #1E7A46;
+  --status-active-soft: #E7F4EC;
+  --status-active-ink: #1E6B40;
+  --status-active-border: #C9E6D3;
 
-  --status-expired: #C81E3A;
-  --status-expired-soft: #FFF1F3;
-  --status-expired-ink: #991B2E;
-  --status-expired-border: #FECDD3;
+  --status-expiring: #B07A12;
+  --status-expiring-soft: #FCF1DC;
+  --status-expiring-ink: #7A4F06;
+  --status-expiring-border: #F1DDB0;
+
+  --status-expired: #C2185B;
+  --status-expired-soft: #FBEAF1;
+  --status-expired-ink: #9C1048;
+  --status-expired-border: #F3C9DA;
 
   --status-frozen: #3B4990;
   --status-frozen-soft: #EEF1FB;
   --status-frozen-ink: #2C3770;
   --status-frozen-border: #C7D2FE;
 
-  --status-closed-soft: #F3EEF5;
-  --status-closed-ink: #5B4362;
-  --status-closed-border: #E0D3E6;
+  --status-closed-soft: #EFEEEC;
+  --status-closed-ink: #3D3D40;
+  --status-closed-border: #DDDAD5;
 
-  /* Shadows — Soft pink-tinted depth */
-  --shadow-xs: 0 1px 2px rgba(42, 16, 48, 0.06);
-  --shadow-card: 0 1px 3px rgba(42, 16, 48, 0.06), 0 8px 24px -16px rgba(216, 27, 96, 0.18);
-  --shadow-elevated: 0 12px 32px -12px rgba(42, 16, 48, 0.16), 0 2px 6px rgba(42, 16, 48, 0.06);
-  --shadow-nav: 0 -4px 20px rgba(42, 16, 48, 0.07);
-  --focus-ring: 0 0 0 3px rgba(216, 27, 96, 0.25);
+  /* Disabled controls: neutral, so they read as "not ready" rather than broken */
+  --disabled-bg: #EFEEEC;
+  --disabled-ink: #5C5C61;
+
+/* Shadows — Soft pink-tinted depth */
+  --shadow-xs: 0 1px 2px rgba(20, 20, 20, 0.08);
+  --shadow-card: none;          /* cards are drawn by their hairline alone */
+  --shadow-elevated: 0 16px 40px -16px rgba(20, 20, 20, 0.28), 0 2px 6px rgba(20, 20, 20, 0.06);
+  --shadow-nav: none;
+  --focus-ring: 0 0 0 3px rgba(20, 20, 20, 0.18);
 
   /* Radii & Layout */
   --radius-xs: 8px;
-  --radius-sm: 10px;
-  --radius-input: 12px;
+  --radius-sm: 12px;
+  --radius-input: 14px;
   --radius-card: 20px;
   --radius-pill: 999px;
   --shell-max-width: 540px;
@@ -75,15 +88,16 @@
   --touch-min: 44px;
 
   /* Typography */
-  --font-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --text-xs: 12px;
   --text-sm: 14px;
   --text-base: 16px;
   --text-lg: 18px;
-  --text-xl: 22px;
-  --text-2xl: 26px;
-  --text-3xl: 32px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --text-3xl: 40px;
+  --text-4xl: 56px;            /* the day's money */
   --leading-tight: 1.15;
   --leading-normal: 1.45;
 
