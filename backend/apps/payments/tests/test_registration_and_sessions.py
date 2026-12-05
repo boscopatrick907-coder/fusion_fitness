@@ -176,3 +176,17 @@ def test_period_plan_still_needs_a_duration(mm, subscription_service):
     res = mm.post("/api/v1/plans", {"service": subscription_service.id, "name": "Monthly", "price": 15000},
                   format="json")
     assert res.status_code == 400
+
+
+def test_app_can_show_the_fee_before_confirming(mm, new_member, plan, fee):
+    # The fee amount comes with the logged-in user; each member says whether they paid it.
+    assert mm.get("/api/v1/auth/me").json()["organization"]["registration_fee"] == 5000
+    assert mm.get(f"/api/v1/members/{new_member.id}").json()["registration_paid_on"] is None
+    sell(mm, new_member, plan)
+    assert mm.get(f"/api/v1/members/{new_member.id}").json()["registration_paid_on"] is not None
+
+
+def test_registration_date_cannot_be_set_from_the_app(mm, new_member, fee):
+    mm.patch(f"/api/v1/members/{new_member.id}", {"registration_paid_on": "2026-01-01"}, format="json")
+    new_member.refresh_from_db()
+    assert new_member.registration_paid_on is None

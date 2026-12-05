@@ -24,6 +24,7 @@ class MemberSerializer(serializers.ModelSerializer):
             "phone",
             "photo",
             "qr_token",
+            "registration_paid_on",
             "created_by",
             "created_at",
             "updated_at",
