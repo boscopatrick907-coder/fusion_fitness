@@ -377,4 +377,20 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     await user.click(within(dialog).getByRole("button", { name: /confirm cancellation/i }));
     expect(await screen.findByText("Payment cancelled")).toBeInTheDocument();
   });
+
+  it("shows the registration fee and the full total before a first subscription is confirmed", async () => {
+    const user = userEvent.setup();
+    const withFee = { ...mockUsers.service_manager,
+                      organization: { ...mockUsers.service_manager.organization, registration_fee: 5000 } };
+    // The app refreshes the user from the server on load: the server says there is a fee.
+    server.use(http.get("/api/v1/auth/me", () => HttpResponse.json(withFee)));
+    act(() => {
+      useSessionStore.getState().setSession("mock-token-service_manager", withFee, "2026-12-07T10:00:00Z");
+    });
+    renderApp("/payments/new");
+    await user.click(await screen.findByRole("button", { name: /brice moukoko/i }));
+    await screen.findByText(/new subscription starting today/i);
+    expect(screen.getByTestId("registration-fee-line")).toHaveTextContent(/registration \(first time only\)\s*5 000 fcfa/i);
+    expect(screen.getByText("20 000 FCFA")).toBeInTheDocument();
+  });
 });

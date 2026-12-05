@@ -131,7 +131,13 @@ export default function DoorSales({ service }) {
       {sessionPlans.length ? (
         <div className={styles.tiles}>
           {sessionPlans.map((plan) => (
-            <button key={plan.id} type="button" className={styles.tile} onClick={() => setSelling(plan)}>
+            <button
+              key={plan.id}
+              type="button"
+              className={styles.tile}
+              aria-label={`${plan.name}, ${formatFCFA(plan.price)}`}
+              onClick={() => setSelling(plan)}
+            >
               <span className={styles.tileName}>{plan.name}</span>
               <span className={styles.tilePrice}>{formatAmount(plan.price)}</span>
             </button>

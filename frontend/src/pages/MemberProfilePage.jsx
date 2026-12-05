@@ -21,7 +21,7 @@ import {
   useRenewSubscription,
   useSubscriptions,
 } from "../api/subscriptions.js";
-import { canWriteMembers, canWriteSubscriptions } from "../auth/roles.js";
+import { canWriteMembers, canWriteSubscriptions, isCoach } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import MemberFormModal from "../components/MemberFormModal.jsx";
 import {
@@ -209,9 +209,11 @@ export default function MemberProfilePage() {
     { member: id },
     { enabled: Boolean(member) }
   );
+  // Coaches never see money: no payment history for them (the server refuses it too).
+  const showPayments = !isCoach(user);
   const paymentsQuery = usePayments(
     { member: id },
-    { enabled: Boolean(member) }
+    { enabled: Boolean(member) && showPayments }
   );
   const plansQuery = usePlans({ active: true });
 
@@ -417,6 +419,7 @@ export default function MemberProfilePage() {
             )}
           </Card>
 
+          {showPayments ? (
           <Card padding="md" className={styles.placeholderCard}>
             <div className={styles.placeholderHeader}>
               <CreditCard size={18} aria-hidden="true" />
@@ -437,7 +440,12 @@ export default function MemberProfilePage() {
                     <li key={payment.id} className={styles.paymentRow}>
                       <div className={styles.subInfo}>
                         <p className={styles.subTitle}>
-                          {payment.service_name || "—"} ·{" "}
+                          {payment.kind === "registration"
+                            ? t("payments.kinds.registration")
+                            : payment.kind === "session"
+                              ? `${payment.service_name} · ${t("payments.kinds.session")}`
+                              : payment.service_name || "—"}{" "}
+                          ·{" "}
                           {t(`payments.methods.${payment.method}`)}
                         </p>
                         <div className={styles.metaRow}>
@@ -479,6 +487,7 @@ export default function MemberProfilePage() {
               </ul>
             )}
           </Card>
+          ) : null}
 
           {/* The QR pass is shown on demand: staff open a profile to renew or
               check payments far more often than to show the code. */}

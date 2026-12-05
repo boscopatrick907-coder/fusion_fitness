@@ -102,7 +102,7 @@ describe("LoginPage", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" })
+      await screen.findByRole("heading", { name: /^good (morning|afternoon|evening)/i })
     ).toBeInTheDocument();
 
     const nav = screen.getByRole("navigation", { name: /primary navigation/i });
@@ -217,7 +217,7 @@ describe("LoginPage", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" })
+      await screen.findByRole("heading", { name: /^good (morning|afternoon|evening)/i })
     ).toBeInTheDocument();
     expect(getLoginCallCount()).toBe(2);
     expect(useSessionStore.getState().user.organization).toEqual({
@@ -285,7 +285,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Check-in" })
+      await screen.findByRole("heading", { name: "Accueil" })
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: /primary navigation/i });
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
@@ -320,7 +320,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Check-in" })
+      await screen.findByRole("heading", { name: "Accueil" })
     ).toBeInTheDocument();
   });
 
@@ -350,7 +350,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "Check-in" })
+      await screen.findByRole("heading", { name: "Accueil" })
     ).toBeInTheDocument();
     expect(useSessionStore.getState().user).toEqual(mockUsers.service_manager);
   });
@@ -389,7 +389,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     renderApp("/dashboard");
 
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" })
+      await screen.findByRole("heading", { name: /^good (morning|afternoon|evening)/i })
     ).toBeInTheDocument();
     expect(useSessionStore.getState().token).toBe("mock-token-owner");
     expect(useSessionStore.getState().user).toEqual(mockUsers.owner);
@@ -415,7 +415,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: "Back to home" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Check-in" })
+      await screen.findByRole("heading", { name: "Accueil" })
     ).toBeInTheDocument();
   });
 
@@ -470,7 +470,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: "Back to home" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" })
+      await screen.findByRole("heading", { name: /^good (morning|afternoon|evening)/i })
     ).toBeInTheDocument();
   });
 

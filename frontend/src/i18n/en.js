@@ -253,6 +253,9 @@ const en = {
     roleOwner: "Owner",
     roleMainManager: "Main Manager",
     roleServiceManager: "Service Manager",
+    roleCoach: "Coach",
+    roleLabel: "Account type",
+    coachHint: "A coach sees their discipline's members and checks them in. Never money.",
     filterAllRoles: "All roles",
     filterAllStatus: "All statuses",
     filterActive: "Active",
@@ -342,6 +345,13 @@ const en = {
     noteLabel: "Note",
     statusLabel: "Status",
     recordedByLabel: "Recorded by",
+    visitor: "Visitor",
+    kinds: {
+      subscription: "Subscription",
+      registration: "Registration fee",
+      session: "single session",
+      rental: "Rental",
+    },
     methodsShort: {
       cash: "Cash",
       mtn_momo: "MoMo",
@@ -401,6 +411,7 @@ const en = {
       "Existing subscription found — this will renew and extend until {{date}}.",
     newSubNotice:
       "New subscription starting today — valid until {{date}}.",
+    registrationFeeLine: "Registration (first time only)",
     totalToCollect: "Total to collect",
     confirmSale: "Confirm & record payment",
     confirmRenewal: "Confirm renewal & payment",

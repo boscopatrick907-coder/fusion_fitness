@@ -140,13 +140,14 @@ Use pagination, consistent error format `{code, message, details}`, and OpenAPI 
 - No secrets in the repo. Provide `.env.example`.
 - Validate all input server-side. Never trust the client for role, gym or price.
 
-## 13. UI design system (pink and white)
-- Tokens: background `#FFFAFB`, surface `#FFFFFF`, primary raspberry `#D81B60`, soft rose `#FCE4EC`, text plum `#2A1030`, muted mauve `#8A7390`, gold accent `#E8B04A`. Status: green (active), amber (expiring soon), coral red (expired).
-- Typography: heavy condensed uppercase for titles and big numbers, clean sans for body.
-- Shapes: 20px rounded cards, soft pink-tinted shadows, pill buttons and chips, large tap targets (mobile first, 390px).
-- Define tokens once as CSS variables. All pages share the same components.
-- Screens: Login, Owner dashboard, Members list, Member profile, Check-in, Daily sales, Services and plans, Staff, Payments.
-- Accessibility: readable contrast, labels on inputs, keyboard focus visible.
+## 13. UI design system: Encre & Framboise
+*(Chosen with the client in December 2026 from five directions; replaces the earlier pink-and-white brief. Concept page: claude.ai artifact "Fusion Fitness redesign concepts", row "E, refined".)*
+- **Colour:** ink `#141414` on paper `#F8F7F5`, white cards with hairline borders `#E7E5E1`. Raspberry `#C2185B` means "do this": **one** raspberry button per screen (Check in, Confirm). Ink buttons record or save; outlined buttons are the alternatives. Status: green (days left), amber (ending soon), raspberry (expired), always said in words too.
+- **One gradient**, ink to raspberry glowing from the top-right corner, used only for the day's money on the dashboard.
+- **Typography:** Instrument Serif (one weight, never bold) for money, names and greetings; Geist for the interface. Sentence case, no capital-letter labels. Amounts use aligned figures. Both fonts are served with the app.
+- **Shapes:** 14px buttons (not pills), 20px cards, sections that open with a fine ink rule, rows split by hairlines (never boxes inside boxes). Segmented switches for choices (method, scan/search). Large tap targets, mobile first (390px).
+- **Navigation:** Accueil (the door), Members, Caisse (money), Dashboard, More. Coach: Accueil and Members only.
+- Tokens are defined once in `frontend/src/styles/tokens.css`. Accessibility: every text colour passes 4.5:1, labels on inputs, one visible focus ring.
 
 ## 14. Build order and acceptance criteria
 1. **Foundation:** Django project, settings split, Postgres via `DATABASE_URL`, users and roles, login, audit log base, health endpoint, tests.

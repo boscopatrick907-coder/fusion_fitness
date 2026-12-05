@@ -54,7 +54,7 @@ describe("App & DesignSystemPage", () => {
 
     renderApp("/dashboard");
 
-    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /^good (morning|afternoon|evening)/i })).toBeInTheDocument();
     expect(screen.getByText("Douala Akwa Flagship")).toBeInTheDocument();
   });
 

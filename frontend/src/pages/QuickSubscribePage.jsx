@@ -16,6 +16,7 @@ import {
   useSellSubscription,
   useSubscriptions,
 } from "../api/subscriptions.js";
+import { useSessionStore } from "../auth/sessionStore.js";
 import MemberFormModal from "../components/MemberFormModal.jsx";
 import {
   Button,
@@ -50,7 +51,9 @@ export default function QuickSubscribePage() {
   const [selectedServiceId, setSelectedServiceId] = useState(null);
   const [selectedPlanId, setSelectedPlanId] = useState(null);
   const [selectedMethod, setSelectedMethod] = useState("cash");
-  const [isNewMemberOpen, setIsNewMemberOpen] = useState(false);
+  // "New member" at Accueil opens straight onto the registration form.
+  const [isNewMemberOpen, setIsNewMemberOpen] = useState(searchParams.get("new") === "1");
+  const registrationFee = Number(useSessionStore((state) => state.user?.organization?.registration_fee) || 0);
   const [submitError, setSubmitError] = useState("");
   const [receipt, setReceipt] = useState(null);
 
@@ -90,7 +93,8 @@ export default function QuickSubscribePage() {
   }, [services, selectedServiceId]);
 
   const servicePlans = useMemo(
-    () => allPlans.filter((plan) => plan.service === activeServiceId),
+    // Session prices are sold at Accueil, not as subscriptions.
+    () => allPlans.filter((plan) => plan.service === activeServiceId && plan.kind !== "session"),
     [allPlans, activeServiceId]
   );
 
@@ -120,6 +124,10 @@ export default function QuickSubscribePage() {
     : "";
 
   const isPending = sellMutation.isPending || renewMutation.isPending;
+  // Shown before confirming; the server decides and charges it (once per member, ever).
+  const feeDue = Boolean(
+    registrationFee && selectedMember && !existingSubscription && !selectedMember.registration_paid_on
+  );
   const canConfirm = Boolean(selectedMember && chosenPlan && !isPending);
 
   async function handleConfirm() {
@@ -148,6 +156,8 @@ export default function QuickSubscribePage() {
         member: selectedMember,
         subscription: result.subscription,
         payment: result.payment,
+        registration: result.registration_payment || null,
+        total: result.total ?? result.payment.amount,
         plan: chosenPlan,
       });
       addToast({
@@ -187,7 +197,7 @@ export default function QuickSubscribePage() {
           </div>
           <h2 className={styles.stepTitle}>{t("subscriptions.receiptTitle")}</h2>
           <div className={styles.receiptAmount}>
-            {formatFCFA(receipt.payment.amount)}
+            {formatFCFA(receipt.total ?? receipt.payment.amount)}
           </div>
           <StatusChip status={receipt.subscription.state || "active"} />
           <p className={styles.receiptMeta}>
@@ -423,13 +433,27 @@ export default function QuickSubscribePage() {
             ) : null}
 
             {chosenPlan ? (
-              <div className={styles.totalRow}>
-                <span className={styles.totalLabel}>
-                  {t("subscriptions.totalToCollect")}
-                </span>
-                <span className={styles.totalAmount}>
-                  {formatFCFA(chosenPlan.price)}
-                </span>
+              <div className={styles.totalBlock}>
+                {feeDue ? (
+                  <>
+                    <div className={styles.totalLine}>
+                      <span>{chosenPlan.name}</span>
+                      <span>{formatFCFA(chosenPlan.price)}</span>
+                    </div>
+                    <div className={styles.totalLine} data-testid="registration-fee-line">
+                      <span>{t("subscriptions.registrationFeeLine")}</span>
+                      <span>{formatFCFA(registrationFee)}</span>
+                    </div>
+                  </>
+                ) : null}
+                <div className={styles.totalRow}>
+                  <span className={styles.totalLabel}>
+                    {t("subscriptions.totalToCollect")}
+                  </span>
+                  <span className={styles.totalAmount}>
+                    {formatFCFA(chosenPlan.price + (feeDue ? registrationFee : 0))}
+                  </span>
+                </div>
               </div>
             ) : null}
 

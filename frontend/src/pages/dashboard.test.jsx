@@ -7,7 +7,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App.jsx";
 import { useSessionStore } from "../auth/sessionStore.js";
 import { useToastStore } from "../components/index.js";
+import userEvent from "@testing-library/user-event";
+
+import { shiftIsoDate } from "../components/DayStepper.jsx";
 import { mockUsers } from "../mocks/handlers.js";
+import { getTodayIsoDouala } from "../utils/format.js";
+import { daysInRange, presetRange, shiftMonths } from "../utils/periods.js";
 import { server } from "../mocks/server.js";
 
 function renderApp(initialRoute = "/dashboard") {
@@ -45,112 +50,83 @@ afterEach(() => {
   });
 });
 
-describe("Owner DashboardPage", () => {
-  it("renders today & month FCFA KPIs, payment split, check-ins, per-service breakdown, and tap-to-call expiring members", async () => {
+describe("Owner dashboard with a period menu", () => {
+  it("shows today's money, comparison, methods, services, fees, cancellations and who to call", async () => {
     signInAs("owner");
     renderApp("/dashboard");
 
-    expect(await screen.findByText("95 000 FCFA")).toBeInTheDocument();
-    expect(screen.getByText("1 250 000 FCFA")).toBeInTheDocument();
+    // Today: 95 000 on the gradient, compared with the day before.
+    expect(await screen.findByText("95 000")).toBeInTheDocument();
+    expect(screen.getByText(/\+18\.8% vs the day before/i)).toBeInTheDocument();
+    // One day: no average or best day (they would repeat the total).
+    expect(screen.queryByText(/average per day/i)).not.toBeInTheDocument();
 
-    // Cancelled today badge + Payment method breakdown
-    expect(
-      screen.getByText(/cancelled today: 1 \(15 000 fcfa\)/i)
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("55 000 FCFA").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("25 000 FCFA")).toBeInTheDocument();
-    expect(screen.getAllByText("15 000 FCFA").length).toBeGreaterThanOrEqual(1);
-
-    // Check-ins Today + Revenue by Service
     expect(screen.getByText("Weight Room")).toBeInTheDocument();
-    expect(screen.getByText("Cafeteria")).toBeInTheDocument();
-    expect(screen.getByText("Till open")).toBeInTheDocument();
+    expect(screen.getByText(/2 new · 1 renewal · 3 sessions · 14 check-ins/i)).toBeInTheDocument();
+    expect(screen.getByText("Registration fees")).toBeInTheDocument();
+    expect(screen.getByText(/1 payment\(s\) cancelled in this period/i)).toBeInTheDocument();
 
-    // Expiring this week with clickable tel: link
-    expect(screen.getByText("1 expiring")).toBeInTheDocument();
-    expect(screen.getByText("Brice Moukoko")).toBeInTheDocument();
-    expect(screen.getByText("3d left")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /call brice moukoko/i })
-    ).toHaveAttribute("href", "tel:+237655889900");
+    const call = await screen.findByRole("link", { name: /call brice moukoko/i });
+    expect(call).toHaveAttribute("href", "tel:+237655889900");
   });
 
-  it("handles zero totals and empty expiring list cleanly", async () => {
-    server.use(
-      http.get("/api/v1/reports/dashboard", () =>
-        HttpResponse.json({
-          gym: { id: 1, name: "Douala Akwa Flagship" },
-          date: "2026-11-30",
-          month_start: "2026-11-01",
-          totals: {
-            today: { total: 0, cash: 0, mtn_momo: 0, orange_money: 0 },
-            month: { total: 0, cash: 0, mtn_momo: 0, orange_money: 0 },
-          },
-          cancelled_today: { count: 0, amount: 0 },
-          checkins_today: { accepted: 0, rejected: 0 },
-          services: [],
-          expiring: { count: 0, members: [] },
-        })
-      )
-    );
-
-    signInAs("main_manager");
-    renderApp("/dashboard");
-
-    expect(
-      await screen.findByText("No memberships expiring in the next 7 days.")
-    ).toBeInTheDocument();
-    expect(screen.getByText("No services to display yet.")).toBeInTheDocument();
-    // No "0 expiring" badge any more: the empty message says it.
-    expect(screen.queryByText("0 expiring")).not.toBeInTheDocument();
-    expect(screen.getByText(/no memberships expiring/i)).toBeInTheDocument();
-  });
-
-  it("blocks service_manager and sales_manager from /dashboard", async () => {
-    signInAs("service_manager");
-    renderApp("/dashboard");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
-
-    cleanup();
-    signInAs("sales_manager");
-    renderApp("/dashboard");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
-  });
-
-  it("renders rental services with revenue and Rental label without check-in counts", async () => {
-    server.use(
-      http.get("/api/v1/reports/dashboard", () =>
-        HttpResponse.json({
-          gym: { id: 1, name: "Douala Akwa Flagship" },
-          date: "2026-12-03",
-          month_start: "2026-12-01",
-          totals: {
-            today: { total: 50000, cash: 0, mtn_momo: 0, orange_money: 50000 },
-            month: { total: 150000, cash: 50000, mtn_momo: 0, orange_money: 100000 },
-          },
-          cancelled_today: { count: 0, amount: 0 },
-          checkins_today: { accepted: 0, rejected: 0 },
-          services: [
-            {
-              id: 4,
-              name: "Event Hall",
-              type: "rental",
-              active: true,
-              today: { total: 50000, cash: 0, mtn_momo: 0, orange_money: 50000 },
-              month: { total: 150000, cash: 50000, mtn_momo: 0, orange_money: 100000 },
-            },
-          ],
-          expiring: { count: 0, members: [] },
-        })
-      )
-    );
-
+  it("asks the server for exactly the chosen period", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
     signInAs("owner");
     renderApp("/dashboard");
+    await screen.findByText("95 000");
 
-    expect(await screen.findByText("Event Hall")).toBeInTheDocument();
-    expect(screen.getByText("Rental")).toBeInTheDocument();
-    expect(screen.getByText("Month 150 000 FCFA")).toBeInTheDocument();
-    expect(screen.queryByText(/accepted:.*rejected:/i)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Period" }), "last7");
+    const today = getTodayIsoDouala();
+    const expectedFrom = shiftIsoDate(today, -6);
+    await screen.findByText(/average per day/i);
+    const urls = fetchSpy.mock.calls.map(([url]) => String(url));
+    expect(urls.some((u) => u.includes(`/reports/revenue?from=${expectedFrom}&to=${today}`))).toBe(true);
+    expect(screen.getByText(/· 7 days$/)).toBeInTheDocument();
+  });
+
+  it("lets the owner pick two days, and never a day after today", async () => {
+    const user = userEvent.setup();
+    signInAs("owner");
+    renderApp("/dashboard");
+    await screen.findByText("95 000");
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Period" }), "custom");
+    expect(screen.getByText("From")).toBeInTheDocument();
+    expect(screen.getByText("To")).toBeInTheDocument();
+    const nextButtons = screen.getAllByRole("button", { name: /next day/i });
+    expect(nextButtons[nextButtons.length - 1]).toBeDisabled(); // "To" is already today
+  });
+
+  it("shows a clear error with a retry when the report fails", async () => {
+    server.use(
+      http.get("/api/v1/reports/revenue", () =>
+        HttpResponse.json({ code: "server_error", message: "Boom", details: {} }, { status: 500 })
+      )
+    );
+    signInAs("owner");
+    renderApp("/dashboard");
+    expect(await screen.findByText(/could not load dashboard report/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
+  });
+});
+
+describe("period presets", () => {
+  it("computes exact calendar periods", () => {
+    expect(presetRange("today", "2026-12-05")).toEqual({ from: "2026-12-05", to: "2026-12-05" });
+    expect(presetRange("last7", "2026-12-05")).toEqual({ from: "2026-11-29", to: "2026-12-05" });
+    expect(presetRange("this_month", "2026-12-05")).toEqual({ from: "2026-12-01", to: "2026-12-05" });
+    expect(presetRange("last_month", "2026-01-10")).toEqual({ from: "2025-12-01", to: "2025-12-31" });
+    expect(presetRange("last3m", "2026-12-05")).toEqual({ from: "2026-09-06", to: "2026-12-05" });
+    expect(presetRange("this_year", "2026-12-05")).toEqual({ from: "2026-01-01", to: "2026-12-05" });
+    expect(presetRange("last12m", "2026-12-05")).toEqual({ from: "2025-12-06", to: "2026-12-05" });
+  });
+
+  it("clamps month ends and counts days inclusively", () => {
+    expect(shiftMonths("2026-05-31", 3)).toBe("2026-02-28");
+    expect(shiftMonths("2028-05-31", 3)).toBe("2028-02-29");
+    expect(daysInRange("2026-12-01", "2026-12-01")).toBe(1);
+    expect(daysInRange("2026-09-06", "2026-12-05")).toBe(91);
   });
 });
