@@ -169,7 +169,7 @@ Member-facing app and rotating QR, reminders by SMS or WhatsApp, real mobile-mon
 - Whether the owner can edit data or only view reports.
 - ~~Hosting provider and region~~: Render + Neon, both Frankfurt; free plans for the pilot, paid when live (Dec 2026, `docs/DEPLOYMENT.md`).
 - ~~Backup destination~~: Google Drive, nightly, encrypted (Dec 2026, `docs/RUNBOOK.md`).
-- ~~Gym name~~: the first gym is **Borne 15** (organization Fusion Fitness; created as "TKC" by mistake, fix with `manage.py rename_gym --from "TKC" --to "Borne 15"`). Logo and other branding assets: still open.
+- ~~Gym name~~: the first gym is **Borne 15** (organization Fusion Fitness; created as "TKC" by mistake; migration `organizations/0003` renames it on deploy, `manage.py rename_gym` does the same by hand). Logo and other branding assets: still open.
 
 ## 17. How to work with me
 - Start with step 1 of the build order. Propose the plan, then implement.
