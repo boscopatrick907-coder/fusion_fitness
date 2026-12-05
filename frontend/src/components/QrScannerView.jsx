@@ -15,15 +15,21 @@ export default function QrScannerView({
   active = true,
   onScan,
   onFallbackToSearch,
+  onNoCamera,
 }) {
   const videoRef = useRef(null);
   const onScanRef = useRef(onScan);
+  const onNoCameraRef = useRef(onNoCamera);
   const lastScanRef = useRef({ value: "", time: 0 });
   const [cameraError, setCameraError] = useState("");
 
   useEffect(() => {
     onScanRef.current = onScan;
   }, [onScan]);
+
+  useEffect(() => {
+    onNoCameraRef.current = onNoCamera;
+  }, [onNoCamera]);
 
   useEffect(() => {
     if (!active) {
@@ -41,6 +47,9 @@ export default function QrScannerView({
 
         if (!hasCamera || !videoRef.current) {
           setCameraError(t("checkin.cameraUnavailable"));
+          // A phone or computer with no camera at all: let the page go
+          // straight to name search instead of showing this error first.
+          onNoCameraRef.current?.();
           return;
         }
 
