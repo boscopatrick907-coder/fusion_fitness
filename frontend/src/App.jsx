@@ -210,7 +210,7 @@ export default function App() {
           path="/checkin"
           element={
             <RequireRole
-              allowedRoles={[ROLES.MAIN_MANAGER, ROLES.SERVICE_MANAGER]}
+              allowedRoles={[ROLES.MAIN_MANAGER, ROLES.SERVICE_MANAGER, ROLES.COACH]}
               allowSalesOnly={false}
             >
               <CheckInPage />
@@ -226,6 +226,7 @@ export default function App() {
                 ROLES.OWNER,
                 ROLES.MAIN_MANAGER,
                 ROLES.SERVICE_MANAGER,
+                ROLES.COACH,
               ]}
               allowSalesOnly={false}
             >
@@ -242,6 +243,7 @@ export default function App() {
                 ROLES.OWNER,
                 ROLES.MAIN_MANAGER,
                 ROLES.SERVICE_MANAGER,
+                ROLES.COACH,
               ]}
               allowSalesOnly={false}
             >

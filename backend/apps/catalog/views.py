@@ -4,7 +4,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 
 from apps.accounts.models import User
-from apps.accounts.permissions import IsMainManager, IsOwnerOrMainManager, IsStaff
+from apps.accounts.permissions import IsMainManager, IsOwnerOrMainManager, IsStaffOrCoach
 from apps.audit.models import AuditLog
 from apps.audit.services import record, snapshot
 from apps.core.exceptions import ApiError
@@ -29,7 +29,7 @@ class ServiceListCreateView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == "POST":
             return [IsMainManager()]
-        return [IsStaff()]
+        return [IsStaffOrCoach()]
 
     def get_queryset(self):
         qs = services_for(self.request.user).select_related("gym")
@@ -53,14 +53,20 @@ class ServiceListCreateView(generics.ListCreateAPIView):
             name=serializer.validated_data["name"],
             type=serializer.validated_data["type"],
         )
+        service.includes.set(serializer.validated_data["includes_objs"])
         record(
             user=request.user,
             action=AuditLog.Action.CREATE,
             instance=service,
-            after=snapshot(service),
+            after=_service_snapshot(service),
             gym=service.gym,
         )
         return Response(ServiceSerializer(service).data, status=status.HTTP_201_CREATED)
+
+
+def _service_snapshot(service):
+    """Audit snapshot including which doors a combo opens (a many-to-many the plain snapshot skips)."""
+    return {**snapshot(service), "includes": sorted(service.includes.values_list("pk", flat=True))}
 
 
 class ServiceDetailView(generics.RetrieveUpdateAPIView):
@@ -70,7 +76,7 @@ class ServiceDetailView(generics.RetrieveUpdateAPIView):
     def get_permissions(self):
         if self.request.method == "PATCH":
             return [IsMainManager()]
-        return [IsStaff()]
+        return [IsStaffOrCoach()]
 
     def get_queryset(self):
         return services_for(self.request.user).select_related("gym")
@@ -81,15 +87,18 @@ class ServiceDetailView(generics.RetrieveUpdateAPIView):
         serializer = ServiceUpdateSerializer(instance=service, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
 
-        before = snapshot(service)
+        before = _service_snapshot(service)
         was_active = service.active
         for field in ("name", "active"):
             if field in serializer.validated_data:
                 setattr(service, field, serializer.validated_data[field])
         service.save()
+        if "includes_objs" in serializer.validated_data:
+            service.includes.set(serializer.validated_data["includes_objs"])
 
         action = AuditLog.Action.DEACTIVATE if (was_active and not service.active) else AuditLog.Action.UPDATE
-        record(user=request.user, action=action, instance=service, before=before, after=snapshot(service), gym=service.gym)
+        record(user=request.user, action=action, instance=service, before=before,
+               after=_service_snapshot(service), gym=service.gym)
         return Response(ServiceSerializer(service).data)
 
 
@@ -99,7 +108,7 @@ class PlanListCreateView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == "POST":
             return [IsMainManager()]
-        return [IsStaff()]
+        return [IsStaffOrCoach()]
 
     def get_queryset(self):
         qs = Plan.objects.filter(service__in=services_for(self.request.user)).select_related("service", "service__gym")
@@ -121,6 +130,7 @@ class PlanListCreateView(generics.ListCreateAPIView):
         plan = Plan.objects.create(
             service=serializer.validated_data["service_obj"],
             name=serializer.validated_data["name"],
+            kind=serializer.validated_data["kind"],
             duration_days=serializer.validated_data["duration_days"],
             price=serializer.validated_data["price"],
         )
@@ -141,7 +151,7 @@ class PlanDetailView(generics.RetrieveUpdateAPIView):
     def get_permissions(self):
         if self.request.method == "PATCH":
             return [IsOwnerOrMainManager()]
-        return [IsStaff()]
+        return [IsStaffOrCoach()]
 
     def get_queryset(self):
         return Plan.objects.filter(service__in=services_for(self.request.user)).select_related(

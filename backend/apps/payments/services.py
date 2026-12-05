@@ -69,7 +69,7 @@ def record_rental_payment(*, user, service, amount, method, customer_name,
     try:
         with transaction.atomic():
             payment = Payment.objects.create(
-                gym=service.gym, service=service, amount=amount, method=method,
+                gym=service.gym, service=service, kind=Payment.Kind.RENTAL, amount=amount, method=method,
                 customer_name=customer_name, customer_phone=customer_phone,
                 event_date=event_date, note=note, recorded_by=user, client_uuid=client_uuid,
             )
@@ -77,6 +77,54 @@ def record_rental_payment(*, user, service, amount, method, customer_name,
                    after=snapshot(payment), gym=payment.gym)
     except IntegrityError:
         # Two copies of the same request at the same moment: the other one won.
+        existing = replay_or_conflict() if client_uuid else None
+        if existing is None:
+            raise
+        return existing
+    return payment
+
+
+def sell_session(*, user, plan, method, member=None, customer_name="", customer_phone="", client_uuid=None):
+    """
+    One visit today, paid at the door (the "séance"): no subscription, no
+    registration fee, and the visitor's name is optional (decided with the
+    client, Dec 2026). The price comes from the plan, never from the app.
+    """
+    from apps.catalog.models import Plan
+
+    service = plan.service
+    if plan.kind != Plan.Kind.SESSION:
+        raise ApiError("plan_not_session", _("This plan is a subscription, not a single session."), status_code=400)
+    if not plan.active or not service.active:
+        raise ApiError("plan_inactive", _("This price is no longer on sale."), status_code=400)
+    if not services_for(user).filter(pk=service.pk).exists():
+        raise ApiError("not_your_service", _("You do not manage this service."), status_code=403)
+    if member is not None and member.gym_id != service.gym_id:
+        raise ApiError("member_other_gym", _("This member is registered at another gym."), status_code=400)
+    if member is not None and not customer_name:
+        customer_name = member.name
+
+    def replay_or_conflict():
+        existing = find_replay(user=user, client_uuid=client_uuid)
+        if existing and (existing.kind != Payment.Kind.SESSION or existing.plan_price_snapshot != plan.price
+                         or existing.service_id != service.id):
+            raise idempotency_mismatch()
+        return existing
+
+    existing = replay_or_conflict()
+    if existing:
+        return existing
+    try:
+        with transaction.atomic():
+            payment = Payment.objects.create(
+                gym=service.gym, service=service, member=member, kind=Payment.Kind.SESSION,
+                amount=plan.price, plan_price_snapshot=plan.price, method=method,
+                customer_name=customer_name, customer_phone=customer_phone,
+                recorded_by=user, client_uuid=client_uuid,
+            )
+            record(user=user, action=AuditLog.Action.CREATE, instance=payment,
+                   after=snapshot(payment), gym=payment.gym)
+    except IntegrityError:
         existing = replay_or_conflict() if client_uuid else None
         if existing is None:
             raise
@@ -141,6 +189,22 @@ def _undo_subscription_days(*, user, payment):
     return sub
 
 
+def _undo_registration(*, user, payment):
+    from apps.members.models import Member
+
+    member = Member.objects.select_for_update().get(pk=payment.member_id)
+    still_paid = Payment.objects.filter(
+        member=member, kind=Payment.Kind.REGISTRATION, status=Payment.Status.VALID
+    ).exclude(pk=payment.pk).exists()
+    if still_paid or member.registration_paid_on is None:
+        return
+    before = snapshot(member)
+    member.registration_paid_on = None
+    member.save(update_fields=["registration_paid_on", "updated_at"])
+    record(user=user, action=AuditLog.Action.UPDATE, instance=member, before=before,
+           after=snapshot(member), gym=member.gym)
+
+
 def cancel_payment(*, user, payment_id, reason):
     """
     Rule 6: a payment is never deleted. Cancelling keeps it, marks it cancelled,
@@ -159,6 +223,9 @@ def cancel_payment(*, user, payment_id, reason):
         if payment.subscription_id:
             # Decide the subscription change first, while this payment still counts as valid.
             _undo_subscription_days(user=user, payment=payment)
+        if payment.kind == Payment.Kind.REGISTRATION:
+            # The fee was taken back, so the member owes it again with their next new subscription.
+            _undo_registration(user=user, payment=payment)
         before = snapshot(payment)
         payment.status = Payment.Status.CANCELLED
         payment.cancel_reason = reason

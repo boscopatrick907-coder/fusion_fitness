@@ -35,6 +35,15 @@ export const mockUsers = {
     gyms: [{ id: 1, name: "Douala Akwa Flagship", city: "Douala" }],
     services: [{ id: 3, name: "Cafeteria", type: "daily_sales" }],
   },
+  coach: {
+    id: 6,
+    name: "Coach Ebogo",
+    phone: "+237690000005",
+    role: "coach",
+    organization: { id: 1, name: "Fusion Fitness" },
+    gyms: [{ id: 1, name: "Douala Akwa Flagship", city: "Douala" }],
+    services: [{ id: 1, name: "Weight Room", type: "subscription" }],
+  },
   member: {
     id: 5,
     name: "Alain Eto'o",
@@ -51,6 +60,7 @@ const TOKEN_TO_USER = {
   "mock-token-main_manager": mockUsers.main_manager,
   "mock-token-service_manager": mockUsers.service_manager,
   "mock-token-sales_manager": mockUsers.sales_manager,
+  "mock-token-coach": mockUsers.coach,
 };
 
 const PHONE_TO_ACCOUNT = {
@@ -2107,6 +2117,48 @@ export const handlers = [
     };
     mockDailySales[index] = updated;
     return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.get("/api/v1/reports/revenue", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+    if (auth.user.role === "coach") {
+      return HttpResponse.json({ code: "forbidden", message: "No money for coaches.", details: {} }, { status: 403 });
+    }
+    const url = new URL(request.url);
+    const from = url.searchParams.get("from");
+    const to = url.searchParams.get("to");
+    if (!from || !to || from > to) {
+      return HttpResponse.json({ code: "validation_error", message: "Choose a period.", details: {} }, { status: 400 });
+    }
+    // Same shape as the server: one bar per day for short periods.
+    const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000) + 1;
+    const series = Array.from({ length: Math.min(days, 31) }, (_, i) => {
+      const day = addDaysIso(from, i);
+      return { start: day, end: day, total: i === Math.min(days, 31) - 1 ? 95000 : 40000 };
+    });
+    const total = series.reduce((sum, b) => sum + b.total, 0);
+    return HttpResponse.json({
+      gym: { id: 1, name: "Douala Akwa Flagship" },
+      from, to, days, granularity: "day",
+      totals: { total, cash: Math.round(total * 0.6), mtn_momo: Math.round(total * 0.25),
+                orange_money: total - Math.round(total * 0.6) - Math.round(total * 0.25) },
+      average_per_day: Math.round(total / days),
+      best_day: { date: to, total: 95000 },
+      previous: { from, to, total: 80000, change_pct: days === 1 ? 18.8 : null },
+      series,
+      by_service: [
+        { id: 1, name: "Weight Room", type: "subscription", active: true, total: Math.round(total * 0.7),
+          cash: 0, mtn_momo: 0, orange_money: 0, share_pct: 70, sessions_sold: 3, new_subscriptions: 2,
+          renewals: 1, checkins: { accepted: 14, refused: 2 } },
+        { id: 4, name: "Event Hall", type: "rental", active: true, total: total - Math.round(total * 0.7),
+          cash: 0, mtn_momo: 0, orange_money: 0, share_pct: 30, sessions_sold: 0, new_subscriptions: 0, renewals: 0 },
+      ],
+      by_kind: { subscription: total, registration: 0, session: 0, rental: 0, daily_sales: 0 },
+      counts: { checkins_accepted: 14, checkins_refused: 2, sessions_sold: 3, new_subscriptions: 2,
+                renewals: 1, new_members: 2, cancelled_payments: { count: 1, amount: 15000 } },
+      registration: { count: 2, total: 10000, cash: 10000, mtn_momo: 0, orange_money: 0 },
+    });
   }),
 
   http.get("/api/v1/reports/dashboard", ({ request }) => {

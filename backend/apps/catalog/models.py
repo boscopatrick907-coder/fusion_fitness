@@ -25,6 +25,9 @@ class Service(TimeStampedModel):
     name = models.CharField(max_length=150)
     type = models.CharField(max_length=20, choices=ServiceType.choices)
     active = models.BooleanField(default=True)  # soft deactivation, never delete
+    # A combo such as "Muscu + Fitness": its subscriptions also open these
+    # services' doors. Empty for an ordinary service.
+    includes = models.ManyToManyField("self", symmetrical=False, blank=True, related_name="included_in")
 
     class Meta:
         ordering = ["name", "id"]
@@ -38,8 +41,16 @@ class Service(TimeStampedModel):
 
 class Plan(TimeStampedModel):
     """
-    A subscription duration and price in FCFA (whole integers) for one subscription service.
+    A price in FCFA (whole integers) for one subscription service:
+      - period:  a subscription of `duration_days` (monthly, 3 months, a year...)
+      - session: one visit today, paid at the door, no subscription (the "séance")
     """
+
+    class Kind(models.TextChoices):
+        PERIOD = "period", _("Subscription period")
+        SESSION = "session", _("Single session")
+
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.PERIOD)
 
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="plans")
     name = models.CharField(max_length=150)
@@ -87,7 +98,7 @@ class UserService(TimeStampedModel):
                     code="cross_organization_service",
                 )
             if (
-                self.user.role == User.Role.SERVICE_MANAGER
+                self.user.role in (User.Role.SERVICE_MANAGER, User.Role.COACH)
                 and not self.user.gyms.filter(pk=self.service.gym_id).exists()
             ):
                 raise ValidationError(

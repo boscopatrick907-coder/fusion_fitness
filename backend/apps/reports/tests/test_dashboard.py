@@ -46,7 +46,7 @@ def world(gym, main_manager, plan, daily_sales_service, day):
 def pay(w, service, amount, method, when, status="valid"):
     p = Payment.objects.create(
         gym=service.gym, member=w["member"], service=service, amount=amount, method=method,
-        recorded_by=w["user"], status=status, customer_name="Test customer",
+        recorded_by=w["user"], status=status, customer_name="Test customer", kind="session",
         cancel_reason="mistake" if status == "cancelled" else "",
     )
     Payment.objects.filter(pk=p.pk).update(created_at=when)  # created_at is set automatically; move it

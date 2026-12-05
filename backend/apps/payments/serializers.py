@@ -13,7 +13,7 @@ class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
         fields = [
-            "id", "gym", "member", "member_name", "subscription", "service", "service_name",
+            "id", "gym", "kind", "member", "member_name", "subscription", "service", "service_name",
             "amount", "method", "plan_price_snapshot", "previous_end_date", "period_end_date",
             "days_added", "customer_name", "customer_phone", "event_date", "note",
             "status", "cancel_reason", "client_uuid",
@@ -64,6 +64,22 @@ class CancelPaymentSerializer(serializers.Serializer):
 
 # Rental payments are typed by hand, so a slip like an extra zero is caught here.
 MAX_RENTAL_AMOUNT = 10_000_000  # FCFA
+
+
+class SessionSaleSerializer(serializers.Serializer):
+    """POST /payments/sessions: one visit today. Only the plan and method are required."""
+
+    plan = serializers.IntegerField()
+    method = serializers.ChoiceField(choices=Payment.Method.choices)
+    member = serializers.IntegerField(required=False, allow_null=True, default=None,
+                                      help_text="Optional: a registered member buying a single session.")
+    customer_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    customer_phone = serializers.CharField(max_length=30, required=False, allow_blank=True, default="")
+    client_uuid = serializers.UUIDField(required=False, allow_null=True, default=None,
+                                        help_text="Random id made by the app; send the same one when retrying.")
+
+    def validate_customer_name(self, value):
+        return value.strip()
 
 
 class RentalPaymentSerializer(serializers.Serializer):

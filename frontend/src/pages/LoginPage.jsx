@@ -17,6 +17,7 @@ import {
 } from "../components/index.js";
 import { t, translateErrorCode } from "../i18n/index.js";
 import { formatDateTimeDouala } from "../utils/format.js";
+import LanguageSwitch from "../components/LanguageSwitch.jsx";
 import styles from "./LoginPage.module.css";
 
 const PIN_PATTERN = /^\d{4,6}$/;
@@ -134,6 +135,10 @@ export default function LoginPage() {
     <div className={styles.page}>
       <div className={styles.bannerSticky}>
         <OfflineBanner />
+      </div>
+
+      <div className={styles.languageRow}>
+        <LanguageSwitch />
       </div>
 
       <main className={styles.main}>

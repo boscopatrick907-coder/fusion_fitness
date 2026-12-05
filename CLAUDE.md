@@ -62,6 +62,7 @@ gym-manager/
 | **main_manager** | One gym (later several). Everything in the gym: members, subscriptions, payments, services, plans, staff accounts, corrections, reports. |
 | **service_manager** | Only the services assigned to them (one or several). Can register members, create and renew subscriptions, record payments, check members in, view their services' members and revenue. Cannot change prices, cannot cancel payments, cannot see other services' revenue. |
 | **sales_manager** | Same as service_manager but for daily-sales services (cafeteria, laundry): enter and close daily sales for their assigned services only. (Implement as a service_manager assigned to daily-sales services.) |
+| **coach** | Judo, karate, boxing... Only their assigned disciplines: their members (including combos that include the discipline), subscriptions and attendance, and checking members in. **Never money**: no payments, sales, reports or registrations. Created by the main manager. *(Decided with the client, Dec 2026.)* |
 | **member** | Phase 2. Only their own data. |
 
 Enforce with DRF permission classes and queryset filtering by gym and assigned services. Every endpoint needs a permission test.
@@ -69,6 +70,10 @@ Enforce with DRF permission classes and queryset filtering by gym and assigned s
 ## 6. Services
 - **Subscription services:** weight room, fitness room, judo, karate, boxing. Members have subscriptions with plans and expiry dates. Check-in applies.
 - **Daily-sales services:** cafeteria, laundry. No members, no plans, no check-in. The manager enters a daily total with a payment-method split, then closes the day.
+- **Single sessions ("séance"):** a session plan sells one visit today, paid at the door. The visitor's name is optional, no registration fee, no subscription. *(Decided with the client, Dec 2026.)*
+- **Combos:** a subscription service can include other services' doors (e.g. "Muscu + Fitness" opens both rooms). One level only: a combo cannot include a combo.
+- **Registration fee:** set on the organization (5 000 FCFA for Fusion Fitness). Paid **once per member, ever**, added automatically to their first subscription. Renewals, later disciplines and sessions never pay it. Members registered before the fee existed count as paid. Cancelling the fee payment makes it due again. *(Decided with the client, Dec 2026.)*
+- **Prices (client's price list, Dec 2026):** Musculation and Gym/Fitness: session 2 000 / 1 500, monthly 15 000, 3 months 40 000, 6 months 75 000, year 140 000. Muscu + Fitness: session 2 500, monthly 25 000, 3 months 70 000, 6 months 130 000, year 230 000. Opening hours 6h–21h, Sunday 6h–18h.
 - **Rental services:** hall rental. No members, no plans, no check-in. Each booking is one payment: customer name and phone, event date, amount agreed and typed by the manager, method, note. No booking calendar in v1. *(Decided with the client, Dec 2026.)*
 - Services are data, not code. The main manager can add or deactivate services.
 - A user can manage **several services**.
@@ -76,15 +81,15 @@ Enforce with DRF permission classes and queryset filtering by gym and assigned s
 ## 7. Data model
 All tables have `id`, `created_at`, `updated_at`. All gym data carries `gym_id`.
 
-- **Organization**: name
+- **Organization**: name, registration_fee (int FCFA, 0 = none)
 - **Gym**: organization, name, city, active
 - **User**: organization, name, phone (unique per organization), hashed PIN, role, active
 - **UserService**: user, service (many-to-many: services a user manages)
-- **Service**: gym, name, type (`subscription` | `daily_sales`), active
-- **Plan**: service (subscription only), name, duration_days, price (int FCFA), active
-- **Member**: gym, name, phone (unique per organization), photo (optional), qr_token (random, regenerable), created_by
+- **Service**: gym, name, type (`subscription` | `daily_sales` | `rental`), active, includes (combo: other services whose doors it opens)
+- **Plan**: service (subscription only), name, kind (`period` | `session`), duration_days, price (int FCFA), active
+- **Member**: gym, name, phone (unique per organization), photo (optional), qr_token (random, regenerable), created_by, registration_paid_on
 - **Subscription**: member, service, plan, start_date, end_date, status (`active` | `frozen` | `cancelled`), created_by
-- **Payment**: gym, member (nullable), subscription (nullable), amount (int), method (`cash` | `mtn_momo` | `orange_money`), plan_price_snapshot, status (`valid` | `cancelled`), cancel_reason, recorded_by
+- **Payment**: gym, kind (`subscription` | `registration` | `session` | `rental`), member (nullable), subscription (nullable), amount (int), method (`cash` | `mtn_momo` | `orange_money`), plan_price_snapshot, status (`valid` | `cancelled`), cancel_reason, recorded_by
 - **CheckIn**: gym, member, service, checked_by, client_uuid (unique, for idempotent sync), checked_at (device time), synced_at
 - **DailySale**: gym, service, date, amount_cash, amount_momo, amount_orange, counted_cash, difference, status (`open` | `closed`), entered_by, closed_by. Unique on (service, date).
 - **AuditLog**: user, action, model, object_id, before (JSON), after (JSON), created_at. Append-only.
@@ -107,10 +112,11 @@ All tables have `id`, `created_at`, `updated_at`. All gym data carries `gym_id`.
 - `GET/POST /members`, `GET/PATCH /members/{id}`; `GET /members?search=` (name or phone)
 - `GET/POST /services`, `GET/POST /plans`
 - `GET/POST /subscriptions`, `POST /subscriptions/{id}/renew`
-- `GET/POST /payments`, `POST /payments/{id}/cancel`
+- `GET/POST /payments` (`?kind=`), `POST /payments/sessions` (single session), `POST /payments/{id}/cancel`
 - `POST /checkins` (single), `POST /checkins/sync` (batch from offline queue, idempotent by `client_uuid`), `GET /checkins/active-members?service=` (list for offline cache)
 - `GET/POST /daily-sales`, `POST /daily-sales/{id}/close`
 - `GET /reports/dashboard` (revenue today/month per service, expiring this week, check-ins today)
+- `GET /reports/revenue?from=&to=` (any period up to 3 years: totals by method, previous-period comparison, chart by day/week/month, by service, registrations, counts)
 - `GET/POST /staff`, `PATCH /staff/{id}`
 - `GET /health`
 Use pagination, consistent error format `{code, message, details}`, and OpenAPI docs.
@@ -134,13 +140,14 @@ Use pagination, consistent error format `{code, message, details}`, and OpenAPI 
 - No secrets in the repo. Provide `.env.example`.
 - Validate all input server-side. Never trust the client for role, gym or price.
 
-## 13. UI design system (pink and white)
-- Tokens: background `#FFFAFB`, surface `#FFFFFF`, primary raspberry `#D81B60`, soft rose `#FCE4EC`, text plum `#2A1030`, muted mauve `#8A7390`, gold accent `#E8B04A`. Status: green (active), amber (expiring soon), coral red (expired).
-- Typography: heavy condensed uppercase for titles and big numbers, clean sans for body.
-- Shapes: 20px rounded cards, soft pink-tinted shadows, pill buttons and chips, large tap targets (mobile first, 390px).
-- Define tokens once as CSS variables. All pages share the same components.
-- Screens: Login, Owner dashboard, Members list, Member profile, Check-in, Daily sales, Services and plans, Staff, Payments.
-- Accessibility: readable contrast, labels on inputs, keyboard focus visible.
+## 13. UI design system: Encre & Framboise
+*(Chosen with the client in December 2026 from five directions; replaces the earlier pink-and-white brief. Concept page: claude.ai artifact "Fusion Fitness redesign concepts", row "E, refined".)*
+- **Colour:** ink `#141414` on paper `#F8F7F5`, white cards with hairline borders `#E7E5E1`. Raspberry `#C2185B` means "do this": **one** raspberry button per screen (Check in, Confirm). Ink buttons record or save; outlined buttons are the alternatives. Status: green (days left), amber (ending soon), raspberry (expired), always said in words too.
+- **One gradient**, ink to raspberry glowing from the top-right corner, used only for the day's money on the dashboard.
+- **Typography:** Instrument Serif (one weight, never bold) for money, names and greetings; Geist for the interface. Sentence case, no capital-letter labels. Amounts use aligned figures. Both fonts are served with the app.
+- **Shapes:** 14px buttons (not pills), 20px cards, sections that open with a fine ink rule, rows split by hairlines (never boxes inside boxes). Segmented switches for choices (method, scan/search). Large tap targets, mobile first (390px).
+- **Navigation:** Accueil (the door), Members, Caisse (money), Dashboard, More. Coach: Accueil and Members only.
+- Tokens are defined once in `frontend/src/styles/tokens.css`. Accessibility: every text colour passes 4.5:1, labels on inputs, one visible focus ring.
 
 ## 14. Build order and acceptance criteria
 1. **Foundation:** Django project, settings split, Postgres via `DATABASE_URL`, users and roles, login, audit log base, health endpoint, tests.
@@ -158,11 +165,11 @@ Acceptance targets: register and pay a member in under 1 minute; check-in under 
 Member-facing app and rotating QR, reminders by SMS or WhatsApp, real mobile-money integration (payments are recorded manually), frozen subscriptions and refunds UI, discounts, item-level cafeteria sales and stock, multi-gym "All locations" dashboard, public website. Keep the data model ready for them.
 
 ## 16. Open decisions (ask me before assuming)
-- Final plan names and prices per service.
+- ~~Plan prices~~ for Musculation, Gym/Fitness and the combo: decided (section 6). **Still open:** judo, karate and boxing prices and coaches.
 - Whether the owner can edit data or only view reports.
 - ~~Hosting provider and region~~: Render + Neon, both Frankfurt; free plans for the pilot, paid when live (Dec 2026, `docs/DEPLOYMENT.md`).
 - ~~Backup destination~~: Google Drive, nightly, encrypted (Dec 2026, `docs/RUNBOOK.md`).
-- Gym name and branding assets.
+- ~~Gym name~~: the first gym is **Borne 15** (organization Fusion Fitness; created as "TKC" by mistake, fix with `manage.py rename_gym --from "TKC" --to "Borne 15"`). Logo and other branding assets: still open.
 
 ## 17. How to work with me
 - Start with step 1 of the build order. Propose the plan, then implement.

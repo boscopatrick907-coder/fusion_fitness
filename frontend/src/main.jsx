@@ -6,8 +6,11 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { queryClient } from "./api/queryClient.js";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
-import "@fontsource/big-shoulders-display/latin-700";
-import "@fontsource/big-shoulders-display/latin-800";
+// Encre & Framboise type: Instrument Serif for money and names, Geist for the
+// interface. Served with the app (no Google Fonts request), Latin only.
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import "@fontsource-variable/geist/wght.css";
 
 import "./styles/tokens.css";
 import "./styles/base.css";

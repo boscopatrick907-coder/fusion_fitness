@@ -42,7 +42,9 @@ class GymSerializer(serializers.ModelSerializer):
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
-        fields = ["id", "name"]
+        # registration_fee lets the app show "first subscription: + 5 000" before
+        # confirming. The server still decides and charges it (subscriptions/services.py).
+        fields = ["id", "name", "registration_fee"]
 
 
 class MeSerializer(serializers.ModelSerializer):

@@ -8,7 +8,7 @@
 
 .tinted {
   background-color: var(--surface-tinted);
-  border-color: var(--primary-soft-border);
+  border-color: var(--border);
 }
 
 .sm {
@@ -36,8 +36,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .interactive:hover {
-    border-color: rgba(216, 27, 96, 0.3);
-    box-shadow: var(--shadow-elevated);
+    border-color: var(--border-strong);
   }
 }
 

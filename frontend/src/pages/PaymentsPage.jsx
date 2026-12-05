@@ -44,6 +44,13 @@ import {
 } from "../utils/format.js";
 import styles from "./PaymentsPage.module.css";
 
+/** What the payment was for: "Musculation", "Musculation · single session", "Registration". */
+function paymentWhat(payment) {
+  if (payment.kind === "registration") return t("payments.kinds.registration");
+  if (payment.kind === "session") return `${payment.service_name || ""} · ${t("payments.kinds.session")}`;
+  return payment.service_name || "—";
+}
+
 function extractList(data) {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.results)) return data.results;
@@ -476,7 +483,7 @@ function PaymentDetailModal({
 
         <div className={styles.detailRow}>
           <span className={styles.detailLabel}>{t("payments.serviceLabel")}</span>
-          <span className={styles.detailValue}>{payment.service_name || "—"}</span>
+          <span className={styles.detailValue}>{paymentWhat(payment)}</span>
         </div>
 
         <div className={styles.detailRow}>
@@ -740,11 +747,11 @@ export default function PaymentsPage() {
                       </Link>
                     ) : (
                       <span className={styles.customerName}>
-                        {payment.customer_name || "—"}
+                        {payment.customer_name || t("payments.visitor")}
                       </span>
                     )}
                     <p className={styles.serviceMeta}>
-                      {payment.service_name || "—"}
+                      {paymentWhat(payment)}
                       {payment.event_date
                         ? ` · ${formatDateDouala(payment.event_date)}`
                         : ""}

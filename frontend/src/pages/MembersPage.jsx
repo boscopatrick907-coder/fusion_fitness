@@ -15,7 +15,6 @@ import { useSessionStore } from "../auth/sessionStore.js";
 import MemberFormModal from "../components/MemberFormModal.jsx";
 import {
   Button,
-  Card,
   EmptyState,
   Input,
   useToastStore,
@@ -194,8 +193,7 @@ export default function MembersPage() {
             {members.map((member) => (
               <li key={member.id}>
                 <Link to={`/members/${member.id}`} className={styles.memberLink}>
-                  <Card interactive padding="sm">
-                    <div className={styles.memberRow}>
+                  <div className={styles.memberRow}>
                       <div className={styles.avatar} aria-hidden="true">
                         {member.photo ? (
                           <img
@@ -212,12 +210,11 @@ export default function MembersPage() {
                         <p className={styles.memberName}>{member.name}</p>
                         <p className={styles.memberMeta}>
                           <span className={styles.memberPhone}>{member.phone}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {t("members.joinedOn", {
-                              date: formatDateDouala(member.created_at),
-                            })}
-                          </span>
+                        </p>
+                        <p className={styles.memberJoined}>
+                          {t("members.joinedOn", {
+                            date: formatDateDouala(member.created_at),
+                          })}
                         </p>
                       </div>
 
@@ -226,8 +223,7 @@ export default function MembersPage() {
                         className={styles.chevron}
                         aria-hidden="true"
                       />
-                    </div>
-                  </Card>
+                  </div>
                 </Link>
               </li>
             ))}

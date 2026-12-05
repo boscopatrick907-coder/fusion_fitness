@@ -188,3 +188,39 @@ export function useCancelPayment() {
     },
   });
 }
+
+/**
+ * Sell one visit today (the "séance") via `POST /api/v1/payments/sessions`.
+ * The price comes from the plan on the server; the name is optional.
+ */
+export function sellSessionApi({ plan, method, customer_name = "", member = null, client_uuid }, token, { onUnauthorized } = {}) {
+  return apiRequest("/payments/sessions", {
+    method: "POST",
+    body: {
+      plan: Number(plan),
+      method,
+      customer_name: customer_name.trim(),
+      ...(member ? { member: Number(member) } : {}),
+      ...(client_uuid ? { client_uuid } : {}), // see retryKey.js
+    },
+    token,
+    onUnauthorized,
+  });
+}
+
+export function useSellSession() {
+  const token = useSessionStore((state) => state.token);
+  const queryClient = useQueryClient();
+  const onUnauthorized = useHandleUnauthorized();
+  const retryKeys = useRetryKeys();
+
+  return useMutation({
+    mutationFn: (payload) =>
+      sellSessionApi({ ...payload, client_uuid: retryKeys.keyFor(payload) }, token, { onUnauthorized }),
+    onSuccess: () => {
+      retryKeys.confirmed();
+      queryClient.invalidateQueries({ queryKey: paymentKeys.all });
+      queryClient.invalidateQueries({ queryKey: reportKeys.all });
+    },
+  });
+}

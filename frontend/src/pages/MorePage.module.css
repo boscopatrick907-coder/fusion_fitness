@@ -3,8 +3,7 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 800;
-  text-transform: uppercase;
+  font-weight: 400;
   font-size: 1.75rem;
   color: var(--text);
 }

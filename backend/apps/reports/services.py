@@ -60,7 +60,20 @@ def _sales_by_service(services, first_day, last_day):
     return out
 
 
-def build_dashboard(*, gym, services, day):
+def _registration_money(gym, start, end):
+    """Registration fees belong to no service: summed on their own (owner and main manager only)."""
+    money = _empty_money()
+    for row in (
+        Payment.objects.filter(gym=gym, kind=Payment.Kind.REGISTRATION, status=Payment.Status.VALID,
+                               created_at__gte=start, created_at__lt=end)
+        .values("method").annotate(amount=Sum("amount"))
+    ):
+        money[row["method"]] += row["amount"]
+        money["total"] += row["amount"]
+    return money
+
+
+def build_dashboard(*, gym, services, day, include_registration=False):
     """
     The dashboard for one gym, limited to `services` (all of the gym's services for
     an owner or main manager, only their own for a service manager), on `day`.
@@ -104,11 +117,19 @@ def build_dashboard(*, gym, services, day):
             row["checkins_today"] = {"accepted": c.get("accepted", 0), "rejected": c.get("rejected", 0)}
         rows.append(row)
 
+    registration = None
+    if include_registration:
+        registration = {"today": _registration_money(gym, today_start, tomorrow_start),
+                        "month": _registration_money(gym, month_start, tomorrow_start)}
+
     def add(key):
         totals = _empty_money()
         for r in rows:
             for k in totals:
                 totals[k] += r[key][k]
+        if registration:
+            for k in totals:
+                totals[k] += registration[key][k]
         return totals
 
     cancelled = Payment.objects.filter(
@@ -144,5 +165,6 @@ def build_dashboard(*, gym, services, day):
             "rejected": sum(r.get("checkins_today", {}).get("rejected", 0) for r in rows),
         },
         "services": rows,
+        "registration": registration,
         "expiring": {"count": expiring_qs.count(), "members": expiring},
     }

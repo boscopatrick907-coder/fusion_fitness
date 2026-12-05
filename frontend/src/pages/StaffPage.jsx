@@ -17,6 +17,7 @@ import {
   ROLES,
   canManageStaffMember,
   getCreatableStaffRole,
+  getCreatableStaffRoles,
 } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import {
@@ -49,6 +50,8 @@ function getRoleLabel(role) {
       return t("staff.roleMainManager");
     case ROLES.SERVICE_MANAGER:
       return t("staff.roleServiceManager");
+    case ROLES.COACH:
+      return t("staff.roleCoach");
     default:
       return role;
   }
@@ -65,13 +68,17 @@ function StaffFormModal({
   onClose,
   target = null,
   creatableRole,
+  creatableRoles = [],
   actorGyms = [],
   availableServices = [],
   onSuccess,
 }) {
   const isEdit = Boolean(target);
-  const roleForForm = isEdit ? target.role : creatableRole;
-  const showServicesPicker = roleForForm === ROLES.SERVICE_MANAGER;
+  // A main manager adds either a service manager or a coach.
+  const [chosenRole, setChosenRole] = useState(creatableRole);
+  const roleForForm = isEdit ? target.role : chosenRole;
+  const isCoachForm = roleForForm === ROLES.COACH;
+  const showServicesPicker = roleForForm === ROLES.SERVICE_MANAGER || isCoachForm;
 
   const [name, setName] = useState(target?.name || "");
   const [phone, setPhone] = useState(target?.phone || "");
@@ -98,11 +105,11 @@ function StaffFormModal({
 
   const filteredServices = useMemo(() => {
     if (!showServicesPicker) return [];
-    if (selectedGyms.length === 0) return availableServices;
-    return availableServices.filter(
-      (svc) => svc.gym === undefined || selectedGyms.includes(svc.gym)
-    );
-  }, [availableServices, selectedGyms, showServicesPicker]);
+    // A coach teaches a discipline: only services with members (not cafeteria, laundry, hall).
+    const pool = isCoachForm ? availableServices.filter((svc) => svc.type === "subscription") : availableServices;
+    if (selectedGyms.length === 0) return pool;
+    return pool.filter((svc) => svc.gym === undefined || selectedGyms.includes(svc.gym));
+  }, [availableServices, selectedGyms, showServicesPicker, isCoachForm]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -186,6 +193,25 @@ function StaffFormModal({
       }
     >
       <form id={formId} onSubmit={handleSubmit} noValidate className={styles.form}>
+        {!isEdit && creatableRoles.length > 1 ? (
+          <div className={styles.roleSwitch} role="group" aria-label={t("staff.roleLabel")}>
+            {creatableRoles.map((role) => (
+              <button
+                key={role}
+                type="button"
+                aria-pressed={chosenRole === role}
+                className={`${styles.roleOption} ${chosenRole === role ? styles.roleOptionOn : ""}`.trim()}
+                onClick={() => {
+                  setChosenRole(role);
+                  setSelectedServices([]);
+                }}
+              >
+                {getRoleLabel(role)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {isCoachForm && !isEdit ? <p className={styles.mutedNote}>{t("staff.coachHint")}</p> : null}
         {bannerError ? (
           <div className={styles.alert} role="alert">
             <AlertCircle size={18} className={styles.alertIcon} aria-hidden="true" />
@@ -692,6 +718,7 @@ export default function StaffPage() {
           onClose={() => setFormModal(null)}
           target={formModal.target}
           creatableRole={creatableRole}
+          creatableRoles={getCreatableStaffRoles(currentUser)}
           actorGyms={actorGyms}
           availableServices={activeServices}
           onSuccess={(message) =>

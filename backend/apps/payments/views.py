@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from apps.accounts.models import User
 from apps.accounts.permissions import HasRole, IsStaff
+from apps.core.exceptions import ApiError
 from apps.core.params import parse_choice_param, parse_int_param
 
 from .models import Payment
@@ -14,8 +15,9 @@ from .serializers import (
     PaymentDetailSerializer,
     PaymentSerializer,
     RentalPaymentSerializer,
+    SessionSaleSerializer,
 )
-from .services import cancel_payment, record_rental_payment
+from .services import cancel_payment, record_rental_payment, sell_session
 
 
 class CanRecordPayments(HasRole):
@@ -42,7 +44,8 @@ class PaymentListView(generics.ListAPIView):
             value = parse_int_param(self.request, name)
             if value:
                 qs = qs.filter(**{f"{name}_id": value})
-        for name, choices in (("status", Payment.Status.values), ("method", Payment.Method.values)):
+        for name, choices in (("status", Payment.Status.values), ("method", Payment.Method.values),
+                              ("kind", Payment.Kind.values)):
             value = parse_choice_param(self.request, name, choices)
             if value:
                 qs = qs.filter(**{name: value})
@@ -57,6 +60,33 @@ class PaymentListView(generics.ListAPIView):
         if getattr(payment, "replayed", False):
             response["Idempotent-Replayed"] = "true"  # a retry: nothing new was recorded
         return response
+
+
+@extend_schema(request=SessionSaleSerializer, responses={201: PaymentSerializer})
+@api_view(["POST"])
+@permission_classes([CanRecordPayments])
+def sell_single_session(request):
+    """One visit today (the "séance"): price from the plan, name optional, no registration fee."""
+    from apps.catalog.models import Plan
+    from apps.members.permissions import visible_members
+
+    data = SessionSaleSerializer(data=request.data)
+    data.is_valid(raise_exception=True)
+    values = dict(data.validated_data)
+    plan = Plan.objects.select_related("service", "service__gym").filter(pk=values.pop("plan")).first()
+    if plan is None:
+        raise ApiError("not_found", "Plan not found.", status_code=404)
+    member_id = values.pop("member")
+    member = None
+    if member_id:
+        member = visible_members(request.user).filter(pk=member_id).first()
+        if member is None:
+            raise ApiError("not_found", "Member not found.", status_code=404)
+    payment = sell_session(user=request.user, plan=plan, member=member, **values)
+    response = Response(PaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
+    if getattr(payment, "replayed", False):
+        response["Idempotent-Replayed"] = "true"
+    return response
 
 
 class PaymentDetailView(generics.RetrieveAPIView):

@@ -1,12 +1,12 @@
 import {
-  CreditCard,
+  BarChart3,
   Dumbbell,
-  LayoutDashboard,
+  Home,
   MoreHorizontal,
-  QrCode,
   ShoppingBag,
   UserCog,
   Users,
+  Wallet,
 } from "lucide-react";
 import { createElement } from "react";
 
@@ -16,6 +16,8 @@ export const ROLES = {
   OWNER: "owner",
   MAIN_MANAGER: "main_manager",
   SERVICE_MANAGER: "service_manager",
+  // Judo, karate, boxing: their disciplines' members and the door, never money.
+  COACH: "coach",
   MEMBER: "member",
 };
 
@@ -23,7 +25,13 @@ export const STAFF_ROLES = [
   ROLES.OWNER,
   ROLES.MAIN_MANAGER,
   ROLES.SERVICE_MANAGER,
+  ROLES.COACH,
 ];
+
+/** True for a coach: the app hides every money screen (the server refuses them too). */
+export function isCoach(user) {
+  return user?.role === ROLES.COACH;
+}
 
 /**
  * True for staff accounts allowed in the staff/owner management app (not phase 2 members).
@@ -35,7 +43,7 @@ export function isStaffUser(user) {
 function createNavIcon(IconComponent) {
   return createElement(IconComponent, {
     size: 20,
-    strokeWidth: 2.2,
+    strokeWidth: 1.75,
     "aria-hidden": "true",
   });
 }
@@ -64,7 +72,7 @@ export function canAccessSubscriptionOps(user) {
   if (user.role === ROLES.SERVICE_MANAGER) {
     return !isDailySalesOnlyManager(user);
   }
-  return false;
+  return user.role === ROLES.COACH;
 }
 
 /**
@@ -99,6 +107,17 @@ export function canEditPlanPriceOnly(user) {
 /**
  * Return the staff role this user may create (`main_manager` for owner, `service_manager` for main_manager).
  */
+/**
+ * Roles this user may create: the owner creates main managers; the main manager
+ * creates service managers and coaches.
+ */
+export function getCreatableStaffRoles(user) {
+  if (!user) return [];
+  if (user.role === ROLES.OWNER) return [ROLES.MAIN_MANAGER];
+  if (user.role === ROLES.MAIN_MANAGER) return [ROLES.SERVICE_MANAGER, ROLES.COACH];
+  return [];
+}
+
 export function getCreatableStaffRole(user) {
   if (!user) return null;
   if (user.role === ROLES.OWNER) return ROLES.MAIN_MANAGER;
@@ -113,7 +132,8 @@ export function canManageStaffMember(actor, target) {
   if (!actor || !target) return false;
   return (
     (actor.role === ROLES.OWNER && target.role === ROLES.MAIN_MANAGER) ||
-    (actor.role === ROLES.MAIN_MANAGER && target.role === ROLES.SERVICE_MANAGER)
+    (actor.role === ROLES.MAIN_MANAGER &&
+      (target.role === ROLES.SERVICE_MANAGER || target.role === ROLES.COACH))
   );
 }
 
@@ -181,6 +201,8 @@ export function getDefaultRouteForUser(user) {
       return "/dashboard";
     case ROLES.SERVICE_MANAGER:
       return isDailySalesOnlyManager(user) ? "/sales" : "/checkin";
+    case ROLES.COACH:
+      return "/checkin";
     default:
       return "/login";
   }
@@ -209,58 +231,25 @@ export function getNavItemsForUser(user) {
 
   if (user.role === ROLES.OWNER) {
     return [
+      { to: "/dashboard", label: t("nav.dashboard"), icon: createNavIcon(BarChart3) },
+      { to: "/members", label: t("nav.members"), icon: createNavIcon(Users) },
+      { to: "/payments", label: t("nav.payments"), icon: createNavIcon(Wallet) },
       {
-        to: "/dashboard",
-        label: t("nav.dashboard"),
-        icon: createNavIcon(LayoutDashboard),
-      },
-      {
-        to: "/members",
-        label: t("nav.members"),
-        icon: createNavIcon(Users),
-      },
-      {
-        to: "/payments",
-        label: t("nav.payments"),
-        icon: createNavIcon(CreditCard),
-      },
-      {
-        to: "/services",
-        label: t("nav.services"),
-        icon: createNavIcon(Dumbbell),
-      },
-      {
-        to: "/staff",
-        label: t("nav.staff"),
-        icon: createNavIcon(UserCog),
+        to: "/more",
+        label: t("nav.more"),
+        icon: createNavIcon(MoreHorizontal),
+        activePaths: ["/more", "/services", "/staff"],
       },
     ];
   }
 
   if (user.role === ROLES.MAIN_MANAGER) {
-    // Five items fit a 390px phone. The main manager has seven places to go,
-    // so the less frequent ones live behind "More" (see getMoreItemsForUser).
+    // The door first: most of the day happens at Accueil. Settings live under "More".
     return [
-      {
-        to: "/dashboard",
-        label: t("nav.dashboard"),
-        icon: createNavIcon(LayoutDashboard),
-      },
-      {
-        to: "/checkin",
-        label: t("nav.checkin"),
-        icon: createNavIcon(QrCode),
-      },
-      {
-        to: "/members",
-        label: t("nav.members"),
-        icon: createNavIcon(Users),
-      },
-      {
-        to: "/payments",
-        label: t("nav.payments"),
-        icon: createNavIcon(CreditCard),
-      },
+      { to: "/checkin", label: t("nav.checkin"), icon: createNavIcon(Home) },
+      { to: "/members", label: t("nav.members"), icon: createNavIcon(Users) },
+      { to: "/payments", label: t("nav.payments"), icon: createNavIcon(Wallet) },
+      { to: "/dashboard", label: t("nav.dashboard"), icon: createNavIcon(BarChart3) },
       {
         to: "/more",
         label: t("nav.more"),
@@ -283,21 +272,16 @@ export function getNavItemsForUser(user) {
     }
 
     return [
-      {
-        to: "/checkin",
-        label: t("nav.checkin"),
-        icon: createNavIcon(QrCode),
-      },
-      {
-        to: "/members",
-        label: t("nav.members"),
-        icon: createNavIcon(Users),
-      },
-      {
-        to: "/payments",
-        label: t("nav.payments"),
-        icon: createNavIcon(CreditCard),
-      },
+      { to: "/checkin", label: t("nav.checkin"), icon: createNavIcon(Home) },
+      { to: "/members", label: t("nav.members"), icon: createNavIcon(Users) },
+      { to: "/payments", label: t("nav.payments"), icon: createNavIcon(Wallet) },
+    ];
+  }
+
+  if (user.role === ROLES.COACH) {
+    return [
+      { to: "/checkin", label: t("nav.checkin"), icon: createNavIcon(Home) },
+      { to: "/members", label: t("nav.members"), icon: createNavIcon(Users) },
     ];
   }
 
@@ -309,6 +293,12 @@ export function getNavItemsForUser(user) {
  * in the five-item bottom bar).
  */
 export function getMoreItemsForUser(user) {
+  if (user?.role === ROLES.OWNER) {
+    return [
+      { to: "/services", label: t("nav.services"), description: t("more.servicesHint"), icon: createNavIcon(Dumbbell) },
+      { to: "/staff", label: t("nav.staff"), description: t("more.staffHint"), icon: createNavIcon(UserCog) },
+    ];
+  }
   if (!user || user.role !== ROLES.MAIN_MANAGER) return [];
   return [
     {

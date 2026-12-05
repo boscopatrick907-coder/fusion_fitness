@@ -52,5 +52,7 @@ export default defineConfig({
     setupFiles: "./src/test/setup.js",
     globals: true,
     testTimeout: 15000,
+    // Tests read the English copy; the app itself defaults to French.
+    env: { VITE_DEFAULT_LOCALE: "en" },
   },
 });

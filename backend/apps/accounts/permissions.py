@@ -33,9 +33,19 @@ class IsOwnerOrMainManager(HasRole):
 
 
 class IsStaff(HasRole):
-    """Any staff role (not members)."""
+    """Staff who may handle or see money: owner, main manager, service manager."""
 
     allowed_roles = (User.Role.OWNER, User.Role.MAIN_MANAGER, User.Role.SERVICE_MANAGER)
+
+
+class IsStaffOrCoach(HasRole):
+    """
+    Read access to members, subscriptions, services and the door, for staff and
+    coaches. Coaches never get money endpoints (payments, sales, reports): those
+    keep IsStaff. What each person sees is still filtered by the visible_* helpers.
+    """
+
+    allowed_roles = (User.Role.OWNER, User.Role.MAIN_MANAGER, User.Role.SERVICE_MANAGER, User.Role.COACH)
 
 
 def gyms_for(user):
