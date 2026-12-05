@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { t, translateErrorCode } from "./index.js";
+import en from "./en.js";
+import fr from "./fr.js";
+import { getLocale, setLocale, t, translateErrorCode } from "./index.js";
 
 describe("i18n t()", () => {
   it("resolves dot-separated keys and interpolates {{var}} placeholders", () => {
@@ -63,5 +65,52 @@ describe("translateErrorCode()", () => {
     expect(translateErrorCode("unknown_code", "   ")).toBe(t("errors.request_failed"));
     expect(translateErrorCode("unknown_code")).toBe(t("errors.request_failed"));
     expect(translateErrorCode(null)).toBe(t("errors.request_failed"));
+  });
+});
+
+/** Every key path and its {{placeholders}}, so the two languages stay in step. */
+function flatten(dict, prefix = "") {
+  return Object.entries(dict).flatMap(([key, value]) =>
+    value && typeof value === "object"
+      ? flatten(value, `${prefix}${key}.`)
+      : [[`${prefix}${key}`, (String(value).match(/\{\{\s*\w+\s*\}\}/g) || []).sort().join(",")]]
+  );
+}
+
+describe("translations", () => {
+  const frEntries = Object.fromEntries(flatten(fr));
+  const enEntries = Object.fromEntries(flatten(en));
+
+  it("French and English have exactly the same keys (no half-translated screen)", () => {
+    expect(Object.keys(frEntries).sort()).toEqual(Object.keys(enEntries).sort());
+  });
+
+  it("each text keeps the same {{placeholders}} in both languages", () => {
+    const mismatched = Object.keys(enEntries).filter((key) => frEntries[key] !== enEntries[key]);
+    expect(mismatched).toEqual([]);
+  });
+
+  it("no French text is left empty", () => {
+    expect(Object.entries(frEntries).filter(([, v]) => v === undefined)).toEqual([]);
+    expect(flatten(fr).filter(([key]) => !String(key)).length).toBe(0);
+  });
+});
+
+describe("language switch", () => {
+  it("remembers the choice on this phone and switches the texts", () => {
+    expect(getLocale()).toBe("en"); // tests run in English
+    setLocale("fr", { reload: false });
+    expect(localStorage.getItem("ff.locale")).toBe("fr");
+    expect(document.documentElement.lang).toBe("fr");
+    expect(t("nav.checkin")).toBe("Accueil");
+    expect(t("dashboard.periods.last3m")).toBe("3 derniers mois");
+    setLocale("en", { reload: false });
+    expect(t("nav.checkin")).toBe("Front desk");
+    localStorage.removeItem("ff.locale");
+  });
+
+  it("ignores an unknown language", () => {
+    setLocale("de", { reload: false });
+    expect(getLocale()).toBe("en");
   });
 });

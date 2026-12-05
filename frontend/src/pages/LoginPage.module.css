@@ -127,3 +127,9 @@
 .submitWrap {
   padding-top: var(--space-1);
 }
+
+.languageRow {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-4) 0;
+}

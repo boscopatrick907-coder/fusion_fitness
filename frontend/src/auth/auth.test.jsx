@@ -110,7 +110,7 @@ describe("LoginPage", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       "Dashboard",
       "Members",
-      "Caisse",
+      "Cash desk",
       "More",
     ]);
 
@@ -285,13 +285,13 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Accueil" })
+      await screen.findByRole("heading", { name: "Front desk" })
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: /primary navigation/i });
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Accueil",
+      "Front desk",
       "Members",
-      "Caisse",
+      "Cash desk",
     ]);
   });
 
@@ -320,7 +320,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Accueil" })
+      await screen.findByRole("heading", { name: "Front desk" })
     ).toBeInTheDocument();
   });
 
@@ -350,7 +350,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: "Accueil" })
+      await screen.findByRole("heading", { name: "Front desk" })
     ).toBeInTheDocument();
     expect(useSessionStore.getState().user).toEqual(mockUsers.service_manager);
   });
@@ -415,7 +415,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: "Back to home" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Accueil" })
+      await screen.findByRole("heading", { name: "Front desk" })
     ).toBeInTheDocument();
   });
 

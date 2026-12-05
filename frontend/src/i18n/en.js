@@ -1,7 +1,6 @@
 /**
- * English UI copy dictionary for Fusion Fitness.
- * Structured by domain so a French dictionary (`fr.js`) can drop in later
- * without refactoring components or screens.
+ * English UI copy for Fusion Fitness (second language; French is the default).
+ * Same structure as fr.js: every key exists in both (checked by i18n/index.test.js).
  */
 const en = {
   common: {
@@ -31,13 +30,15 @@ const en = {
     today: "Today",
     previousDay: "Previous day",
     nextDay: "Next day",
+    languageSwitch: "Français",
+    languageSwitchLabel: "Passer en français",
   },
   nav: {
     home: "Home",
     designSystem: "UI Kit",
-    checkin: "Accueil",
+    checkin: "Front desk",
     members: "Members",
-    payments: "Caisse",
+    payments: "Cash desk",
     sales: "Sales",
     dashboard: "Dashboard",
     services: "Services",
@@ -307,7 +308,7 @@ const en = {
     reactivatedToast: "Staff account reactivated",
   },
   payments: {
-    title: "Payments",
+    title: "Cash desk",
     subtitle: "{{count}} payment(s)",
     quickSubscribe: "Quick subscribe & pay",
     recordRentalAction: "Record rental",
@@ -451,7 +452,7 @@ const en = {
     namePlaceholder: "e.g. Paul",
   },
   checkin: {
-    title: "Accueil",
+    title: "Front desk",
     serviceLabel: "Service door",
     modeScan: "Scan QR",
     modeSearch: "Search",
@@ -569,7 +570,12 @@ const en = {
     statCheckins: "check-ins",
     statSessions: "sessions sold",
     statNewMembers: "new members",
+    shareTitle: "Share by service",
+    shareTotal: "Total",
+    shareOthers: "Others",
+    shareEmpty: "No money recorded in this period yet.",
     metaNew: "{{count}} new",
+    metaNewOne: "1 new",
     metaRenewals: "{{count}} renewals",
     metaRenewalsOne: "1 renewal",
     metaSessions: "{{count}} sessions",

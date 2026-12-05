@@ -1,7 +1,53 @@
 import en from "./en.js";
+import fr from "./fr.js";
 
-const dictionaries = { en };
-const activeLocale = "en";
+const dictionaries = { fr, en };
+export const LOCALES = ["fr", "en"];
+const STORAGE_KEY = "ff.locale";
+
+// French by default (the gym's language); English on request. The choice is
+// remembered on this phone. Tests run in English (VITE_DEFAULT_LOCALE=en).
+const DEFAULT_LOCALE = LOCALES.includes(import.meta.env.VITE_DEFAULT_LOCALE)
+  ? import.meta.env.VITE_DEFAULT_LOCALE
+  : "fr";
+
+function readStoredLocale() {
+  try {
+    const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
+    return LOCALES.includes(stored) ? stored : null;
+  } catch {
+    return null; // private mode or storage blocked: use the default
+  }
+}
+
+let activeLocale = readStoredLocale() || DEFAULT_LOCALE;
+if (typeof document !== "undefined") document.documentElement.lang = activeLocale;
+
+export function getLocale() {
+  return activeLocale;
+}
+
+/** The Intl locale for dates and numbers: "fr-FR" or "en-GB". */
+export function getIntlLocale() {
+  return activeLocale === "fr" ? "fr-FR" : "en-GB";
+}
+
+/**
+ * Switch language. Saved on this phone, then the screen reloads so every
+ * label (including ones computed once, like the menu) is redrawn. Offline
+ * this still works: the app is cached by the service worker.
+ */
+export function setLocale(locale, { reload = true } = {}) {
+  if (!LOCALES.includes(locale)) return;
+  try {
+    globalThis.localStorage?.setItem(STORAGE_KEY, locale);
+  } catch {
+    // storage blocked: the switch lasts until the page is closed
+  }
+  activeLocale = locale;
+  if (typeof document !== "undefined") document.documentElement.lang = locale;
+  if (reload && typeof window !== "undefined") window.location.reload();
+}
 
 /**
  * Look up a translation key using either an exact key or dot-separated path

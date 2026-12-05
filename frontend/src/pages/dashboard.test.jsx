@@ -61,9 +61,12 @@ describe("Owner dashboard with a period menu", () => {
     // One day: no average or best day (they would repeat the total).
     expect(screen.queryByText(/average per day/i)).not.toBeInTheDocument();
 
-    expect(screen.getByText("Weight Room")).toBeInTheDocument();
+    // The pie: one slice per service that made money, plus registration fees, named with its share.
+    const pie = screen.getByRole("img", { name: /share by service/i });
+    expect(pie).toHaveAccessibleName(/weight room 63\.3%.*event hall 27\.1%.*registration fees 9\.5%/i);
+    expect(screen.getAllByText("Weight Room").length).toBe(2); // legend + detailed list
     expect(screen.getByText(/2 new · 1 renewal · 3 sessions · 14 check-ins/i)).toBeInTheDocument();
-    expect(screen.getByText("Registration fees")).toBeInTheDocument();
+    expect(screen.getAllByText("Registration fees").length).toBe(2); // legend + list
     expect(screen.getByText(/1 payment\(s\) cancelled in this period/i)).toBeInTheDocument();
 
     const call = await screen.findByRole("link", { name: /call brice moukoko/i });
@@ -128,5 +131,28 @@ describe("period presets", () => {
     expect(shiftMonths("2028-05-31", 3)).toBe("2028-02-29");
     expect(daysInRange("2026-12-01", "2026-12-01")).toBe(1);
     expect(daysInRange("2026-09-06", "2026-12-05")).toBe(91);
+  });
+});
+
+describe("service pie colours", () => {
+  it("keeps each service's colour whatever the period (colour follows the service, not its rank)", async () => {
+    const { buildSlices } = await import("../components/ShareDonut.jsx");
+    const services = [
+      { id: 1, name: "Musculation", type: "subscription", total: 100 },
+      { id: 2, name: "Fitness", type: "subscription", total: 50 },
+    ];
+    const monthA = buildSlices(services, null);
+    const monthB = buildSlices([{ ...services[0], total: 10 }, { ...services[1], total: 90 }], null);
+    const colour = (slices, name) => slices.find((x) => x.name === name).color;
+    expect(colour(monthA, "Musculation")).toBe(colour(monthB, "Musculation"));
+    expect(colour(monthA, "Fitness")).toBe(colour(monthB, "Fitness"));
+  });
+
+  it("groups services beyond five colours into Others", async () => {
+    const { buildSlices, OTHERS_COLOR } = await import("../components/ShareDonut.jsx");
+    const services = Array.from({ length: 7 }, (_, i) => ({ id: i + 1, name: `S${i + 1}`, type: "subscription", total: 10 }));
+    const slices = buildSlices(services, null);
+    expect(slices).toHaveLength(6);
+    expect(slices[5]).toMatchObject({ name: "Others", total: 20, color: OTHERS_COLOR });
   });
 });

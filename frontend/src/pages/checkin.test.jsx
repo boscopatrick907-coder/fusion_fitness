@@ -336,9 +336,9 @@ describe("Offline Door Check-in PWA & Sync Queue", () => {
   it("a coach works the door but sees no money: no session sales, no Caisse", async () => {
     signInAs("coach");
     renderApp("/checkin");
-    expect(await screen.findByRole("heading", { name: "Accueil" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Front desk" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /single session/i })).not.toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: /primary navigation/i });
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil", "Members"]);
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Front desk", "Members"]);
   });
 });

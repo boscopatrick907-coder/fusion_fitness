@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import { useDashboard, useRevenue } from "../api/reports.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import { Button, DayStepper, EmptyState, Select } from "../components/index.js";
-import { t, translateErrorCode } from "../i18n/index.js";
+import ShareDonut, { buildSlices, colorKeys, OTHERS_COLOR } from "../components/ShareDonut.jsx";
+import { getIntlLocale, t, translateErrorCode } from "../i18n/index.js";
 import { formatAmount, formatDateDouala, formatFCFA, getTodayIsoDouala } from "../utils/format.js";
 import { PERIOD_PRESETS, daysInRange, presetRange } from "../utils/periods.js";
 import styles from "./DashboardPage.module.css";
@@ -34,7 +35,7 @@ function rangeLabel(from, to) {
 
 /** "5 Dec": a short date for tight spots (the year is in the period line). */
 function shortDate(iso) {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+  return new Intl.DateTimeFormat(getIntlLocale(), { day: "numeric", month: "short", timeZone: "UTC" }).format(
     new Date(`${iso}T12:00:00Z`)
   );
 }
@@ -44,7 +45,7 @@ function barLabel(bucket, granularity) {
   const start = new Date(`${bucket.start}T12:00:00Z`);
   if (granularity === "day") return String(start.getUTCDate());
   if (granularity === "month") {
-    return new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(start);
+    return new Intl.DateTimeFormat(getIntlLocale(), { month: "short", timeZone: "UTC" }).format(start);
   }
   return shortDate(bucket.start);
 }
@@ -118,6 +119,10 @@ export default function DashboardPage() {
   const todayQuery = useDashboard({ gym: gymParam, date: "" });
 
   const data = revenueQuery.data;
+  const sliceColors = useMemo(
+    () => (data ? colorKeys(data.by_service, Boolean(data.registration)) : new Map()),
+    [data]
+  );
   const expiring = todayQuery.data?.expiring;
   const unclosedTills = (todayQuery.data?.services || []).filter(
     (s) => s.type === "daily_sales" && (!s.daily_sale_today || s.daily_sale_today.status !== "closed")
@@ -275,10 +280,11 @@ export default function DashboardPage() {
               </h2>
               <span className={styles.unit}>FCFA</span>
             </div>
+            <ShareDonut slices={buildSlices(data.by_service, data.registration)} />
             <ul className={styles.serviceList}>
-              {data.by_service.map((svc, index) => {
+              {data.by_service.map((svc) => {
                 const meta = [];
-                if (svc.new_subscriptions) meta.push(t("dashboard.metaNew", { count: svc.new_subscriptions }));
+                if (svc.new_subscriptions) meta.push(tc("dashboard.metaNew", svc.new_subscriptions));
                 if (svc.renewals) meta.push(tc("dashboard.metaRenewals", svc.renewals));
                 if (svc.sessions_sold) meta.push(tc("dashboard.metaSessions", svc.sessions_sold));
                 if (svc.checkins?.accepted) meta.push(tc("dashboard.metaCheckins", svc.checkins.accepted));
@@ -290,14 +296,15 @@ export default function DashboardPage() {
                     className={`${styles.serviceRow} ${svc.total ? "" : styles.serviceIdle}`.trim()}
                   >
                     <div className={styles.rowLine}>
-                      <span className={styles.serviceName}>{svc.name}</span>
+                      <span className={styles.serviceName}>
+                        <span
+                          className={styles.dot}
+                          style={{ background: svc.total ? sliceColors.get(`s${svc.id}`) || OTHERS_COLOR : "var(--border-strong)" }}
+                          aria-hidden="true"
+                        />
+                        {svc.name}
+                      </span>
                       <span className={styles.amount}>{formatAmount(svc.total)}</span>
-                    </div>
-                    <div className={styles.track} aria-hidden="true">
-                      <div
-                        className={`${styles.fill} ${index === 0 && svc.total ? styles.fillAccent : ""}`.trim()}
-                        style={{ width: `${svc.share_pct}%` }}
-                      />
                     </div>
                     <span className={styles.meta}>
                       {meta.length ? meta.join(" · ") : t("dashboard.nothingYet")}
@@ -309,7 +316,14 @@ export default function DashboardPage() {
               {data.registration ? (
                 <li className={`${styles.serviceRow} ${data.registration.total ? "" : styles.serviceIdle}`.trim()}>
                   <div className={styles.rowLine}>
-                    <span className={styles.serviceName}>{t("dashboard.registrationFees")}</span>
+                    <span className={styles.serviceName}>
+                      <span
+                        className={styles.dot}
+                        style={{ background: data.registration.total ? sliceColors.get("registration") || OTHERS_COLOR : "var(--border-strong)" }}
+                        aria-hidden="true"
+                      />
+                      {t("dashboard.registrationFees")}
+                    </span>
                     <span className={styles.amount}>{formatAmount(data.registration.total)}</span>
                   </div>
                   <span className={styles.meta}>

@@ -1,3 +1,5 @@
+import { getIntlLocale } from "../i18n/index.js";
+
 /**
  * Cameroon-specific display formatters:
  * - Whole-integer FCFA currency with regular ASCII spaces ("15 000 FCFA")
@@ -88,7 +90,7 @@ export function formatDateDouala(value) {
     return "—";
   }
 
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     timeZone: DOUALA_TIME_ZONE,
     day: "2-digit",
     month: "short",
@@ -107,7 +109,7 @@ export function formatDateTimeDouala(value) {
     return "—";
   }
 
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     timeZone: DOUALA_TIME_ZONE,
     day: "2-digit",
     month: "short",
@@ -148,7 +150,7 @@ function getDoualaCalendarParts(date) {
 export function formatTimeDouala(value) {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     timeZone: "Africa/Douala",
     hour: "2-digit",
     minute: "2-digit",
