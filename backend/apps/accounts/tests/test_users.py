@@ -156,3 +156,21 @@ def test_rename_gym_refuses_unknown_or_taken_names(gym, other_gym):
         call_command("rename_gym", "--from", "Nowhere", "--to", "Borne 15")
     with _pytest.raises(CommandError):
         call_command("rename_gym", "--from", gym.name, "--to", other_gym.name)
+
+
+def test_deploy_renames_tkc_to_borne_15_once(org, db):
+    import importlib
+
+    from django.apps import apps as django_apps
+
+    from apps.audit.models import AuditLog
+    from apps.organizations.models import Gym
+
+    migration = importlib.import_module("apps.organizations.migrations.0003_rename_first_gym_borne_15")
+    tkc = Gym.objects.create(organization=org, name="TKC", city="Yaoundé")
+    migration.rename(django_apps, None)
+    tkc.refresh_from_db()
+    assert tkc.name == "Borne 15"
+    assert AuditLog.objects.filter(model="organizations.Gym", object_id=str(tkc.pk)).count() == 1
+    migration.rename(django_apps, None)  # running again changes nothing
+    assert AuditLog.objects.filter(model="organizations.Gym", object_id=str(tkc.pk)).count() == 1
