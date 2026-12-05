@@ -51,7 +51,7 @@ GitHub Actions, every night 02:17 ──> dump, test, encrypt ──> Google Dri
 Render's free plan has no shell, so run this **from your computer** (in `backend/`, with the packages installed), using the Neon **direct** string:
 
 ```bash
-DATABASE_URL='postgresql://...direct...' python manage.py bootstrap_org --org "Fusion Fitness" --gym "TKC" --city "Yaoundé" --owner-name "Owner Name" --owner-phone 6XXXXXXXX --manager-name "Manager Name" --manager-phone 6XXXXXXXX
+DATABASE_URL='postgresql://...direct...' python manage.py bootstrap_org --org "Fusion Fitness" --gym "Borne 15" --city "Yaoundé" --owner-name "Owner Name" --owner-phone 6XXXXXXXX --manager-name "Manager Name" --manager-phone 6XXXXXXXX
 ```
 
 It asks for the two PINs. Then log in on the app as the main manager and create services, plans and staff there.
