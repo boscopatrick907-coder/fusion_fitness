@@ -8,7 +8,7 @@
 
 .tinted {
   background-color: var(--surface-tinted);
-  border-color: var(--primary-soft-border);
+  border-color: var(--border);
 }
 
 .sm {

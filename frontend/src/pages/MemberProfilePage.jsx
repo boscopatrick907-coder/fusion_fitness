@@ -1,4 +1,5 @@
 import {
+  ChevronDown,
   AlertCircle,
   ArrowLeft,
   CreditCard,
@@ -335,39 +336,6 @@ export default function MemberProfilePage() {
             ) : null}
           </Card>
 
-          <Card tinted padding="lg" className={styles.qrCard}>
-            <div className={styles.sectionHeader}>
-              <QrCode size={18} aria-hidden="true" />
-              <h2 className={styles.sectionTitle}>
-                {t("members.qrSectionTitle")}
-              </h2>
-            </div>
-
-            <div className={styles.qrFrame}>
-              <QRCodeSVG
-                value={member.qr_token}
-                size={192}
-                bgColor="#FFFFFF"
-                fgColor="#2A1030"
-                level="M"
-                title={t("members.qrAlt", { name: member.name })}
-              />
-            </div>
-
-            <p className={styles.qrHint}>{t("members.qrHint")}</p>
-
-            {canWrite ? (
-              <Button
-                variant="secondary"
-                size="md"
-                icon={<RefreshCw size={18} aria-hidden="true" />}
-                onClick={() => setIsRegenerateOpen(true)}
-              >
-                {t("members.regenerateQr")}
-              </Button>
-            ) : null}
-          </Card>
-
           <Card padding="md" className={styles.placeholderCard}>
             <div className={styles.sectionTopRow}>
               <div className={styles.placeholderHeader}>
@@ -510,6 +478,46 @@ export default function MemberProfilePage() {
                 })}
               </ul>
             )}
+          </Card>
+
+          {/* The QR pass is shown on demand: staff open a profile to renew or
+              check payments far more often than to show the code. */}
+          <Card padding="md" className={styles.qrCard}>
+            <details className={styles.qrDetails}>
+              <summary className={styles.qrSummary}>
+                <QrCode size={18} aria-hidden="true" />
+                <span className={styles.sectionTitle}>
+                  {t("members.qrSectionTitle")}
+                </span>
+                <ChevronDown size={18} className={styles.qrChevron} aria-hidden="true" />
+              </summary>
+
+              <div className={styles.qrBody}>
+                <div className={styles.qrFrame}>
+                  <QRCodeSVG
+                    value={member.qr_token}
+                    size={192}
+                    bgColor="#FFFFFF"
+                    fgColor="#2A1030"
+                    level="M"
+                    title={t("members.qrAlt", { name: member.name })}
+                  />
+                </div>
+
+                <p className={styles.qrHint}>{t("members.qrHint")}</p>
+
+                {canWrite ? (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    icon={<RefreshCw size={18} aria-hidden="true" />}
+                    onClick={() => setIsRegenerateOpen(true)}
+                  >
+                    {t("members.regenerateQr")}
+                  </Button>
+                ) : null}
+              </div>
+            </details>
           </Card>
 
           {canWrite ? (

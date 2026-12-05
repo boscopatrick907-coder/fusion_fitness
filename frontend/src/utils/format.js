@@ -136,6 +136,17 @@ function getDoualaCalendarParts(date) {
  * calendar date and `endDateStr` (`YYYY-MM-DD` or ISO string).
  * Returns negative when expired, `0` when expiring today, positive otherwise, or `null` if invalid.
  */
+/** "07:37" in Douala time, for "Updated …" notes on screens that show the day elsewhere. */
+export function formatTimeDouala(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Douala",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 export function daysRemaining(endDateStr, referenceDate = new Date()) {
   if (!endDateStr || !(referenceDate instanceof Date) || Number.isNaN(referenceDate.getTime())) {
     return null;

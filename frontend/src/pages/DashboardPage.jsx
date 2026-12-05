@@ -8,16 +8,16 @@ import { useSessionStore } from "../auth/sessionStore.js";
 import {
   Button,
   Card,
+  DayStepper,
   EmptyState,
-  Input,
   Select,
   StatusChip,
 } from "../components/index.js";
 import { t, translateErrorCode } from "../i18n/index.js";
 import {
   formatDateDouala,
-  formatDateTimeDouala,
   formatFCFA,
+  formatTimeDouala,
   getTodayIsoDouala,
 } from "../utils/format.js";
 import styles from "./DashboardPage.module.css";
@@ -50,7 +50,16 @@ export default function DashboardPage() {
     mtn_momo: 0,
     orange_money: 0,
   };
-  const services = Array.isArray(data?.services) ? data.services : [];
+  // Money first: the services that earned the most this day come first, and
+  // services with nothing yet sit at the bottom instead of leading the list.
+  const services = (Array.isArray(data?.services) ? data.services : [])
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(b.today?.total || 0) - Number(a.today?.total || 0) ||
+        Number(b.month?.total || 0) - Number(a.month?.total || 0) ||
+        a.name.localeCompare(b.name)
+    );
   const expiringMembers = Array.isArray(data?.expiring?.members)
     ? data.expiring.members
     : [];
@@ -61,16 +70,13 @@ export default function DashboardPage() {
       <header className={styles.header}>
         <div className={styles.titleGroup}>
           <h1 className={styles.title}>{t("dashboard.title")}</h1>
-          <p className={styles.subtitle}>
-            {formatDateDouala(data?.date || selectedDate)}
-            {dashboardQuery.dataUpdatedAt
-              ? ` · ${t("dashboard.lastUpdated", {
-                  time: formatDateTimeDouala(
-                    new Date(dashboardQuery.dataUpdatedAt)
-                  ),
-                })}`
-              : ""}
-          </p>
+          {dashboardQuery.dataUpdatedAt ? (
+            <p className={styles.subtitle}>
+              {t("dashboard.lastUpdated", {
+                time: formatTimeDouala(new Date(dashboardQuery.dataUpdatedAt)),
+              })}
+            </p>
+          ) : null}
         </div>
 
         <Button
@@ -97,12 +103,11 @@ export default function DashboardPage() {
           />
         ) : null}
 
-        <Input
+        <DayStepper
           label={t("dashboard.dateLabel")}
-          type="date"
-          max={todayIso}
           value={selectedDate}
-          onChange={(event) => setSelectedDate(event.target.value)}
+          max={todayIso}
+          onChange={setSelectedDate}
         />
       </div>
 
@@ -131,37 +136,92 @@ export default function DashboardPage() {
         />
       ) : data ? (
         <>
-          <div className={styles.kpiGrid}>
-            <Card tinted padding="md" className={styles.kpiCard}>
-              <p className={styles.kpiLabel}>{t("dashboard.todayRevenue")}</p>
-              <p className={`${styles.kpiValue} ${styles.kpiValuePrimary}`}>
-                {formatFCFA(totalsToday.total)}
-              </p>
-            </Card>
+          {/* 1. The owner's question: how much came in, and from where. */}
+          <Card padding="md" className={styles.revenueCard}>
+            <div className={styles.totals}>
+              <div className={styles.totalMain}>
+                <p className={styles.kpiLabel}>{t("dashboard.todayRevenue")}</p>
+                <p className={styles.kpiValue}>{formatFCFA(totalsToday.total)}</p>
+              </div>
+              <div className={styles.totalSide}>
+                <p className={styles.kpiLabel}>{t("dashboard.monthRevenue")}</p>
+                <p className={styles.kpiValueSmall}>{formatFCFA(totalsMonth.total)}</p>
+              </div>
+            </div>
 
-            <Card padding="md" className={styles.kpiCard}>
-              <p className={styles.kpiLabel}>{t("dashboard.monthRevenue")}</p>
-              <p className={styles.kpiValue}>{formatFCFA(totalsMonth.total)}</p>
-            </Card>
-          </div>
+            {Number(data.cancelled_today?.count || 0) > 0 ? (
+              <span className={styles.cancelledPill}>
+                {t("dashboard.cancelledToday", {
+                  count: data.cancelled_today.count,
+                  amount: formatFCFA(data.cancelled_today.amount),
+                })}
+              </span>
+            ) : null}
 
-          {Number(data.cancelled_today?.count || 0) > 0 ? (
-            <span className={styles.cancelledPill}>
-              {t("dashboard.cancelledToday", {
-                count: data.cancelled_today.count,
-                amount: formatFCFA(data.cancelled_today.amount),
-              })}
-            </span>
-          ) : null}
+            <h2 className={styles.listTitle}>{t("dashboard.servicesTitle")}</h2>
+            {services.length === 0 ? (
+              <p className={styles.mutedNote}>{t("dashboard.noServices")}</p>
+            ) : (
+              <ul className={styles.serviceList}>
+                {services.map((svc) => {
+                  const isDaily = svc.type === "daily_sales";
+                  const isRental = svc.type === "rental";
+                  const till = svc.daily_sale_today;
+                  const checkins = svc.checkins_today;
+                  const todayTotal = Number(svc.today?.total || 0);
+                  const rejected = Number(checkins?.rejected || 0);
 
+                  let meta;
+                  if (isDaily) {
+                    meta = till
+                      ? till.status === "closed"
+                        ? t("dashboard.tillClosed")
+                        : t("dashboard.tillOpen")
+                      : t("dashboard.tillNotEntered");
+                  } else if (isRental) {
+                    meta = t("catalog.typeRental");
+                  } else {
+                    meta = rejected
+                      ? t("dashboard.checkinsWithRejected", {
+                          count: checkins?.accepted ?? 0,
+                          rejected,
+                        })
+                      : t("dashboard.checkinsCount", { count: checkins?.accepted ?? 0 });
+                  }
+
+                  return (
+                    <li
+                      key={svc.id}
+                      className={`${styles.serviceRow} ${todayTotal ? "" : styles.serviceRowIdle}`}
+                    >
+                      <div className={styles.rowInfo}>
+                        <p className={styles.rowTitle}>{svc.name}</p>
+                        <p className={styles.rowMeta}>{meta}</p>
+                      </div>
+                      <div className={styles.rowRight}>
+                        <span className={styles.moneyValue}>{formatFCFA(todayTotal)}</span>
+                        <span className={styles.rowMeta}>
+                          {t("dashboard.monthShort", { amount: formatFCFA(svc.month?.total) })}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
+          {/* 2. Who to call: memberships ending this week. */}
           <Card padding="md" className={styles.sectionCard}>
             <div className={styles.sectionHeader}>
               <h2 className={styles.sectionTitle}>
                 {t("dashboard.expiringTitle")}
               </h2>
-              <span className={styles.expiringBadge}>
-                {t("dashboard.expiringCount", { count: expiringCount })}
-              </span>
+              {expiringCount > 0 ? (
+                <span className={styles.expiringBadge}>
+                  {t("dashboard.expiringCount", { count: expiringCount })}
+                </span>
+              ) : null}
             </div>
 
             {expiringMembers.length === 0 ? (
@@ -208,30 +268,7 @@ export default function DashboardPage() {
             )}
           </Card>
 
-          <Card padding="md" className={styles.sectionCard}>
-            <h2 className={styles.sectionTitle}>
-              {t("dashboard.checkinsTodayTitle")}
-            </h2>
-            <div className={styles.checkinsRow}>
-              <div className={styles.checkinBox}>
-                <span className={styles.kpiLabel}>
-                  {t("dashboard.acceptedLabel")}
-                </span>
-                <span className={styles.checkinCount}>
-                  {data.checkins_today?.accepted ?? 0}
-                </span>
-              </div>
-              <div className={styles.checkinBox}>
-                <span className={styles.kpiLabel}>
-                  {t("dashboard.rejectedLabel")}
-                </span>
-                <span className={styles.checkinCount}>
-                  {data.checkins_today?.rejected ?? 0}
-                </span>
-              </div>
-            </div>
-          </Card>
-
+          {/* 3. Details: payment methods and the door. */}
           <Card padding="md" className={styles.sectionCard}>
             <h2 className={styles.sectionTitle}>
               {t("dashboard.paymentSplitTitle")}
@@ -263,63 +300,15 @@ export default function DashboardPage() {
                 );
               })}
             </div>
-          </Card>
 
-          <Card padding="md" className={styles.sectionCard}>
-            <h2 className={styles.sectionTitle}>
-              {t("dashboard.servicesTitle")}
-            </h2>
-
-            {services.length === 0 ? (
-              <p className={styles.mutedNote}>{t("dashboard.noServices")}</p>
-            ) : (
-              <ul className={styles.serviceList}>
-                {services.map((svc) => {
-                  const isDaily = svc.type === "daily_sales";
-                  const isRental = svc.type === "rental";
-                  const till = svc.daily_sale_today;
-                  const checkins = svc.checkins_today;
-
-                  return (
-                    <li key={svc.id} className={styles.serviceRow}>
-                      <div className={styles.rowInfo}>
-                        <p className={styles.rowTitle}>{svc.name}</p>
-                        {isDaily ? (
-                          <p className={styles.rowMeta}>
-                            {till
-                              ? till.status === "closed"
-                                ? t("dashboard.tillClosed")
-                                : t("dashboard.tillOpen")
-                              : t("dashboard.tillNotEntered")}
-                          </p>
-                        ) : isRental ? (
-                          <p className={styles.rowMeta}>
-                            {t("catalog.typeRental")}
-                          </p>
-                        ) : (
-                          <p className={styles.rowMeta}>
-                            {t("dashboard.acceptedLabel")}:{" "}
-                            {checkins?.accepted ?? 0} ·{" "}
-                            {t("dashboard.rejectedLabel")}:{" "}
-                            {checkins?.rejected ?? 0}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className={styles.rowRight}>
-                        <span className={styles.moneyValue}>
-                          {formatFCFA(svc.today?.total)}
-                        </span>
-                        <span className={styles.rowMeta}>
-                          {t("dashboard.monthRevenue")}:{" "}
-                          {formatFCFA(svc.month?.total)}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <div className={styles.checkinsLine}>
+              <span>{t("dashboard.checkinsTodayTitle")}</span>
+              <span className={styles.moneyValue}>
+                {t("dashboard.acceptedLabel")} {data.checkins_today?.accepted ?? 0}
+                {" · "}
+                {t("dashboard.rejectedLabel")} {data.checkins_today?.rejected ?? 0}
+              </span>
+            </div>
           </Card>
         </>
       ) : null}

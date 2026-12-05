@@ -39,7 +39,7 @@ function extractList(data) {
   return [];
 }
 
-function ServiceFormModal({ open, onClose, service = null, gyms = [], onSuccess }) {
+function ServiceFormModal({ open, onClose, service = null, gyms = [], onSuccess, statusAction = null }) {
   const isEdit = Boolean(service);
   const defaultGym = gyms[0]?.id !== undefined ? String(gyms[0].id) : "";
   const showGymSelect = !isEdit && gyms.length > 1;
@@ -156,11 +156,13 @@ function ServiceFormModal({ open, onClose, service = null, gyms = [], onSuccess 
           />
         ) : null}
       </form>
+      {/* Deactivating is rare and reversible: it lives here, not on every row. */}
+      {statusAction ? <div className={styles.statusAction}>{statusAction}</div> : null}
     </Modal>
   );
 }
 
-function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = false, onSuccess }) {
+function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = false, onSuccess, statusAction = null }) {
   const isEdit = Boolean(plan);
 
   const [name, setName] = useState(plan?.name || "");
@@ -328,6 +330,8 @@ function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = fals
           }}
         />
       </form>
+      {/* Deactivating is rare and reversible: it lives here, not on every row. */}
+      {statusAction ? <div className={styles.statusAction}>{statusAction}</div> : null}
     </Modal>
   );
 }
@@ -533,15 +537,7 @@ export default function ServicesPage() {
                       >
                         {t("catalog.editPlanAction")}
                       </Button>
-                      {service.active ? (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setDeactivateTarget(service)}
-                        >
-                          {t("catalog.deactivateService")}
-                        </Button>
-                      ) : (
+                      {!service.active ? (
                         <Button
                           variant="secondary"
                           size="sm"
@@ -549,7 +545,7 @@ export default function ServicesPage() {
                         >
                           {t("catalog.reactivateService")}
                         </Button>
-                      )}
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
@@ -626,17 +622,15 @@ export default function ServicesPage() {
                                     >
                                       {t("catalog.editPlanAction")}
                                     </Button>
-                                    <Button
-                                      variant="secondary"
-                                      size="sm"
-                                      onClick={() =>
-                                        handleTogglePlanActive(plan, !plan.active)
-                                      }
-                                    >
-                                      {plan.active
-                                        ? t("catalog.deactivatePlan")
-                                        : t("catalog.reactivatePlan")}
-                                    </Button>
+                                    {!plan.active ? (
+                                      <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => handleTogglePlanActive(plan, true)}
+                                      >
+                                        {t("catalog.reactivatePlan")}
+                                      </Button>
+                                    ) : null}
                                   </>
                                 ) : null}
                               </div>
@@ -677,6 +671,21 @@ export default function ServicesPage() {
           onClose={() => setServiceModal(null)}
           service={serviceModal.service}
           gyms={gyms}
+          statusAction={
+            canManage && serviceModal.service?.active ? (
+              <Button
+                variant="dangerOutline"
+                size="md"
+                fullWidth
+                onClick={() => {
+                  setDeactivateTarget(serviceModal.service);
+                  setServiceModal(null);
+                }}
+              >
+                {t("catalog.deactivateService")}
+              </Button>
+            ) : null
+          }
           onSuccess={(message) =>
             addToast({ title: message, variant: "success" })
           }
@@ -695,6 +704,21 @@ export default function ServicesPage() {
           serviceId={planModal.serviceId}
           plan={planModal.plan}
           priceOnly={planModal.priceOnly}
+          statusAction={
+            canManage && !planModal.priceOnly && planModal.plan?.active ? (
+              <Button
+                variant="dangerOutline"
+                size="md"
+                fullWidth
+                onClick={() => {
+                  handleTogglePlanActive(planModal.plan, false);
+                  setPlanModal(null);
+                }}
+              >
+                {t("catalog.deactivatePlan")}
+              </Button>
+            ) : null
+          }
           onSuccess={(message) =>
             addToast({ title: message, variant: "success" })
           }
