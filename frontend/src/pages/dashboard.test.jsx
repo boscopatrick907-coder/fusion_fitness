@@ -101,7 +101,9 @@ describe("Owner DashboardPage", () => {
       await screen.findByText("No memberships expiring in the next 7 days.")
     ).toBeInTheDocument();
     expect(screen.getByText("No services to display yet.")).toBeInTheDocument();
-    expect(screen.getByText("0 expiring")).toBeInTheDocument();
+    // No "0 expiring" badge any more: the empty message says it.
+    expect(screen.queryByText("0 expiring")).not.toBeInTheDocument();
+    expect(screen.getByText(/no memberships expiring/i)).toBeInTheDocument();
   });
 
   it("blocks service_manager and sales_manager from /dashboard", async () => {
@@ -148,7 +150,7 @@ describe("Owner DashboardPage", () => {
 
     expect(await screen.findByText("Event Hall")).toBeInTheDocument();
     expect(screen.getByText("Rental")).toBeInTheDocument();
-    expect(screen.getByText("This Month: 150 000 FCFA")).toBeInTheDocument();
+    expect(screen.getByText("Month 150 000 FCFA")).toBeInTheDocument();
     expect(screen.queryByText(/accepted:.*rejected:/i)).not.toBeInTheDocument();
   });
 });

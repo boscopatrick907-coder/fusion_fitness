@@ -9,7 +9,7 @@ import {
   ShieldAlert,
   XCircle,
 } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 
 import { useServices } from "../api/catalog.js";
 import { useSessionStore } from "../auth/sessionStore.js";
@@ -105,6 +105,7 @@ export default function CheckInPage() {
 
   const [selectedServiceId, setSelectedServiceId] = useState("");
   const [mode, setMode] = useState("scan");
+  const autoSwitchedRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isRefreshingCache, setIsRefreshingCache] = useState(false);
   const [isSyncingQueue, setIsSyncingQueue] = useState(false);
@@ -449,6 +450,14 @@ export default function CheckInPage() {
               active={mode === "scan"}
               onScan={handleQrScan}
               onFallbackToSearch={() => setMode("search")}
+              onNoCamera={() => {
+                // Only the first time: if staff tap "Scan QR" again later,
+                // they see the explanation instead of bouncing back.
+                if (!autoSwitchedRef.current) {
+                  autoSwitchedRef.current = true;
+                  setMode("search");
+                }
+              }}
             />
           </Suspense>
         ) : (

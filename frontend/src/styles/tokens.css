@@ -1,15 +1,18 @@
 :root {
-  /* Fusion Fitness — Mobile-First Raspberry & White Palette */
-  --bg: #FFFAFB;
+  /* Fusion Fitness — raspberry and white.
+     Pink is kept for the brand, the main action and selected items only.
+     Everything else is white or a very light plum-tinted neutral, so the one
+     button that matters on each screen stands out. */
+  --bg: #FAF7F9;
   --surface: #FFFFFF;
-  --surface-tinted: #FFF3F7;
-  --border: #F2DCE4;
-  --border-strong: #DFBAC9;
+  --surface-tinted: #F6F2F5;   /* inner rows and wells: neutral, not pink */
+  --border: #EAE3E8;
+  --border-strong: #D6CAD3;
 
   /* Ink & Hierarchy */
   --text: #2A1030;
   --text-subtle: #5B4362;
-  --text-muted: #8A7390;
+  --text-muted: #75607B;       /* brief: #8A7390, darkened to pass 4.5:1 on white and tints */
 
   /* Primary Accent — Raspberry (#D81B60) */
   --primary: #D81B60;
@@ -52,12 +55,13 @@
 
   /* Shadows — Soft pink-tinted depth */
   --shadow-xs: 0 1px 2px rgba(42, 16, 48, 0.06);
-  --shadow-card: 0 1px 3px rgba(42, 16, 48, 0.06), 0 8px 24px -16px rgba(216, 27, 96, 0.18);
+  --shadow-card: none;          /* cards are drawn by their border alone */
   --shadow-elevated: 0 12px 32px -12px rgba(42, 16, 48, 0.16), 0 2px 6px rgba(42, 16, 48, 0.06);
   --shadow-nav: 0 -4px 20px rgba(42, 16, 48, 0.07);
   --focus-ring: 0 0 0 3px rgba(216, 27, 96, 0.25);
 
   /* Radii & Layout */
+  --radius-row: 14px;          /* rows inside a card */
   --radius-xs: 8px;
   --radius-sm: 10px;
   --radius-input: 12px;
@@ -73,6 +77,10 @@
   --space-5: 20px;
   --space-6: 24px;
   --touch-min: 44px;
+
+  /* Disabled controls: neutral, so they read as "not ready" rather than broken */
+  --disabled-bg: #ECE6EA;
+  --disabled-ink: #6E5A74;
 
   /* Typography */
   --font-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;

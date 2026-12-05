@@ -46,9 +46,10 @@
 }
 
 .secondary {
-  background-color: var(--primary-soft);
-  color: var(--primary-ink);
-  border-color: var(--primary-soft-border);
+  /* Quiet: white with a plum outline. Only .primary is filled. */
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
 }
 
 .ghost {
@@ -76,7 +77,8 @@
   }
 
   .secondary:hover:not(:disabled) {
-    background-color: #FAD3E1;
+    background-color: var(--surface-tinted);
+    border-color: var(--text-muted);
   }
 
   .ghost:hover:not(:disabled) {
@@ -103,8 +105,20 @@
 }
 
 .button:disabled {
-  opacity: 0.55;
+  background-color: var(--disabled-bg);
+  border-color: transparent;
+  color: var(--disabled-ink);
+  box-shadow: none;
   cursor: not-allowed;
+}
+
+/* A loading button keeps its colour: it is working, not unavailable. */
+.button[aria-busy="true"]:disabled {
+  opacity: 0.85;
+}
+.primary[aria-busy="true"]:disabled {
+  background-color: var(--primary);
+  color: var(--primary-contrast);
 }
 
 .icon {

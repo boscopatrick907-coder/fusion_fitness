@@ -141,7 +141,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0;
 }
 
 .planRow {
@@ -149,10 +149,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-tinted);
-  border: 1px solid var(--border);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
 }
 
 .planInfo {
@@ -273,4 +271,10 @@
   100% {
     background-position: -200% 0;
   }
+}
+
+.statusAction {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
