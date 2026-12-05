@@ -12,7 +12,9 @@ import {
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 
 import { useServices } from "../api/catalog.js";
+import { canWriteSubscriptions } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
+import DoorSales from "../components/DoorSales.jsx";
 import {
   Button,
   Card,
@@ -113,6 +115,8 @@ export default function CheckInPage() {
   const [isAttentionOpen, setIsAttentionOpen] = useState(false);
 
   const servicesQuery = useServices({ type: "subscription", active: true });
+  // Coaches and owners work the door but never take money here.
+  const canSellAtDoor = canWriteSubscriptions(user);
 
   const doorServices = useMemo(() => {
     const apiServices = extractList(servicesQuery.data);
@@ -324,7 +328,7 @@ export default function CheckInPage() {
         </div>
 
         <Button
-          variant="secondary"
+          variant="ghost"
           size="md"
           loading={isRefreshingCache}
           icon={<RefreshCw size={16} aria-hidden="true" />}
@@ -502,6 +506,10 @@ export default function CheckInPage() {
           </div>
         )}
       </Card>
+
+      {canSellAtDoor ? (
+        <DoorSales service={doorServices.find((svc) => svc.id === activeServiceId)} />
+      ) : null}
 
       <Modal
         open={isAttentionOpen}

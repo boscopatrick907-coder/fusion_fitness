@@ -13,6 +13,14 @@ const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
  * Normalizes Intl's non-breaking spaces (\u00a0 / \u202f) so DOM text and tests
  * are 100% deterministic across browsers and Node ICU builds.
  */
+/** "172 500": an amount without the currency, for big serif numbers with a small FCFA label. */
+export function formatAmount(amount) {
+  const whole = Math.round(Number(amount) || 0);
+  return new Intl.NumberFormat("fr-FR", { useGrouping: true, maximumFractionDigits: 0 })
+    .format(whole)
+    .replace(/\u202f|\u00a0/g, " ");
+}
+
 export function formatFCFA(amount) {
   if (amount === null || amount === undefined || amount === "") {
     return "0 FCFA";

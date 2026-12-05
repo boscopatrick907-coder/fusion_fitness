@@ -38,7 +38,7 @@
 /* One focus ring, on the whole field (border + icon), never a second
    outline on the text box inside it. */
 .controlWrap:focus-within {
-  border-color: var(--primary);
+  border-color: var(--ink);
   box-shadow: var(--focus-ring);
 }
 
