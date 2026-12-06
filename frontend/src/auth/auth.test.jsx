@@ -110,7 +110,7 @@ describe("LoginPage", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       "Dashboard",
       "Members",
-      "Cash desk",
+      "Payments",
       "More",
     ]);
 
@@ -291,7 +291,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Front desk",
       "Members",
-      "Cash desk",
+      "Take payment",
     ]);
   });
 
@@ -304,7 +304,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
     expect(
-      await screen.findByRole("heading", { name: "Sales" })
+      await screen.findByRole("heading", { name: "Daily till" })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("navigation", { name: /primary navigation/i })
@@ -334,7 +334,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     renderApp("/login");
 
     expect(
-      await screen.findByRole("heading", { name: "Sales" })
+      await screen.findByRole("heading", { name: "Daily till" })
     ).toBeInTheDocument();
   });
 
@@ -433,7 +433,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Back to my workspace" }));
     expect(
-      await screen.findByRole("heading", { name: "Sales" })
+      await screen.findByRole("heading", { name: "Daily till" })
     ).toBeInTheDocument();
     firstRender.unmount();
 
@@ -443,13 +443,13 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Back to my workspace" }));
     expect(
-      await screen.findByRole("heading", { name: "Sales" })
+      await screen.findByRole("heading", { name: "Daily till" })
     ).toBeInTheDocument();
     secondRender.unmount();
 
     renderApp("/sales");
     expect(
-      await screen.findByRole("heading", { name: "Sales" })
+      await screen.findByRole("heading", { name: "Daily till" })
     ).toBeInTheDocument();
   });
 
@@ -459,7 +459,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     });
     renderApp("/more");
     const main = await screen.findByRole("main");
-    for (const name of [/sales/i, /services/i, /staff/i]) {
+    for (const name of [/daily till/i, /services/i, /staff/i]) {
       expect(await within(main).findByRole("link", { name })).toBeInTheDocument();
     }
     expect(screen.queryByText(/runs this screen/)).not.toBeInTheDocument();
@@ -504,6 +504,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
 
     renderApp("/dashboard");
 
+    await user.click(await screen.findByRole("button", { name: /my account/i }));
     const signOutBtn = await screen.findByRole("button", { name: /sign out/i });
     await user.click(signOutBtn);
 
@@ -535,6 +536,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
 
     renderApp("/dashboard");
 
+    await user.click(await screen.findByRole("button", { name: /my account/i }));
     await user.click(await screen.findByRole("button", { name: /sign out/i }));
 
     expect(

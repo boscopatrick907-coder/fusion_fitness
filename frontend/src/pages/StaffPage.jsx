@@ -105,7 +105,7 @@ function StaffFormModal({
 
   const filteredServices = useMemo(() => {
     if (!showServicesPicker) return [];
-    // A coach teaches a discipline: only services with members (not cafeteria, laundry, hall).
+    // A coach teaches a discipline: only services with members (not cafeteria, car wash, hall).
     const pool = isCoachForm ? availableServices.filter((svc) => svc.type === "subscription") : availableServices;
     if (selectedGyms.length === 0) return pool;
     return pool.filter((svc) => svc.gym === undefined || selectedGyms.includes(svc.gym));

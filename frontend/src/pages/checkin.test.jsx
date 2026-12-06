@@ -288,6 +288,13 @@ describe("Offline Door Check-in PWA & Sync Queue", () => {
     expect(onlineEntry.source).toBe("online");
   });
 
+  it("shows the daily till one tap away from Accueil for the main manager", async () => {
+    signInAs("main_manager");
+    renderApp("/checkin");
+    const link = await screen.findByRole("link", { name: /daily till/i });
+    expect(link).toHaveAttribute("href", "/sales");
+  });
+
   it("blocks owner and daily-sales-only service_manager from /checkin", async () => {
     signInAs("owner");
     renderApp("/checkin");

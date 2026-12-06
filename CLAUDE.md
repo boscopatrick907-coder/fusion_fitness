@@ -61,7 +61,7 @@ gym-manager/
 | **owner** | Whole organization. Read dashboards and reports across gyms. Can edit plan prices and manage the main manager account. |
 | **main_manager** | One gym (later several). Everything in the gym: members, subscriptions, payments, services, plans, staff accounts, corrections, reports. |
 | **service_manager** | Only the services assigned to them (one or several). Can register members, create and renew subscriptions, record payments, check members in, view their services' members and revenue. Cannot change prices, cannot cancel payments, cannot see other services' revenue. |
-| **sales_manager** | Same as service_manager but for daily-sales services (cafeteria, laundry): enter and close daily sales for their assigned services only. (Implement as a service_manager assigned to daily-sales services.) |
+| **sales_manager** | Same as service_manager but for daily-sales services (cafeteria, car wash): enter and close daily sales for their assigned services only. (Implement as a service_manager assigned to daily-sales services.) |
 | **coach** | Judo, karate, boxing... Only their assigned disciplines: their members (including combos that include the discipline), subscriptions and attendance, and checking members in. **Never money**: no payments, sales, reports or registrations. Created by the main manager. *(Decided with the client, Dec 2026.)* |
 | **member** | Phase 2. Only their own data. |
 
@@ -69,7 +69,7 @@ Enforce with DRF permission classes and queryset filtering by gym and assigned s
 
 ## 6. Services
 - **Subscription services:** weight room, fitness room, judo, karate, boxing. Members have subscriptions with plans and expiry dates. Check-in applies.
-- **Daily-sales services:** cafeteria, laundry. No members, no plans, no check-in. The manager enters a daily total with a payment-method split, then closes the day.
+- **Daily-sales services:** cafeteria, car wash ("Lavage auto"; it was a laundry in the first brief, corrected by the client Dec 2026). No members, no plans, no check-in. The manager enters a daily total with a payment-method split, then closes the day.
 - **Single sessions ("séance"):** a session plan sells one visit today, paid at the door. The visitor's name is optional, no registration fee, no subscription. *(Decided with the client, Dec 2026.)*
 - **Combos:** a subscription service can include other services' doors (e.g. "Muscu + Fitness" opens both rooms). One level only: a combo cannot include a combo.
 - **Registration fee:** set on the organization (5 000 FCFA for Fusion Fitness). Paid **once per member, ever**, added automatically to their first subscription. Renewals, later disciplines and sessions never pay it. Members registered before the fee existed count as paid. Cancelling the fee payment makes it due again. *(Decided with the client, Dec 2026.)*
@@ -146,7 +146,7 @@ Use pagination, consistent error format `{code, message, details}`, and OpenAPI 
 - **One gradient**, ink to raspberry glowing from the top-right corner, used only for the day's money on the dashboard.
 - **Typography:** Instrument Serif (one weight, never bold) for money, names and greetings; Geist for the interface. Sentence case, no capital-letter labels. Amounts use aligned figures. Both fonts are served with the app.
 - **Shapes:** 14px buttons (not pills), 20px cards, sections that open with a fine ink rule, rows split by hairlines (never boxes inside boxes). Segmented switches for choices (method, scan/search). Large tap targets, mobile first (390px).
-- **Navigation:** Accueil (the door), Members, Caisse (money), Dashboard, More. Coach: Accueil and Members only.
+- **Navigation:** Accueil (the door), Membres, Encaisser (take a payment), Tableau, Plus. The owner sees "Paiements" (read-only) instead of Encaisser. The daily till is called "Caisse du jour" and is one tap from Accueil. Language, theme and sign-out live in the account button (top right). A new member goes straight on to plan and payment. Coach: Accueil and Membres only.
 - **Dark mode** (Dec 2026): same rules on a night background (`:root[data-theme="dark"]` in `tokens.css`). Follows the phone until the person taps the moon/sun button; the choice is remembered. Chart colours are tokens (`--chart-1..5`), validated for both modes.
 - Tokens are defined once in `frontend/src/styles/tokens.css`. Accessibility: every text colour passes 4.5:1, labels on inputs, one visible focus ring.
 

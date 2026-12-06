@@ -152,7 +152,7 @@ describe("Members directory, registration, and QR profile", () => {
     expect(await screen.findByText("Page One Member")).toBeInTheDocument();
   });
 
-  it("registers a new member (201), shows success toast, and opens profile with SVG QR pass", async () => {
+  it("registers a new member (201), shows success toast, and continues to plan and payment", async () => {
     const user = userEvent.setup();
     signInAs("main_manager");
     renderApp("/members");
@@ -166,16 +166,11 @@ describe("Members directory, registration, and QR profile", () => {
     await user.click(within(dialog).getByRole("button", { name: /register member/i }));
 
     expect(await screen.findByText("Member registered")).toBeInTheDocument();
+    // A new member goes straight on to plan and payment, already selected.
     expect(
-      await screen.findByRole("heading", { name: "Estelle Kamdem" })
+      await screen.findByRole("heading", { name: "Quick Subscribe & Pay" })
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /\+237691234567/i })).toHaveAttribute(
-      "href",
-      "tel:+237691234567"
-    );
-    expect(
-      screen.getByTitle(/qr check-in code for estelle kamdem/i)
-    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText(/Estelle Kamdem/).length).toBeGreaterThan(0));
   });
 
   it("handles duplicate phone on registration (200) without duplicating and navigates to existing profile", async () => {

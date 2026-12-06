@@ -61,3 +61,26 @@ def test_never_touches_prices_already_entered(borne15):
 def test_does_nothing_without_borne_15(gym):
     migration.load(django_apps, None)
     assert not Service.objects.exists()
+
+
+car_wash = importlib.import_module("apps.catalog.migrations.0005_pressing_is_car_wash")
+
+
+def test_pressing_becomes_car_wash_and_stays_daily_sales(borne15):
+    migration.load(django_apps, None)
+    car_wash.rename(django_apps, None)
+    svc = Service.objects.get(gym=borne15, name="Lavage auto")
+    assert svc.type == "daily_sales"
+    assert not Service.objects.filter(gym=borne15, name="Pressing").exists()
+    log = AuditLog.objects.get(model="catalog.Service", action="update", object_id=str(svc.pk))
+    assert (log.before, log.after) == ({"name": "Pressing"}, {"name": "Lavage auto"})
+    # Running again changes nothing.
+    car_wash.rename(django_apps, None)
+    assert AuditLog.objects.filter(model="catalog.Service", action="update").count() == 1
+
+
+def test_car_wash_rename_leaves_a_hand_made_service_alone(borne15):
+    Service.objects.create(gym=borne15, name="Pressing", type="daily_sales")
+    Service.objects.create(gym=borne15, name="Lavage auto", type="daily_sales")
+    car_wash.rename(django_apps, None)
+    assert Service.objects.filter(gym=borne15, name="Pressing").exists()

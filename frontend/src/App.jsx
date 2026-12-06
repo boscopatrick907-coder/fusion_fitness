@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
-import { LogOut } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
@@ -17,7 +16,8 @@ import {
   getNavItemsForUser,
 } from "./auth/roles.js";
 import { useSessionStore } from "./auth/sessionStore.js";
-import { AppShell, Button, useToastStore } from "./components/index.js";
+import AccountMenu from "./components/AccountMenu.jsx";
+import { AppShell, useToastStore } from "./components/index.js";
 import { t } from "./i18n/index.js";
 import { db } from "./offline/db.js";
 import { flushCheckinQueue } from "./offline/syncEngine.js";
@@ -141,16 +141,7 @@ function ProtectedLayout() {
         onSyncNow: handleGlobalSync,
       }}
       headerAction={
-        <Button
-          variant="ghost"
-          size="md"
-          onClick={handleSignOut}
-          loading={isSigningOut}
-          aria-label={t("auth.signOut")}
-          title={t("auth.signOut")}
-          className={styles.iconActionButton}
-          icon={<LogOut size={18} aria-hidden="true" />}
-        />
+        <AccountMenu user={user} onSignOut={handleSignOut} isSigningOut={isSigningOut} />
       }
     >
       <Suspense fallback={<RouteFallback />}>
