@@ -577,7 +577,7 @@ export default function ServicesPage() {
                                 </div>
                                 <div className={styles.planMeta}>
                                   <span>
-                                    {t("catalog.durationDays", {
+                                    {t(plan.duration_days === 1 ? "catalog.durationDaysOne" : "catalog.durationDays", {
                                       days: plan.duration_days,
                                     })}
                                   </span>
