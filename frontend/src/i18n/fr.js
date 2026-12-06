@@ -325,7 +325,7 @@ const fr = {
     reactivatedToast: "Compte réactivé",
   },
   payments: {
-    title: "Caisse",
+    title: "Paiements",
     subtitle: "{{count}} paiement(s)",
     quickSubscribe: "Abonner et encaisser",
     recordRentalAction: "Encaisser une location",
@@ -594,7 +594,9 @@ const fr = {
     cancelledInPeriod: "{{count}} paiement(s) annulé(s) sur la période ({{amount}}), non comptés ici.",
     needsYouTitle: "À faire",
     daysLeftLong: "se termine dans {{days}} jours",
+    daysLeftLongOne: "se termine demain",
     moreExpiring: "{{count}} autres se terminent cette semaine",
+    moreExpiringOne: "1 autre se termine cette semaine",
     tillsOpen: "Caisse non clôturée aujourd'hui : {{names}}",
     allGood: "Rien d'urgent. Tous les abonnements vont bien cette semaine.",
     title: "Tableau de bord",

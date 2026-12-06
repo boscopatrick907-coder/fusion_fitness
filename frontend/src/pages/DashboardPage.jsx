@@ -129,7 +129,7 @@ export default function DashboardPage() {
 
   const data = revenueQuery.data;
   const sliceColors = useMemo(
-    () => (data ? colorKeys(data.by_service, Boolean(data.registration)) : new Map()),
+    () => (data ? colorKeys(data.by_service, data.registration) : new Map()),
     [data]
   );
   const expiring = todayQuery.data?.expiring;
@@ -367,7 +367,7 @@ export default function DashboardPage() {
                     {item.service_name} ·{" "}
                     {item.days_left === 0
                       ? t("dashboard.expiresToday")
-                      : t("dashboard.daysLeftLong", { days: item.days_left })}
+                      : tc("dashboard.daysLeftLong", item.days_left, { days: item.days_left })}
                   </span>
                 </Link>
                 <a
@@ -382,7 +382,7 @@ export default function DashboardPage() {
             {expiring.count > 5 ? (
               <li>
                 <Link to="/members" className={styles.moreLink}>
-                  {t("dashboard.moreExpiring", { count: expiring.count - 5 })}
+                  {tc("dashboard.moreExpiring", expiring.count - 5)}
                   <ChevronRight size={16} aria-hidden="true" />
                 </Link>
               </li>
