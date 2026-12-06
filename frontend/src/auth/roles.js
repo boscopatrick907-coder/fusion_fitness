@@ -50,7 +50,7 @@ function createNavIcon(IconComponent) {
 
 /**
  * True only when a service_manager is exclusively assigned to daily-sales services
- * (e.g. cafeteria or laundry) and has at least one assigned service.
+ * (e.g. cafeteria or car wash) and has at least one assigned service.
  */
 export function isDailySalesOnlyManager(user) {
   return (
@@ -233,7 +233,8 @@ export function getNavItemsForUser(user) {
     return [
       { to: "/dashboard", label: t("nav.dashboard"), icon: createNavIcon(BarChart3) },
       { to: "/members", label: t("nav.members"), icon: createNavIcon(Users) },
-      { to: "/payments", label: t("nav.payments"), icon: createNavIcon(Wallet) },
+      // Read-only for the owner: "Payments", not "Take payment".
+      { to: "/payments", label: t("nav.paymentsOwner"), icon: createNavIcon(Wallet) },
       {
         to: "/more",
         label: t("nav.more"),

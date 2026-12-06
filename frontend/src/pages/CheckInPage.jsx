@@ -12,9 +12,10 @@ import {
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 
 import { useServices } from "../api/catalog.js";
-import { canWriteSubscriptions } from "../auth/roles.js";
+import { canEnterDailySales, canWriteSubscriptions } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import DoorSales from "../components/DoorSales.jsx";
+import TillShortcut from "../components/TillShortcut.jsx";
 import {
   Button,
   Card,
@@ -510,6 +511,8 @@ export default function CheckInPage() {
       {canSellAtDoor ? (
         <DoorSales service={doorServices.find((svc) => svc.id === activeServiceId)} />
       ) : null}
+
+      {canEnterDailySales(user) ? <TillShortcut /> : null}
 
       <Modal
         open={isAttentionOpen}

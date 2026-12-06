@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useMembers } from "../api/members.js";
-import { canWriteMembers } from "../auth/roles.js";
+import { canWriteMembers, canWriteSubscriptions } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import MemberFormModal from "../components/MemberFormModal.jsx";
 import {
@@ -81,7 +81,12 @@ export default function MembersPage() {
       });
     }
 
-    if (member?.id !== undefined && member?.id !== null) {
+    if (member?.id === undefined || member?.id === null) return;
+    // A brand-new member continues straight to plan and payment (one flow);
+    // an existing one opens on their profile.
+    if (created && canWriteSubscriptions(user)) {
+      navigate(`/payments/new?member=${member.id}`);
+    } else {
       navigate(`/members/${member.id}`);
     }
   }
@@ -151,7 +156,7 @@ export default function MembersPage() {
           title={t("members.loadError")}
           description={t("errors.request_failed")}
           action={
-            <Button variant="primary" size="md" onClick={() => refetch()}>
+            <Button variant="secondary" size="md" onClick={() => refetch()}>
               {t("common.retry")}
             </Button>
           }
