@@ -1,0 +1,27 @@
+# Keeps the free Render API awake during opening hours, so the first person
+# at the desk never waits a minute for it to start. The app is served by
+# Vercel, which only waits about 30 seconds for the API.
+#
+# /api/v1/health/live never touches the database, so this does not use any
+# of Neon's free compute hours. Render's free plan gives 750 hours a month:
+# one service awake 16 hours a day uses about 500.
+#
+# Opening hours: 6h-21h in Yaoundé (UTC+1), Sunday until 18h. GitHub runs
+# scheduled jobs in UTC and may start them a few minutes late.
+name: Keep API awake
+
+on:
+  schedule:
+    - cron: "*/10 4-20 * * 1-6"   # Monday-Saturday, 5h-21h50 Yaoundé
+    - cron: "*/10 4-17 * * 0"     # Sunday, 5h-18h50 Yaoundé
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the API liveness check
+        run: curl --silent --show-error --fail --max-time 90 --retry 2 https://fusion-fitness-api.onrender.com/api/v1/health/live

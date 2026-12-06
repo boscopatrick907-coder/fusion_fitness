@@ -87,3 +87,11 @@ Database migrations run during the build. Write them so the old code still works
 | `OWNER_CAN_CANCEL_PAYMENTS` | no | Open decision, off by default |
 
 The API refuses to start if a required one is missing, so a mistake shows immediately in the deploy log.
+
+## 8. The app is served by Vercel (December 2026)
+Some Cameroonian mobile networks cut connections to `*.onrender.com`, so phones could not open the app without a VPN. The app is therefore served from **Vercel** (`vercel.app` is reachable), and Vercel passes every `/api/...` request on to the Django API on Render (`frontend/vercel.json`). Phones never contact Render directly.
+
+- Vercel project: `fusion-fitness` (team boys_band), linked to this repository, root directory `frontend`. Every merge to `main` deploys it, like Render.
+- No `VITE_API_URL` is needed on Vercel: the app calls `/api/v1` on its own address.
+- Vercel waits about 30 seconds for the API. The GitHub workflow `keep-api-awake.yml` pings `/api/v1/health/live` every 10 minutes during opening hours so the free Render API never has to wake up while staff wait. It does not touch the database.
+- The old Render static site (`fusion-fitness-app.onrender.com`) still works through a VPN; it can be suspended once everyone uses the Vercel link.

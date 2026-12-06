@@ -10,13 +10,15 @@ export default defineConfig({
       includeAssets: ["icon.svg"],
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
+        // API calls always go to the server (through Vercel), never to the cached app page.
+        navigateFallbackDenylist: [/^\/api\//],
       },
       manifest: {
         name: "Fusion Fitness",
         short_name: "Fusion",
         description: "Gym Manager for Fusion Fitness",
-        theme_color: "#D81B60",
-        background_color: "#FFFAFB",
+        theme_color: "#141414",
+        background_color: "#F8F7F5",
         display: "standalone",
         icons: [
           {
