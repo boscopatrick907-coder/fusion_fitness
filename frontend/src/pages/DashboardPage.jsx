@@ -100,6 +100,15 @@ function RevenueChart({ series, granularity }) {
   );
 }
 
+// "Bonjour, Paul" for "Paul Mbarga", but the whole name when it starts with a
+// small word: "Bonjour, Le Papa de Lovely", never "Bonjour, Le".
+const NAME_PARTICLES = new Set(["le", "la", "les", "l'", "de", "du", "des", "mr", "mme", "dr", "papa", "maman"]);
+export function greetingName(name = "") {
+  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "";
+  return NAME_PARTICLES.has(words[0].toLowerCase()) ? words.join(" ") : words[0];
+}
+
 export default function DashboardPage() {
   const user = useSessionStore((state) => state.user);
   const gyms = Array.isArray(user?.gyms) ? user.gyms : [];
@@ -127,7 +136,7 @@ export default function DashboardPage() {
   const unclosedTills = (todayQuery.data?.services || []).filter(
     (s) => s.type === "daily_sales" && (!s.daily_sale_today || s.daily_sale_today.status !== "closed")
   );
-  const firstName = (user?.name || "").split(" ")[0];
+  const firstName = greetingName(user?.name);
 
   return (
     <div className={styles.page}>

@@ -156,3 +156,12 @@ describe("service pie colours", () => {
     expect(slices[5]).toMatchObject({ name: "Others", total: 20, color: OTHERS_COLOR });
   });
 });
+
+describe("greetingName", () => {
+  it("greets by first name, or by the whole name when it starts with a small word", async () => {
+    const { greetingName } = await import("./DashboardPage.jsx");
+    expect(greetingName("Paul Mbarga")).toBe("Paul");
+    expect(greetingName("Le Papa de Lovely")).toBe("Le Papa de Lovely");
+    expect(greetingName("")).toBe("");
+  });
+});
