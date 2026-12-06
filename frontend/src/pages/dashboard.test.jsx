@@ -135,17 +135,27 @@ describe("period presets", () => {
 });
 
 describe("service pie colours", () => {
-  it("keeps each service's colour whatever the period (colour follows the service, not its rank)", async () => {
-    const { buildSlices } = await import("../components/ShareDonut.jsx");
+  it("colours the biggest earners; a service with no revenue never takes a colour", async () => {
+    const { buildSlices, OTHERS_COLOR } = await import("../components/ShareDonut.jsx");
+    // Borne 15: disciplines without prices yet, created before the cafeteria.
     const services = [
-      { id: 1, name: "Musculation", type: "subscription", total: 100 },
-      { id: 2, name: "Fitness", type: "subscription", total: 50 },
+      { id: 1, name: "Musculation", type: "subscription", total: 357000 },
+      { id: 2, name: "Gym / Fitness", type: "subscription", total: 459500 },
+      { id: 3, name: "Muscu + Fitness", type: "subscription", total: 417500 },
+      { id: 4, name: "Judo", type: "subscription", total: 0 },
+      { id: 5, name: "Karaté", type: "subscription", total: 0 },
+      { id: 6, name: "Boxe", type: "subscription", total: 0 },
+      { id: 7, name: "Cafétéria", type: "daily_sales", total: 874000 },
+      { id: 8, name: "Lavage auto", type: "daily_sales", total: 558500 },
+      { id: 9, name: "Location de salle", type: "rental", total: 225000 },
     ];
-    const monthA = buildSlices(services, null);
-    const monthB = buildSlices([{ ...services[0], total: 10 }, { ...services[1], total: 90 }], null);
-    const colour = (slices, name) => slices.find((x) => x.name === name).color;
-    expect(colour(monthA, "Musculation")).toBe(colour(monthB, "Musculation"));
-    expect(colour(monthA, "Fitness")).toBe(colour(monthB, "Fitness"));
+    const slices = buildSlices(services, { total: 120000 });
+    const names = slices.map((x) => x.name);
+    expect(names.slice(0, 5)).toEqual(["Cafétéria", "Lavage auto", "Gym / Fitness", "Muscu + Fitness", "Musculation"]);
+    expect(slices[0].color).toBe("var(--chart-1)");
+    // Only the two smallest earners share "Others"; no empty discipline appears.
+    expect(slices[5]).toMatchObject({ name: "Others", total: 225000 + 120000, color: OTHERS_COLOR });
+    expect(names).not.toContain("Judo");
   });
 
   it("groups services beyond five colours into Others", async () => {
@@ -154,5 +164,14 @@ describe("service pie colours", () => {
     const slices = buildSlices(services, null);
     expect(slices).toHaveLength(6);
     expect(slices[5]).toMatchObject({ name: "Others", total: 20, color: OTHERS_COLOR });
+  });
+});
+
+describe("greetingName", () => {
+  it("greets by first name, or by the whole name when it starts with a small word", async () => {
+    const { greetingName } = await import("./DashboardPage.jsx");
+    expect(greetingName("Paul Mbarga")).toBe("Paul");
+    expect(greetingName("Le Papa de Lovely")).toBe("Le Papa de Lovely");
+    expect(greetingName("")).toBe("");
   });
 });

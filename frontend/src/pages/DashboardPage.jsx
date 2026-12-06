@@ -100,6 +100,15 @@ function RevenueChart({ series, granularity }) {
   );
 }
 
+// "Bonjour, Paul" for "Paul Mbarga", but the whole name when it starts with a
+// small word: "Bonjour, Le Papa de Lovely", never "Bonjour, Le".
+const NAME_PARTICLES = new Set(["le", "la", "les", "l'", "de", "du", "des", "mr", "mme", "dr", "papa", "maman"]);
+export function greetingName(name = "") {
+  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "";
+  return NAME_PARTICLES.has(words[0].toLowerCase()) ? words.join(" ") : words[0];
+}
+
 export default function DashboardPage() {
   const user = useSessionStore((state) => state.user);
   const gyms = Array.isArray(user?.gyms) ? user.gyms : [];
@@ -120,14 +129,14 @@ export default function DashboardPage() {
 
   const data = revenueQuery.data;
   const sliceColors = useMemo(
-    () => (data ? colorKeys(data.by_service, Boolean(data.registration)) : new Map()),
+    () => (data ? colorKeys(data.by_service, data.registration) : new Map()),
     [data]
   );
   const expiring = todayQuery.data?.expiring;
   const unclosedTills = (todayQuery.data?.services || []).filter(
     (s) => s.type === "daily_sales" && (!s.daily_sale_today || s.daily_sale_today.status !== "closed")
   );
-  const firstName = (user?.name || "").split(" ")[0];
+  const firstName = greetingName(user?.name);
 
   return (
     <div className={styles.page}>
@@ -358,7 +367,7 @@ export default function DashboardPage() {
                     {item.service_name} ·{" "}
                     {item.days_left === 0
                       ? t("dashboard.expiresToday")
-                      : t("dashboard.daysLeftLong", { days: item.days_left })}
+                      : tc("dashboard.daysLeftLong", item.days_left, { days: item.days_left })}
                   </span>
                 </Link>
                 <a
@@ -373,7 +382,7 @@ export default function DashboardPage() {
             {expiring.count > 5 ? (
               <li>
                 <Link to="/members" className={styles.moreLink}>
-                  {t("dashboard.moreExpiring", { count: expiring.count - 5 })}
+                  {tc("dashboard.moreExpiring", expiring.count - 5)}
                   <ChevronRight size={16} aria-hidden="true" />
                 </Link>
               </li>

@@ -14,17 +14,16 @@ export const SLICE_COLORS = [1, 2, 3, 4, 5].map((n) => `var(--chart-${n})`);
 export const OTHERS_COLOR = "var(--chart-others)";
 
 /**
- * Stable colour per service: it follows the service, not its rank this period,
- * so changing the period never repaints the chart. Disciplines with members come
- * first (in creation order), then registration fees, then the other services.
+ * Colours for the period's five biggest earners (largest first: raspberry);
+ * the rest share the grey "Others". Services that earned nothing this period
+ * never take a colour, so a discipline without prices cannot push the
+ * cafeteria into "Others". Every slice is also named with its amount and share.
  */
-export function colorKeys(byService, hasRegistration) {
-  const ordered = [
-    ...byService.filter((s) => s.type === "subscription").sort((a, b) => a.id - b.id).map((s) => `s${s.id}`),
-    ...(hasRegistration ? ["registration"] : []),
-    ...byService.filter((s) => s.type !== "subscription").sort((a, b) => a.id - b.id).map((s) => `s${s.id}`),
-  ];
-  return new Map(ordered.map((key, index) => [key, SLICE_COLORS[index] || null]));
+export function colorKeys(byService, registration) {
+  const entries = byService.map((s) => ({ key: `s${s.id}`, total: s.total, id: s.id }));
+  if (registration) entries.push({ key: "registration", total: registration.total, id: 0 });
+  const earners = entries.filter((e) => e.total > 0).sort((a, b) => b.total - a.total || a.id - b.id);
+  return new Map(earners.slice(0, SLICE_COLORS.length).map((e, index) => [e.key, SLICE_COLORS[index]]));
 }
 
 /**
@@ -32,7 +31,7 @@ export function colorKeys(byService, hasRegistration) {
  * Services without a colour slot are grouped as "Others".
  */
 export function buildSlices(byService, registration) {
-  const colors = colorKeys(byService, Boolean(registration));
+  const colors = colorKeys(byService, registration);
   const entries = byService.map((s) => ({ key: `s${s.id}`, name: s.name, total: s.total }));
   if (registration) entries.push({ key: "registration", name: t("dashboard.registrationFees"), total: registration.total });
   const slices = [];

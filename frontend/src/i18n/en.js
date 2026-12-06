@@ -334,7 +334,7 @@ const en = {
     reactivatedToast: "Staff account reactivated",
   },
   payments: {
-    title: "Cash desk",
+    title: "Payments",
     subtitle: "{{count}} payment(s)",
     quickSubscribe: "Quick subscribe & pay",
     recordRentalAction: "Record rental",
@@ -616,7 +616,9 @@ const en = {
     cancelledInPeriod: "{{count}} payment(s) cancelled in this period ({{amount}}), not counted above.",
     needsYouTitle: "Needs you",
     daysLeftLong: "ends in {{days}} days",
+    daysLeftLongOne: "ends tomorrow",
     moreExpiring: "{{count}} more ending this week",
+    moreExpiringOne: "1 more ending this week",
     tillsOpen: "Till not closed today: {{names}}",
     allGood: "Nothing urgent. Every membership is fine this week.",
     title: "Dashboard",
