@@ -49,7 +49,7 @@
 /* Ink records or saves: strong, but not the screen's one call to action. */
 .ink {
   background-color: var(--ink);
-  color: #FFFFFF;
+  color: var(--on-ink);
 }
 
 .secondary {

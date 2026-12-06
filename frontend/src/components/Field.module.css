@@ -18,7 +18,7 @@
 }
 
 .requiredMark {
-  color: var(--primary);
+  color: var(--primary-ink);
   margin-left: 2px;
 }
 

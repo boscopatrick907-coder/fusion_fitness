@@ -8,8 +8,10 @@ import styles from "./ShareDonut.module.css";
  * band. Yellow is light, so every slice is also named with its amount and share
  * in the legend: colour is never the only cue.
  */
-export const SLICE_COLORS = ["#C2185B", "#257DE0", "#F2A600", "#00A888", "#7A5AF5"];
-export const OTHERS_COLOR = "#B5B3AE";
+// Colours live in tokens.css (--chart-1..5, --chart-others) so the chart
+// follows light and dark mode. Both sets pass the data-viz palette checks.
+export const SLICE_COLORS = [1, 2, 3, 4, 5].map((n) => `var(--chart-${n})`);
+export const OTHERS_COLOR = "var(--chart-others)";
 
 /**
  * Stable colour per service: it follows the service, not its rank this period,

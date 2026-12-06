@@ -326,10 +326,10 @@ describe("Members directory, registration, and QR profile", () => {
     cleanup();
     signInAs("sales_manager");
     renderApp("/members");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+    expect(await screen.findByText(/runs this screen/)).toBeInTheDocument();
 
     cleanup();
     renderApp("/members/1");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+    expect(await screen.findByText(/runs this screen/)).toBeInTheDocument();
   });
 });

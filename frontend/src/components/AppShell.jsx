@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { t } from "../i18n/index.js";
 import styles from "./AppShell.module.css";
 import LanguageSwitch from "./LanguageSwitch.jsx";
+import ThemeSwitch from "./ThemeSwitch.jsx";
 import OfflineBanner from "./OfflineBanner.jsx";
 import ToastContainer from "./Toast.jsx";
 
@@ -33,6 +34,7 @@ export default function AppShell({
           </div>
 
           <div className={styles.headerAction}>
+            <ThemeSwitch />
             <LanguageSwitch />
             {headerAction}
           </div>

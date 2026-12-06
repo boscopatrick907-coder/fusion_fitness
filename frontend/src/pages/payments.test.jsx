@@ -305,17 +305,17 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
 
     cleanup();
     renderApp("/payments/new");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+    expect(await screen.findByText(/runs this screen/)).toBeInTheDocument();
 
     // daily-sales-only sales_manager: blocked on both /payments and /payments/new
     cleanup();
     signInAs("sales_manager");
     renderApp("/payments");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+    expect(await screen.findByText(/runs this screen/)).toBeInTheDocument();
 
     cleanup();
     renderApp("/payments/new");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+    expect(await screen.findByText(/runs this screen/)).toBeInTheDocument();
   });
 
   it("sends the same request id when a rental is retried after a lost answer", async () => {

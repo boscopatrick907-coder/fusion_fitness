@@ -16,6 +16,7 @@
   --text-muted: #66666B;
   --ink: #141414;
   --ink-hover: #2A2A2D;
+  --on-ink: #FFFFFF;             /* text on ink buttons */
 
   /* Primary Accent — Raspberry */
   --primary: #C2185B;
@@ -70,6 +71,18 @@
   --shadow-nav: none;
   --focus-ring: 0 0 0 3px rgba(20, 20, 20, 0.18);
 
+  /* The select arrow, drawn in ink */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  color-scheme: light;
+
+  /* Chart colours: colour follows the service, not its rank. Validated on white. */
+  --chart-1: #C2185B;
+  --chart-2: #257DE0;
+  --chart-3: #F2A600;
+  --chart-4: #00A888;
+  --chart-5: #7A5AF5;
+  --chart-others: #B5B3AE;
+
   /* Radii & Layout */
   --radius-xs: 8px;
   --radius-sm: 12px;
@@ -113,4 +126,81 @@
   --z-nav: 30;
   --z-modal: 50;
   --z-toast: 60;
+}
+
+/* Encre & Framboise, dark: paper becomes night, ink becomes chalk.
+   Same rules: raspberry is still the one "do this" button, statuses keep their
+   meaning and their words. Every text colour passes 4.5:1 on --bg and --surface.
+   The theme is set on <html data-theme> by src/theme/theme.js. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Same hues, tuned for the dark card (validated on #1B1A1B). */
+  --chart-1: #E0457E;
+  --chart-2: #3B8EEA;
+  --chart-3: #CC8F00;
+  --chart-4: #00B894;
+  --chart-5: #8F75F7;
+  --chart-others: #7E7B77;
+
+  --bg: #121112;
+  --surface: #1B1A1B;
+  --surface-tinted: #262426;
+  --border: #302E30;
+  --border-strong: #4A474A;
+
+  --text: #F2F0EC;
+  --text-subtle: #D0CDC8;
+  --text-muted: #A6A39E;
+  --ink: #F2F0EC;
+  --ink-hover: #DCD9D4;
+  --on-ink: #141414;
+
+  /* The button keeps its raspberry; raspberry used as text gets lighter. */
+  --primary: #C2185B;
+  --primary-contrast: #FFFFFF;
+  --primary-hover: #D3276B;
+  --primary-pressed: #A8144F;
+  --primary-soft: #3A1426;
+  --primary-soft-border: rgba(244, 143, 177, 0.32);
+  --primary-ink: #F48FB1;
+
+  --hero-gradient: radial-gradient(130% 120% at 100% 0%, #C2185B 0%, #6E0F3A 34%, #1F1118 70%, #1B1A1B 100%);
+
+  --gold: #E0A42E;
+  --gold-soft: #33270F;
+  --gold-ink: #F2C46B;
+
+  --status-active: #3FB872;
+  --status-active-soft: #13281C;
+  --status-active-ink: #80D9A4;
+  --status-active-border: #22492F;
+
+  --status-expiring: #E0A42E;
+  --status-expiring-soft: #33270F;
+  --status-expiring-ink: #F2C46B;
+  --status-expiring-border: #5A4317;
+
+  --status-expired: #E0457E;
+  --status-expired-soft: #3A1426;
+  --status-expired-ink: #F48FB1;
+  --status-expired-border: #6B2342;
+
+  --status-frozen: #8FA0F0;
+  --status-frozen-soft: #1C2140;
+  --status-frozen-ink: #B8C3FF;
+  --status-frozen-border: #34407A;
+
+  --status-closed-soft: #262426;
+  --status-closed-ink: #D0CDC8;
+  --status-closed-border: #3A383A;
+
+  --disabled-bg: #262426;
+  --disabled-ink: #8F8C88;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-elevated: 0 16px 40px -16px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --focus-ring: 0 0 0 3px rgba(242, 240, 236, 0.28);
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23F2F0EC' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
