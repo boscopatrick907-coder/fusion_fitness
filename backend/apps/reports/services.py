@@ -45,7 +45,7 @@ def _payments_by_service(services, start, end):
 
 
 def _sales_by_service(services, first_day, last_day):
-    """Same shape, from the cafeteria/laundry daily totals between two dates (inclusive)."""
+    """Same shape, from the cafeteria/car wash daily totals between two dates (inclusive)."""
     out = {}
     rows = (
         DailySale.objects.filter(service__in=services, date__gte=first_day, date__lte=last_day)

@@ -37,7 +37,8 @@
 
 .filtersGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Side by side only when both labels fit; stacked on a phone. */
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-3);
 }
 

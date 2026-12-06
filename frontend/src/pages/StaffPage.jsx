@@ -57,6 +57,11 @@ function getRoleLabel(role) {
   }
 }
 
+// Service managers and coaches have assigned services (a coach: their disciplines).
+function hasServices(role) {
+  return role === ROLES.SERVICE_MANAGER || role === ROLES.COACH;
+}
+
 function toggleNumericId(currentIds, targetId) {
   return currentIds.includes(targetId)
     ? currentIds.filter((id) => id !== targetId)
@@ -74,9 +79,13 @@ function StaffFormModal({
   onSuccess,
 }) {
   const isEdit = Boolean(target);
-  // A main manager adds either a service manager or a coach.
-  const [chosenRole, setChosenRole] = useState(creatableRole);
-  const roleForForm = isEdit ? target.role : chosenRole;
+  // A main manager adds either a service manager or a coach, and can switch an
+  // existing account between the two (e.g. a coach created with the wrong type).
+  const [chosenRole, setChosenRole] = useState(isEdit ? target.role : creatableRole);
+  const canSwitchRole =
+    creatableRoles.length > 1 && (!isEdit || creatableRoles.includes(target.role));
+  const roleForForm = canSwitchRole ? chosenRole : isEdit ? target.role : chosenRole;
+  const roleChanged = isEdit && roleForForm !== target.role;
   const isCoachForm = roleForForm === ROLES.COACH;
   const showServicesPicker = roleForForm === ROLES.SERVICE_MANAGER || isCoachForm;
 
@@ -139,6 +148,9 @@ function StaffFormModal({
           phone: phone.trim(),
           gyms: selectedGyms,
         };
+        if (roleChanged) {
+          payload.role = roleForForm;
+        }
         if (showServicesPicker) {
           payload.services = selectedServices;
         }
@@ -193,7 +205,7 @@ function StaffFormModal({
       }
     >
       <form id={formId} onSubmit={handleSubmit} noValidate className={styles.form}>
-        {!isEdit && creatableRoles.length > 1 ? (
+        {canSwitchRole ? (
           <div className={styles.roleSwitch} role="group" aria-label={t("staff.roleLabel")}>
             {creatableRoles.map((role) => (
               <button
@@ -203,7 +215,12 @@ function StaffFormModal({
                 className={`${styles.roleOption} ${chosenRole === role ? styles.roleOptionOn : ""}`.trim()}
                 onClick={() => {
                   setChosenRole(role);
-                  setSelectedServices([]);
+                  // A coach only keeps disciplines (no cafeteria, car wash, hall).
+                  setSelectedServices((ids) =>
+                    role === ROLES.COACH
+                      ? ids.filter((id) => availableServices.some((s) => s.id === id && s.type === "subscription"))
+                      : ids
+                  );
                 }}
               >
                 {getRoleLabel(role)}
@@ -211,7 +228,12 @@ function StaffFormModal({
             ))}
           </div>
         ) : null}
-        {isCoachForm && !isEdit ? <p className={styles.mutedNote}>{t("staff.coachHint")}</p> : null}
+        {roleForForm === ROLES.COACH || roleForForm === ROLES.SERVICE_MANAGER ? (
+          <p className={styles.mutedNote}>
+            {t(isCoachForm ? "staff.coachHint" : "staff.serviceManagerHint")}
+            {roleChanged ? ` ${t("staff.roleChangeNote")}` : ""}
+          </p>
+        ) : null}
         {bannerError ? (
           <div className={styles.alert} role="alert">
             <AlertCircle size={18} className={styles.alertIcon} aria-hidden="true" />
@@ -524,6 +546,7 @@ export default function StaffPage() {
               value: ROLES.SERVICE_MANAGER,
               label: t("staff.roleServiceManager"),
             },
+            { value: ROLES.COACH, label: t("staff.roleCoach") },
           ]}
           onChange={(event) => setRoleFilter(event.target.value)}
         />
@@ -633,7 +656,7 @@ export default function StaffPage() {
                   </div>
                 </div>
 
-                {(memberGyms.length > 0 || member.role === ROLES.SERVICE_MANAGER) ? (
+                {(memberGyms.length > 0 || hasServices(member.role)) ? (
                   <div className={styles.assignmentsRow}>
                     {memberGyms.map((gym) => (
                       <span key={`gym-${gym.id}`} className={styles.metaPill}>
@@ -641,7 +664,7 @@ export default function StaffPage() {
                       </span>
                     ))}
 
-                    {member.role === ROLES.SERVICE_MANAGER ? (
+                    {hasServices(member.role) ? (
                       memberServices.length > 0 ? (
                         memberServices.map((svc) => (
                           <span key={`svc-${svc.id}`} className={styles.metaPill}>

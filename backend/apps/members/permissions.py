@@ -8,7 +8,7 @@ class CanReadMembers(BasePermission):
     """
     Owners, main managers, and service managers assigned to at least one
     subscription service may view members. Daily-sales managers (cafeteria,
-    laundry) may not.
+    car wash) may not.
     """
 
     def has_permission(self, request, view):
