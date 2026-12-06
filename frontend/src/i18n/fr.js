@@ -222,6 +222,7 @@ const fr = {
     dailySalesNoPlans: "Ce service enregistre les recettes du jour (espèces et mobile money), sans formule.",
     rentalNoPlans: "Les locations enregistrent un paiement par réservation, sans formule.",
     durationDays: "{{days}} jours",
+    durationDaysOne: "1 jour",
     loading: "Chargement des services…",
     loadError: "Impossible de charger les services.",
     emptyTitle: "Aucun service",

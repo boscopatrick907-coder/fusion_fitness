@@ -1,13 +1,10 @@
-from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.response import Response
 
-from apps.accounts.models import User
-from apps.accounts.permissions import IsMainManager, IsOwnerOrMainManager, IsStaffOrCoach
+from apps.accounts.permissions import IsMainManager, IsStaffOrCoach
 from apps.audit.models import AuditLog
 from apps.audit.services import record, snapshot
-from apps.core.exceptions import ApiError
 
 from .models import Plan, Service
 from apps.core.params import parse_bool_param, parse_choice_param, parse_int_param
@@ -150,7 +147,9 @@ class PlanDetailView(generics.RetrieveUpdateAPIView):
 
     def get_permissions(self):
         if self.request.method == "PATCH":
-            return [IsOwnerOrMainManager()]
+            # Prices and plans are set by the main manager only; the owner is
+            # read-only (decided with the client, Dec 2026).
+            return [IsMainManager()]
         return [IsStaffOrCoach()]
 
     def get_queryset(self):
@@ -161,11 +160,6 @@ class PlanDetailView(generics.RetrieveUpdateAPIView):
     @extend_schema(request=PlanUpdateSerializer, responses={200: PlanSerializer})
     def patch(self, request, *args, **kwargs):
         plan = self.get_object()
-        if request.user.role == User.Role.OWNER:
-            extra_fields = set(request.data.keys()) - {"price"}
-            if extra_fields:
-                raise ApiError("forbidden_field", _("Owners can only update plan prices."), status_code=403)
-
         serializer = PlanUpdateSerializer(instance=plan, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
 

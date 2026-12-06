@@ -226,6 +226,7 @@ const en = {
     rentalNoPlans:
       "Rental services record one-off booking payments — no membership plans.",
     durationDays: "{{days}} days",
+    durationDaysOne: "1 day",
     loading: "Loading services and plans...",
     loadError: "Could not load services.",
     emptyTitle: "No services yet",

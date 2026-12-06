@@ -106,40 +106,15 @@ describe("Services & Plans page", () => {
     expect(await screen.findByText("Service updated")).toBeInTheDocument();
   });
 
-  it("restricts owner to price-only plan updates (sending strictly { price })", async () => {
-    const user = userEvent.setup();
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-
+  it("shows the owner every service and price, read-only (prices are set by the main manager)", async () => {
     signInAs("owner");
     renderApp("/services");
 
-    await screen.findByText("Monthly Pass");
-
+    expect(await screen.findByText("Monthly Pass")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /new service/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /add plan/i })).not.toBeInTheDocument();
-
-    const editPriceButtons = screen.getAllByRole("button", { name: /edit price/i });
-    await user.click(editPriceButtons[0]);
-
-    const dialog = screen.getByRole("dialog", { name: /edit plan price/i });
-    expect(within(dialog).queryByLabelText(/plan name/i)).not.toBeInTheDocument();
-    expect(within(dialog).queryByLabelText(/duration/i)).not.toBeInTheDocument();
-
-    const priceInput = within(dialog).getByLabelText(/price/i);
-    await user.clear(priceInput);
-    await user.type(priceInput, "18000");
-    await user.click(within(dialog).getByRole("button", { name: /update price/i }));
-
-    expect(await screen.findByText("Plan price updated")).toBeInTheDocument();
-
-    const patchCall = fetchSpy.mock.calls.find(
-      ([url, init]) => String(url).includes("/plans/") && init?.method === "PATCH"
-    );
-    expect(patchCall).toBeTruthy();
-    const sentBody = JSON.parse(patchCall[1].body);
-    expect(Object.keys(sentBody)).toEqual(["price"]);
-    expect(sentBody).toEqual({ price: 18000 });
-    expect(await screen.findByText("18 000 FCFA")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /edit price/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^edit$/i })).not.toBeInTheDocument();
   });
 
   it("shows a read-only services & plans view for service_manager", async () => {
