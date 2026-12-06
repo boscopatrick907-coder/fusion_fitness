@@ -406,13 +406,13 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     renderApp("/staff");
 
     expect(
-      await screen.findByRole("heading", { name: "Access restricted" })
+      await screen.findByRole("heading", { name: "A colleague runs this screen" })
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Your role does not have permission to view this page.")
+      screen.getByText("It belongs to another role in the app. Your own workspace is waiting for you.")
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Back to home" }));
+    await user.click(screen.getByRole("button", { name: "Back to my workspace" }));
 
     expect(
       await screen.findByRole("heading", { name: "Front desk" })
@@ -429,9 +429,9 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
 
     const firstRender = renderApp("/checkin");
     expect(
-      await screen.findByRole("heading", { name: "Access restricted" })
+      await screen.findByRole("heading", { name: "A colleague runs this screen" })
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Back to home" }));
+    await user.click(screen.getByRole("button", { name: "Back to my workspace" }));
     expect(
       await screen.findByRole("heading", { name: "Sales" })
     ).toBeInTheDocument();
@@ -439,9 +439,9 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
 
     const secondRender = renderApp("/members");
     expect(
-      await screen.findByRole("heading", { name: "Access restricted" })
+      await screen.findByRole("heading", { name: "A colleague runs this screen" })
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Back to home" }));
+    await user.click(screen.getByRole("button", { name: "Back to my workspace" }));
     expect(
       await screen.findByRole("heading", { name: "Sales" })
     ).toBeInTheDocument();
@@ -451,6 +451,18 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     expect(
       await screen.findByRole("heading", { name: "Sales" })
     ).toBeInTheDocument();
+  });
+
+  it("opens the More page for the owner with read-only views, no dead end", async () => {
+    act(() => {
+      useSessionStore.getState().setSession("mock-token-owner", mockUsers.owner);
+    });
+    renderApp("/more");
+    const main = await screen.findByRole("main");
+    for (const name of [/sales/i, /services/i, /staff/i]) {
+      expect(await within(main).findByRole("link", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/runs this screen/)).not.toBeInTheDocument();
   });
 
   it("blocks owner from /checkin and redirects Back to home to /dashboard", async () => {
@@ -464,10 +476,10 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     renderApp("/checkin");
 
     expect(
-      await screen.findByRole("heading", { name: "Access restricted" })
+      await screen.findByRole("heading", { name: "Your team runs this screen" })
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Back to home" }));
+    await user.click(screen.getByRole("button", { name: "Open my dashboard" }));
 
     expect(
       await screen.findByRole("heading", { name: /^good (morning|afternoon|evening)/i })
@@ -541,7 +553,7 @@ describe("RouteGuards, Session Lifecycle & Sign Out", () => {
     await user.click(screen.getByRole("button", { name: /^sign in$/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Your role does not allow that action."
+      "This action is handled by another role in the team."
     );
     expect(useSessionStore.getState().token).toBeNull();
     expect(useSessionStore.getState().user).toBeNull();

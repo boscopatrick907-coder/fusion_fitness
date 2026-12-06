@@ -175,6 +175,6 @@ describe("Staff management page", () => {
     signInAs("service_manager");
     renderApp("/staff");
 
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+    expect(await screen.findByText(/runs this screen/)).toBeInTheDocument();
   });
 });

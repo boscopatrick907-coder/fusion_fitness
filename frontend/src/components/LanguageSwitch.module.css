@@ -23,3 +23,10 @@
     background: var(--surface-tinted);
   }
 }
+
+/* Theme button: same shape, icon only, a full 44px tap target. */
+.iconOnly {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}

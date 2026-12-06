@@ -14,7 +14,10 @@ import "@fontsource-variable/geist/wght.css";
 
 import "./styles/tokens.css";
 import "./styles/base.css";
+import { initTheme } from "./theme/theme.js";
 import { reportError } from "./utils/errorReporting.js";
+
+initTheme();
 
 if (typeof window !== "undefined") {
   window.addEventListener("unhandledrejection", (event) => {

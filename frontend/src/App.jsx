@@ -313,7 +313,7 @@ export default function App() {
         <Route
           path="/more"
           element={
-            <RequireRole allowedRoles={[ROLES.MAIN_MANAGER]}>
+            <RequireRole allowedRoles={[ROLES.OWNER, ROLES.MAIN_MANAGER]}>
               <MorePage />
             </RequireRole>
           }

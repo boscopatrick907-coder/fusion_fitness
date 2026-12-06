@@ -147,6 +147,7 @@ Use pagination, consistent error format `{code, message, details}`, and OpenAPI 
 - **Typography:** Instrument Serif (one weight, never bold) for money, names and greetings; Geist for the interface. Sentence case, no capital-letter labels. Amounts use aligned figures. Both fonts are served with the app.
 - **Shapes:** 14px buttons (not pills), 20px cards, sections that open with a fine ink rule, rows split by hairlines (never boxes inside boxes). Segmented switches for choices (method, scan/search). Large tap targets, mobile first (390px).
 - **Navigation:** Accueil (the door), Members, Caisse (money), Dashboard, More. Coach: Accueil and Members only.
+- **Dark mode** (Dec 2026): same rules on a night background (`:root[data-theme="dark"]` in `tokens.css`). Follows the phone until the person taps the moon/sun button; the choice is remembered. Chart colours are tokens (`--chart-1..5`), validated for both modes.
 - Tokens are defined once in `frontend/src/styles/tokens.css`. Accessibility: every text colour passes 4.5:1, labels on inputs, one visible focus ring.
 
 ## 14. Build order and acceptance criteria
@@ -166,7 +167,7 @@ Member-facing app and rotating QR, reminders by SMS or WhatsApp, real mobile-mon
 
 ## 16. Open decisions (ask me before assuming)
 - ~~Plan prices~~ for Musculation, Gym/Fitness and the combo: decided (section 6). **Still open:** judo, karate and boxing prices and coaches.
-- Whether the owner can edit data or only view reports.
+- ~~Whether the owner can edit data~~: **read-only** (Dec 2026). Screens he doesn't use are explained politely ("Your team runs this screen"), never as a refusal.
 - ~~Hosting provider and region~~: Render + Neon, both Frankfurt; free plans for the pilot, paid when live (Dec 2026, `docs/DEPLOYMENT.md`).
 - ~~Backup destination~~: Google Drive, nightly, encrypted (Dec 2026, `docs/RUNBOOK.md`).
 - ~~Gym name~~: the first gym is **Borne 15** (organization Fusion Fitness; created as "TKC" by mistake; migration `organizations/0003` renames it on deploy, `manage.py rename_gym` does the same by hand). Logo and other branding assets: still open.

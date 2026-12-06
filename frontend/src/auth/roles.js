@@ -238,7 +238,7 @@ export function getNavItemsForUser(user) {
         to: "/more",
         label: t("nav.more"),
         icon: createNavIcon(MoreHorizontal),
-        activePaths: ["/more", "/services", "/staff"],
+        activePaths: ["/more", "/sales", "/services", "/staff"],
       },
     ];
   }
@@ -294,7 +294,9 @@ export function getNavItemsForUser(user) {
  */
 export function getMoreItemsForUser(user) {
   if (user?.role === ROLES.OWNER) {
+    // Read-only views: the owner follows; the team on site does the entries.
     return [
+      { to: "/sales", label: t("nav.sales"), description: t("more.salesHint"), icon: createNavIcon(ShoppingBag) },
       { to: "/services", label: t("nav.services"), description: t("more.servicesHint"), icon: createNavIcon(Dumbbell) },
       { to: "/staff", label: t("nav.staff"), description: t("more.staffHint"), icon: createNavIcon(UserCog) },
     ];

@@ -105,7 +105,7 @@ describe("roles helpers", () => {
       "/services",
       "/staff",
     ]);
-    expect(getMoreItemsForUser(mockUsers.owner).map((item) => item.to)).toEqual(["/services", "/staff"]);
+    expect(getMoreItemsForUser(mockUsers.owner).map((item) => item.to)).toEqual(["/sales", "/services", "/staff"]);
 
     // A coach has the door and their members, never a money screen.
     const coachNav = getNavItemsForUser({ id: 9, role: "coach", services: [{ id: 3, type: "subscription" }] });

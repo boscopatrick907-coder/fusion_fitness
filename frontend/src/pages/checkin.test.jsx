@@ -291,12 +291,12 @@ describe("Offline Door Check-in PWA & Sync Queue", () => {
   it("blocks owner and daily-sales-only service_manager from /checkin", async () => {
     signInAs("owner");
     renderApp("/checkin");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+    expect(await screen.findByText(/runs this screen/)).toBeInTheDocument();
 
     cleanup();
     signInAs("sales_manager");
     renderApp("/checkin");
-    expect(await screen.findByText("Access restricted")).toBeInTheDocument();
+    expect(await screen.findByText(/runs this screen/)).toBeInTheDocument();
   });
 
   it("sells a single session at the door: price from the plan, name optional, retry-safe", async () => {

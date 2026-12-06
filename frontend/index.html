@@ -7,6 +7,18 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#F8F7F5" />
+    <script>
+      // Pick light or dark before the first paint (same rule as src/theme/theme.js).
+      (function () {
+        var theme = null;
+        try { theme = localStorage.getItem("ff.theme"); } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", theme);
+        if (theme === "dark") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#121112");
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <title>Fusion Fitness — Gym Manager</title>
   </head>

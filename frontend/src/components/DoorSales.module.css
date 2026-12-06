@@ -79,7 +79,7 @@
   padding: 0 var(--space-4);
   border-radius: 14px;
   background: var(--ink);
-  color: #ffffff;
+  color: var(--on-ink);
   text-decoration: none;
   font-size: 15px;
   font-weight: 500;

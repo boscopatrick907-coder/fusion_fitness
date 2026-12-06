@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldAlert, WifiOff } from "lucide-react";
+import { Compass, ShieldAlert, WifiOff } from "lucide-react";
 import { useEffect } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -165,18 +165,18 @@ export function RequireRole({ allowedRoles, allowSalesOnly = true, children }) {
 
   if (!isAllowed) {
     const fallbackRoute = isStaffUser(user) ? getDefaultRouteForUser(user) : "/login";
+    // Polite, role-aware wording: these screens belong to someone else's job,
+    // not a refusal. The owner is pointed back to his own view of everything.
+    const isOwner = user?.role === "owner";
     return (
       <div className={styles.deniedWrap}>
         <EmptyState
-          icon={<ShieldAlert size={28} aria-hidden="true" />}
-          title={t("auth.accessDeniedTitle")}
-          description={t("auth.accessDeniedDescription")}
+          icon={<Compass size={28} aria-hidden="true" />}
+          title={t(isOwner ? "auth.teamAreaTitleOwner" : "auth.teamAreaTitle")}
+          description={t(isOwner ? "auth.teamAreaDescriptionOwner" : "auth.teamAreaDescription")}
           action={
-            <Button
-              variant="primary"
-              onClick={() => navigate(fallbackRoute, { replace: true })}
-            >
-              {t("auth.backToHome")}
+            <Button variant="ink" onClick={() => navigate(fallbackRoute, { replace: true })}>
+              {t(isOwner ? "auth.teamAreaActionOwner" : "auth.teamAreaAction")}
             </Button>
           }
         />
