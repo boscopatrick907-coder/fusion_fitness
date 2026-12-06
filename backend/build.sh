@@ -14,3 +14,7 @@ python manage.py collectstatic --no-input
 # the new tables for the few seconds before the new version starts.
 python manage.py migrate --no-input
 python manage.py createcachetable   # login rate-limit counters (no-op if it exists)
+
+# Go-live clean start (docs/RUNBOOK.md, "Clean start"): does nothing unless
+# CLEAN_START_GYM is set in Render's environment, and runs only once per gym.
+python manage.py clean_start --from-env

@@ -79,6 +79,33 @@ For a mistake made in the last few hours, Neon's own **Restore** (dashboard → 
 
 ---
 
+## Clean start (once, on launch day)
+
+Staff test the real app with made-up members and payments. Before the first
+real customer, one clean start removes that test activity. It is the only time
+anything is deleted (decided with the client, Dec 2026).
+
+**Kept:** the gym, services, plans and prices, the owner, main manager and
+staff accounts. **Removed:** members, subscriptions, payments, check-ins, daily
+sales, and the history entries about them. Every removed row is first copied
+into the database schema `clean_start_archive` (tables ending with the date),
+so nothing is truly lost. Everyone is signed out.
+
+1. Make sure **no real money** has been recorded yet. Everything in the app is removed.
+2. On every staff phone, open Accueil: the "pending sync" indicator must be at
+   zero (or tap "Synchroniser").
+3. Render → **fusion-fitness-api** → Environment → add `CLEAN_START_GYM` = `Borne 15`
+   (exactly the gym name) → Save and deploy.
+4. In the deploy log, look for `Clean start for "Borne 15": …` and `Done.`
+5. Remove `CLEAN_START_GYM` from the environment (it would do nothing again,
+   but keep the settings tidy).
+6. Every staff member logs in again. Receptionists tap "Actualiser la liste".
+
+It runs only once per gym: a second attempt says "already done" and changes
+nothing. To preview without changing anything, run from a computer with the
+Neon connection string in `DATABASE_URL`:
+`python manage.py clean_start --gym "Borne 15"` (a dry run).
+
 ## The API is down or very slow
 1. Open `/api/v1/health`.
    - **No answer for about a minute, then OK:** the free plan was asleep. Normal; nothing to do.

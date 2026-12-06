@@ -167,6 +167,7 @@ Member-facing app and rotating QR, reminders by SMS or WhatsApp, real mobile-mon
 
 ## 16. Open decisions (ask me before assuming)
 - ~~Plan prices~~ for Musculation, Gym/Fitness and the combo: decided (section 6). **Still open:** judo, karate and boxing prices and coaches.
+- ~~Test data before go-live~~: staff test in the real app, then **one clean start** per gym before real money is recorded (Dec 2026): the only exception to "never delete". `manage.py clean_start` keeps the setup (gym, services, plans, accounts), removes members, subscriptions, payments, check-ins, daily sales and their audit entries, archives every removed row in the `clean_start_archive` schema first, signs everyone out, runs once (`docs/RUNBOOK.md`).
 - ~~Whether the owner can edit data~~: **read-only** (Dec 2026). Screens he doesn't use are explained politely ("Your team runs this screen"), never as a refusal.
 - ~~Hosting provider and region~~: Render + Neon, both Frankfurt; free plans for the pilot, paid when live (Dec 2026, `docs/DEPLOYMENT.md`).
 - ~~Backup destination~~: Google Drive, nightly, encrypted (Dec 2026, `docs/RUNBOOK.md`).
