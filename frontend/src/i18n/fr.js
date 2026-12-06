@@ -273,6 +273,9 @@ const fr = {
     roleServiceManager: "Responsable de service",
     roleCoach: "Coach",
     roleLabel: "Type de compte",
+    serviceManagerHint:
+      "Accueil et caisse : fait entrer les membres, les inscrit et encaisse pour les services cochés. Pour la cafétéria ou le lavage auto, ne voit que la caisse du jour.",
+    roleChangeNote: "La personne devra se reconnecter pour voir ses nouveaux écrans.",
     coachHint: "Un coach voit les membres de sa discipline et les fait entrer. Jamais d'argent.",
     filterAllRoles: "Tous les rôles",
     filterAllStatus: "Tous les statuts",

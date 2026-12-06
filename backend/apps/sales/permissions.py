@@ -9,7 +9,7 @@ from .models import DailySale
 
 
 def till_services(user):
-    """Active daily-sales services (cafeteria, laundry) this user keeps the till for."""
+    """Active daily-sales services (cafeteria, car wash) this user keeps the till for."""
     return services_for(user).filter(active=True, type=Service.ServiceType.DAILY_SALES)
 
 

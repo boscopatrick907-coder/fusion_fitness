@@ -188,7 +188,7 @@ def _check_coach_services(services):
         raise drf_exceptions.ValidationError({"services": [_("Choose the discipline(s) this coach teaches.")]})
     if any(s.type != Service.ServiceType.SUBSCRIPTION for s in services):
         raise drf_exceptions.ValidationError(
-            {"services": [_("A coach can only be assigned to disciplines with members (not cafeteria, laundry or hall).")]}
+            {"services": [_("A coach can only be assigned to disciplines with members (not cafeteria, car wash or hall).")]}
         )
 
 
@@ -250,7 +250,7 @@ def update_staff(*, actor, target, data):
 
     from apps.audit.models import AuditLog
     from apps.audit.services import record
-    from apps.catalog.models import UserService
+    from apps.catalog.models import Service, UserService
 
     if not manageable_staff_for(actor).filter(pk=target.pk).exists():
         raise drf_exceptions.PermissionDenied(_("You cannot edit this staff account."))
@@ -263,6 +263,16 @@ def update_staff(*, actor, target, data):
     before = staff_snapshot(target)
     was_active = target.is_active
     revoke_tokens = False
+
+    # Changing the type of account: only service manager <-> coach, by the
+    # main manager. The person signs in again so the app shows their new screens.
+    switchable = (User.Role.SERVICE_MANAGER, User.Role.COACH)
+    role_changed = "role" in data and data["role"] != target.role
+    if role_changed:
+        if actor.role != User.Role.MAIN_MANAGER or target.role not in switchable or data["role"] not in switchable:
+            raise ApiError("forbidden_role", _("This change of account type is not allowed."), status_code=403)
+        target.role = data["role"]
+        revoke_tokens = True
 
     if "name" in data:
         target.name = data["name"]
@@ -323,6 +333,10 @@ def update_staff(*, actor, target, data):
             for svc in service_objs:
                 if svc.id not in existing_service_ids:
                     UserService.objects.create(user=target, service=svc)
+
+        if role_changed and target.role == User.Role.COACH and "services" not in data:
+            # Becoming a coach keeps the current services: they must all be disciplines.
+            _check_coach_services(list(Service.objects.filter(user_assignments__user=target)))
 
         action = AuditLog.Action.DEACTIVATE if (was_active and not target.is_active) else AuditLog.Action.UPDATE
         record(

@@ -133,6 +133,8 @@ class StaffUpdateSerializer(serializers.Serializer):
     pin = serializers.CharField(max_length=6, min_length=4, trim_whitespace=False, required=False)
     is_active = serializers.BooleanField(required=False)
     unlock = serializers.BooleanField(required=False)
+    # Only between service manager and coach (e.g. a judo coach created with the wrong type).
+    role = serializers.ChoiceField(choices=User.Role.choices, required=False)
     gyms = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, required=False)
     services = serializers.ListField(child=serializers.IntegerField(), required=False)
 

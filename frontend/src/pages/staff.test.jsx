@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App.jsx";
 import { useSessionStore } from "../auth/sessionStore.js";
 import { useToastStore } from "../components/index.js";
+import { server } from "../mocks/server.js";
 import {
   mockUsers,
   resetMockCatalog,
@@ -169,6 +170,32 @@ describe("Staff management page", () => {
     expect(within(coachDialog).getByText(/never money/i)).toBeInTheDocument();
     expect(within(coachDialog).getByText("Weight Room")).toBeInTheDocument();
     expect(within(coachDialog).queryByText("Cafeteria")).not.toBeInTheDocument();
+  });
+
+  it("lets the main manager turn a service manager into a coach", async () => {
+    const user = userEvent.setup();
+    let sent = null;
+    server.events.on("request:start", async ({ request }) => {
+      if (request.method === "PATCH" && request.url.includes("/api/v1/staff/")) {
+        sent = await request.clone().json();
+      }
+    });
+    signInAs("main_manager");
+    renderApp("/staff");
+
+    const card = await screen.findByTestId("staff-card-4");
+    await user.click(within(card).getByRole("button", { name: /^edit$/i }));
+    const dialog = screen.getByRole("dialog", { name: /edit staff member/i });
+    expect(within(dialog).getByText(/front desk and payments/i)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Coach" }));
+    expect(within(dialog).getByText(/sign in again/i)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: /save/i }));
+
+    expect(await screen.findByText(/staff member updated|updated/i)).toBeInTheDocument();
+    expect(sent.role).toBe("coach");
+    expect(within(screen.getByTestId("staff-card-4")).getByText("Coach")).toBeInTheDocument();
+    server.events.removeAllListeners();
   });
 
   it("blocks service_manager from accessing /staff", async () => {

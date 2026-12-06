@@ -28,7 +28,7 @@ def services_for(user):
 def has_subscription_service(user):
     """
     Whether this user is allowed to work with members (who belong to subscription services).
-    A service_manager assigned only to daily-sales services (cafeteria, laundry) returns False.
+    A service_manager assigned only to daily-sales services (cafeteria, car wash) returns False.
     """
     if not user or not user.is_authenticated:
         return False

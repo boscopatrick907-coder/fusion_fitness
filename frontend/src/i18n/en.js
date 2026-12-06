@@ -279,6 +279,9 @@ const en = {
     roleServiceManager: "Service Manager",
     roleCoach: "Coach",
     roleLabel: "Account type",
+    serviceManagerHint:
+      "Front desk and payments: checks members in, registers them and takes payments for the ticked services. For the cafeteria or car wash, only sees the daily till.",
+    roleChangeNote: "They will need to sign in again to see their new screens.",
     coachHint: "A coach sees their discipline's members and checks them in. Never money.",
     filterAllRoles: "All roles",
     filterAllStatus: "All statuses",

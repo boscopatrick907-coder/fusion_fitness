@@ -43,7 +43,7 @@ class DailySaleListCreateView(generics.ListCreateAPIView):
 
     @extend_schema(request=DailySaleCreateSerializer, responses={201: DailySaleSerializer})
     def post(self, request, *args, **kwargs):
-        """Enter a day's takings for a cafeteria or laundry service."""
+        """Enter a day's takings for a cafeteria or car wash service."""
         data = DailySaleCreateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         service_id = data.validated_data["service"]

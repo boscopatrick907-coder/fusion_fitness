@@ -8,7 +8,7 @@ from apps.core.models import NoDeleteMixin, TimeStampedModel
 
 class DailySale(NoDeleteMixin, TimeStampedModel):
     """
-    One day of takings for a daily-sales service (cafeteria, laundry), in FCFA.
+    One day of takings for a daily-sales service (cafeteria, car wash), in FCFA.
     Rule 8: one entry per service per day; closing records the cash counted in
     the drawer, and difference = counted_cash - amount_cash (negative = missing).
     """

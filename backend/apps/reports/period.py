@@ -55,7 +55,7 @@ def buckets(first, last, granularity):
 def _money_by_day(services, first, last, include_registration, gym):
     """
     {day: {service_id or "registration": {kind: {method: amount}}}} for valid payments,
-    plus cafeteria/laundry daily totals. One grouped query each.
+    plus cafeteria/car wash daily totals. One grouped query each.
     """
     start, end = _day_start(first), _day_start(last + timedelta(days=1))
     scope = Q(service__in=services)

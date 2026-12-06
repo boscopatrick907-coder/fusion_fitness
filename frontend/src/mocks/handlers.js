@@ -1304,7 +1304,7 @@ export const handlers = [
     const target = mockStaff[index];
     const allowed =
       (auth.user.role === "owner" && target.role === "main_manager") ||
-      (auth.user.role === "main_manager" && target.role === "service_manager");
+      (auth.user.role === "main_manager" && ["service_manager", "coach"].includes(target.role));
     if (!allowed) {
       return HttpResponse.json(
         {
@@ -1331,7 +1331,10 @@ export const handlers = [
     if (body?.unlock === true) {
       updated.is_locked = false;
     }
-    if (Array.isArray(body?.services) && target.role === "service_manager") {
+    if (body?.role === "coach" || body?.role === "service_manager") {
+      updated.role = body.role;
+    }
+    if (Array.isArray(body?.services) && ["service_manager", "coach"].includes(updated.role)) {
       updated.services = mockServices
         .filter((s) => body.services.includes(s.id))
         .map(({ id, name, type, gym }) => ({ id, name, type, gym }));

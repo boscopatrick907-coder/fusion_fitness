@@ -109,3 +109,58 @@ def test_coach_sees_combo_members_of_their_discipline(cc, gym, main_manager, jud
                                 start_date=today(), end_date=today() + timedelta(days=30), created_by=main_manager)
     names = sorted(m["name"] for m in cc.get("/api/v1/members").json()["results"])
     assert names == ["Both", "Student"]
+
+
+# Changing an account's type: a judo coach created as "service manager" by mistake.
+@pytest.fixture
+def wrong_type(make_user, gym, judo):
+    user = make_user(User.Role.SERVICE_MANAGER, phone="690800050", gyms=[gym])
+    UserService.objects.create(user=user, service=judo)
+    return user
+
+
+def test_main_manager_turns_a_service_manager_into_a_coach(client_for, main_manager, wrong_type, judo):
+    from apps.accounts.models import AuthToken
+    from apps.audit.models import AuditLog
+
+    AuthToken.issue(wrong_type)
+    res = client_for(main_manager).patch(f"/api/v1/staff/{wrong_type.id}", {"role": "coach"}, format="json")
+    assert res.status_code == 200 and res.json()["role"] == "coach"
+    wrong_type.refresh_from_db()
+    assert wrong_type.role == User.Role.COACH
+    assert list(wrong_type.service_assignments.values_list("service_id", flat=True)) == [judo.id]
+    assert not AuthToken.objects.filter(user=wrong_type).exists()  # signs in again with the new screens
+    log = AuditLog.objects.filter(model="accounts.User", object_id=str(wrong_type.id)).latest("id")
+    assert (log.before["role"], log.after["role"]) == ("service_manager", "coach")
+
+
+def test_becoming_a_coach_refuses_the_cafeteria(client_for, main_manager, gym, daily_sales_service, make_user):
+    user = make_user(User.Role.SERVICE_MANAGER, phone="690800051", gyms=[gym])
+    UserService.objects.create(user=user, service=daily_sales_service)
+    res = client_for(main_manager).patch(f"/api/v1/staff/{user.id}", {"role": "coach"}, format="json")
+    assert res.status_code == 400
+    user.refresh_from_db()
+    assert user.role == User.Role.SERVICE_MANAGER  # nothing changed
+
+
+def test_coach_can_go_back_to_service_manager(client_for, main_manager, coach):
+    res = client_for(main_manager).patch(f"/api/v1/staff/{coach.id}", {"role": "service_manager"}, format="json")
+    assert res.status_code == 200 and res.json()["role"] == "service_manager"
+
+
+@pytest.mark.parametrize("role", ["main_manager", "owner"])
+def test_no_promotion_through_a_type_change(client_for, main_manager, wrong_type, role):
+    res = client_for(main_manager).patch(f"/api/v1/staff/{wrong_type.id}", {"role": role}, format="json")
+    assert res.status_code == 403
+    wrong_type.refresh_from_db()
+    assert wrong_type.role == User.Role.SERVICE_MANAGER
+
+
+def test_owner_cannot_change_the_main_managers_type(client_for, owner, main_manager):
+    res = client_for(owner).patch(f"/api/v1/staff/{main_manager.id}", {"role": "coach"}, format="json")
+    assert res.status_code == 403
+
+
+def test_service_manager_cannot_change_types(client_for, service_manager, wrong_type):
+    res = client_for(service_manager).patch(f"/api/v1/staff/{wrong_type.id}", {"role": "coach"}, format="json")
+    assert res.status_code in (403, 404)
