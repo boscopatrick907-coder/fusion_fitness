@@ -79,6 +79,21 @@ For a mistake made in the last few hours, Neon's own **Restore** (dashboard → 
 
 ---
 
+## Demo data for testing (before launch only)
+
+To try every screen before the real launch, `seed_demo` fills the gym with
+clearly fake activity over the last 90 days: 24 members named "Test …" with
+phones +237 699 00 00xx, subscriptions (active, ending soon, expired), door
+sessions, registration fees, 30 days of cafeteria and car-wash tills, two hall
+rentals and today's check-ins. Prices come from the real plans.
+
+1. Render → **fusion-fitness-api** → Environment → add `SEED_DEMO_GYM` = `Borne 15` → Save and deploy.
+2. Deploy log: `Demo data added to "Borne 15": …`
+3. Remove `SEED_DEMO_GYM`.
+
+It runs once, and it **refuses once the gym is live** (after the clean start),
+so demo data can never mix with real money. The clean start removes all of it.
+
 ## Clean start (once, on launch day)
 
 Staff test the real app with made-up members and payments. Before the first

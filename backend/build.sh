@@ -18,3 +18,7 @@ python manage.py createcachetable   # login rate-limit counters (no-op if it exi
 # Go-live clean start (docs/RUNBOOK.md, "Clean start"): does nothing unless
 # CLEAN_START_GYM is set in Render's environment, and runs only once per gym.
 python manage.py clean_start --from-env
+
+# Demo data for testing before go-live (docs/RUNBOOK.md): does nothing unless
+# SEED_DEMO_GYM is set, refuses once the gym is live, runs once.
+python manage.py seed_demo --from-env
