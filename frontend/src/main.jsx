@@ -14,10 +14,26 @@ import "@fontsource-variable/geist/wght.css";
 
 import "./styles/tokens.css";
 import "./styles/base.css";
+import { registerSW } from "virtual:pwa-register";
+
 import { initTheme } from "./theme/theme.js";
 import { reportError } from "./utils/errorReporting.js";
 
 initTheme();
+
+// A new version on the server: the phone downloads it in the background and
+// the page reloads once to show it (otherwise the old copy stays until the app
+// is fully closed). Phones that stay open all day also check every 30 minutes.
+// Offline check-ins are kept in the phone's database, so a reload loses nothing.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registration) {
+    if (!registration) return;
+    setInterval(() => {
+      if (navigator.onLine) registration.update().catch(() => {});
+    }, 30 * 60 * 1000);
+  },
+});
 
 if (typeof window !== "undefined") {
   window.addEventListener("unhandledrejection", (event) => {
