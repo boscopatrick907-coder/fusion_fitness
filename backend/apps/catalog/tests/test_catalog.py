@@ -183,24 +183,24 @@ def test_main_manager_creates_updates_and_deactivates_plan(client_for, main_mana
     assert client.delete(f"{PLANS}/{plan_id}").status_code == 405
 
 
-def test_owner_can_edit_plan_price_only(client_for, owner, monthly_plan):
+def test_owner_cannot_change_plans_or_prices(client_for, owner, monthly_plan):
+    """The owner is read-only (Dec 2026): prices are set by the main manager."""
     client = client_for(owner)
-
-    # Owner cannot create plans
     res = client.post(
         PLANS, {"service": monthly_plan.service_id, "name": "Yearly", "duration_days": 365, "price": 120000}, format="json"
     )
     assert res.status_code == 403
-
-    # Owner cannot edit name, duration, or active
-    res = client.patch(f"{PLANS}/{monthly_plan.id}", {"price": 20000, "name": "New"}, format="json")
-    assert res.status_code == 403
-    assert res.json()["code"] == "forbidden_field"
-
-    # Owner can edit price
     res = client.patch(f"{PLANS}/{monthly_plan.id}", {"price": 20000}, format="json")
-    assert res.status_code == 200
-    assert res.json()["price"] == 20000
+    assert res.status_code == 403
+    monthly_plan.refresh_from_db()
+    assert monthly_plan.price != 20000
+    # He still sees every plan and price.
+    assert client.get(f"{PLANS}/{monthly_plan.id}").status_code == 200
+
+
+def test_main_manager_sets_prices(client_for, main_manager, monthly_plan):
+    res = client_for(main_manager).patch(f"{PLANS}/{monthly_plan.id}", {"price": 20000}, format="json")
+    assert res.status_code == 200 and res.json()["price"] == 20000
     assert AuditLog.objects.filter(action="update", model="catalog.Plan", object_id=str(monthly_plan.id)).exists()
 
 

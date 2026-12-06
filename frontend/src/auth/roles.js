@@ -98,13 +98,6 @@ export function canManageCatalog(user) {
 }
 
 /**
- * True when the user may update only the price field of existing plans.
- */
-export function canEditPlanPriceOnly(user) {
-  return Boolean(user && user.role === ROLES.OWNER);
-}
-
-/**
  * Return the staff role this user may create (`main_manager` for owner, `service_manager` for main_manager).
  */
 /**

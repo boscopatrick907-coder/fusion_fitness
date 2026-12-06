@@ -58,7 +58,7 @@ gym-manager/
 ## 5. Roles and permissions
 | Role | Scope |
 |---|---|
-| **owner** | Whole organization. Read dashboards and reports across gyms. Can edit plan prices and manage the main manager account. |
+| **owner** | Whole organization. Read dashboards and reports across gyms, read-only. Manages the main manager account. Prices and plans are set by the main manager only *(decided with the client, Dec 2026)*. |
 | **main_manager** | One gym (later several). Everything in the gym: members, subscriptions, payments, services, plans, staff accounts, corrections, reports. |
 | **service_manager** | Only the services assigned to them (one or several). Can register members, create and renew subscriptions, record payments, check members in, view their services' members and revenue. Cannot change prices, cannot cancel payments, cannot see other services' revenue. |
 | **sales_manager** | Same as service_manager but for daily-sales services (cafeteria, car wash): enter and close daily sales for their assigned services only. (Implement as a service_manager assigned to daily-sales services.) |

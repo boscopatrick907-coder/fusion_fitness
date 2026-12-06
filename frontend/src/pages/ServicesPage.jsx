@@ -17,7 +17,7 @@ import {
   useUpdateService,
 } from "../api/catalog.js";
 import { resolveApiFormError } from "../api/client.js";
-import { canEditPlanPriceOnly, canManageCatalog } from "../auth/roles.js";
+import { canManageCatalog } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import {
   Button,
@@ -339,7 +339,6 @@ function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = fals
 export default function ServicesPage() {
   const user = useSessionStore((state) => state.user);
   const canManage = canManageCatalog(user);
-  const canPriceOnly = canEditPlanPriceOnly(user);
   const gyms = Array.isArray(user?.gyms) ? user.gyms : [];
   const addToast = useToastStore((state) => state.addToast);
 
@@ -590,22 +589,6 @@ export default function ServicesPage() {
                               </div>
 
                               <div className={styles.planActions}>
-                                {canPriceOnly ? (
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    icon={<Pencil size={15} aria-hidden="true" />}
-                                    onClick={() =>
-                                      setPlanModal({
-                                        serviceId: service.id,
-                                        plan,
-                                        priceOnly: true,
-                                      })
-                                    }
-                                  >
-                                    {t("catalog.editPriceAction")}
-                                  </Button>
-                                ) : null}
 
                                 {canManage ? (
                                   <>
