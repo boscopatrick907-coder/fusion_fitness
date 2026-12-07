@@ -26,6 +26,19 @@ export function generateClientUuid() {
 }
 
 /**
+ * Download the lists of every door this person works, one after the other, so
+ * a scan is recognised whatever door is selected. Returns the total count.
+ */
+export async function refreshAllDoors(serviceIds, token, opts = {}) {
+  let total = 0;
+  for (const id of serviceIds) {
+    const result = await refreshActiveMembers(id, token, opts);
+    total += result?.count || 0;
+  }
+  return { count: total };
+}
+
+/**
  * Download active (and recently-expired) members for one service into Dexie.
  */
 export async function refreshActiveMembers(serviceId, token, opts = {}) {
@@ -268,4 +281,22 @@ export function needsAttention(item, serverRes) {
  */
 export function dismissAttentionItem(clientUuid) {
   return db.checkinQueue.delete(clientUuid);
+}
+
+/**
+ * Which cached line a scanned pass belongs to. `rows` are the lines with that
+ * QR code (one per door). Prefer the selected door if the subscription is
+ * valid there; otherwise a valid one at another door this person works
+ * (longest first); otherwise whatever is known, so the red screen says why
+ * ("expired") instead of "unknown QR code". Null when the pass is not known.
+ */
+export function pickScannedRow(rows, selectedServiceId, doorServiceIds, referenceDate = new Date()) {
+  const doors = new Set(doorServiceIds.map(Number));
+  const mine = rows.filter((row) => doors.has(Number(row.service_id)));
+  if (!mine.length) return null;
+  const usable = (row) => evaluateLocalCheckin(row, referenceDate).verdict !== "rejected";
+  const here = mine.find((row) => Number(row.service_id) === Number(selectedServiceId));
+  if (here && usable(here)) return here;
+  const elsewhere = mine.filter(usable).sort((a, b) => String(b.end_date).localeCompare(String(a.end_date)));
+  return elsewhere[0] || here || mine[0];
 }
