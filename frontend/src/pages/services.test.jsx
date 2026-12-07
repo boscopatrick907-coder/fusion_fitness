@@ -117,6 +117,29 @@ describe("Services & Plans page", () => {
     expect(screen.queryByRole("button", { name: /^edit$/i })).not.toBeInTheDocument();
   });
 
+  it("lets the main manager add a single-session price (e.g. a judo séance)", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    signInAs("main_manager");
+    renderApp("/services");
+    await screen.findByText("Weight Room");
+
+    await user.click(screen.getAllByRole("button", { name: /add plan/i })[0]);
+    const dialog = screen.getByRole("dialog", { name: /add plan/i });
+    await user.click(within(dialog).getByRole("button", { name: "Single session" }));
+    // A session lasts today only: no duration to type, a sensible name is filled in.
+    expect(within(dialog).queryByLabelText(/duration/i)).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/plan name/i)).toHaveValue("Session");
+    await user.type(within(dialog).getByLabelText(/price/i), "2000");
+    await user.click(within(dialog).getByRole("button", { name: /create plan/i }));
+
+    expect(await screen.findByText("Plan created")).toBeInTheDocument();
+    const call = fetchSpy.mock.calls.find(([url, init]) => String(url).endsWith("/plans") && init?.method === "POST");
+    const body = JSON.parse(call[1].body);
+    expect(body).toMatchObject({ kind: "session", name: "Session", price: 2000 });
+    expect(body).not.toHaveProperty("duration_days");
+  });
+
   it("shows a read-only services & plans view for service_manager", async () => {
     signInAs("service_manager");
     renderApp("/services");
