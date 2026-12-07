@@ -17,6 +17,7 @@ import {
 import { useSessionStore } from "./auth/sessionStore.js";
 import AccountMenu from "./components/AccountMenu.jsx";
 import BrandedLoader from "./components/BrandedLoader.jsx";
+import InstallPrompt from "./components/InstallPrompt.jsx";
 import { AppShell, useToastStore } from "./components/index.js";
 import { t } from "./i18n/index.js";
 import { db } from "./offline/db.js";
@@ -149,6 +150,8 @@ function ProtectedLayout() {
 export default function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
+    {/* Offered on every screen until the app is installed on this phone. */}
+    <InstallPrompt />
     <Routes>
       <Route
         path="/login"

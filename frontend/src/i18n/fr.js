@@ -37,6 +37,16 @@ const fr = {
     languageSwitch: "English",
     languageSwitchLabel: "Switch to English",
   },
+  install: {
+    title: "Installer Fusion Fitness",
+    why: "L'application s'ouvre plus vite depuis l'écran d'accueil et l'entrée marche même sans internet.",
+    action: "Installer",
+    later: "Plus tard",
+    iosStep1: "Dans Safari, touchez",
+    iosStep2: "puis",
+    iosAction: "Sur l'écran d'accueil",
+    shareIcon: "Partager",
+  },
   account: {
     open: "Mon compte",
     title: "Mon compte",

@@ -36,6 +36,16 @@ const en = {
     languageSwitch: "Français",
     languageSwitchLabel: "Passer en français",
   },
+  install: {
+    title: "Install Fusion Fitness",
+    why: "The app opens faster from the home screen and check-in works even without internet.",
+    action: "Install",
+    later: "Later",
+    iosStep1: "In Safari, tap",
+    iosStep2: "then",
+    iosAction: "Add to Home Screen",
+    shareIcon: "Share",
+  },
   account: {
     open: "My account",
     title: "My account",
