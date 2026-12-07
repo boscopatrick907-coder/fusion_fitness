@@ -90,3 +90,28 @@ describe("daysRemaining", () => {
     expect(daysRemaining("2026-11-30", "2026-11-30")).toBeNull();
   });
 });
+
+describe("payments grouped by day (Yaoundé time)", () => {
+  it("groups newest-first payments by day and totals only valid ones", async () => {
+    const { groupByDoualaDay } = await import("./format.js");
+    const groups = groupByDoualaDay([
+      { created_at: "2026-12-07T09:00:00Z", amount: 15000, status: "valid" },
+      { created_at: "2026-12-07T07:30:00Z", amount: 2000, status: "cancelled" },
+      // 23:30 UTC on the 5th is already the 6th in Yaoundé (UTC+1).
+      { created_at: "2026-12-05T23:30:00Z", amount: 2500, status: "valid" },
+    ]);
+    expect(groups.map((g) => [g.day, g.items.length, g.total])).toEqual([
+      ["2026-12-07", 2, 15000],
+      ["2026-12-06", 1, 2500],
+    ]);
+  });
+
+  it("names today and yesterday, then the weekday and date", async () => {
+    const { dayHeading } = await import("./format.js");
+    const now = new Date("2026-12-07T12:00:00Z");
+    const labels = { today: "Today", yesterday: "Yesterday" };
+    expect(dayHeading("2026-12-07", now, labels)).toBe("Today");
+    expect(dayHeading("2026-12-06", now, labels)).toBe("Yesterday");
+    expect(dayHeading("2026-12-05", now, labels)).toMatch(/^Saturday 5 Dec/);
+  });
+});

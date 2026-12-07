@@ -28,13 +28,7 @@ import {
 } from "../components/index.js";
 import { t, translateErrorCode } from "../i18n/index.js";
 import { db } from "../offline/db.js";
-import {
-  dismissAttentionItem,
-  enqueueCheckin,
-  evaluateLocalCheckin,
-  flushCheckinQueue,
-  refreshActiveMembers,
-} from "../offline/syncEngine.js";
+import { dismissAttentionItem, enqueueCheckin, evaluateLocalCheckin, flushCheckinQueue, pickScannedRow, refreshAllDoors } from "../offline/syncEngine.js";
 import { formatDateDouala, formatDateTimeDouala } from "../utils/format.js";
 import styles from "./CheckInPage.module.css";
 
@@ -165,22 +159,19 @@ export default function CheckInPage() {
     []
   );
 
-  // Auto-download active member cache when opening CheckInPage online.
+  // Every door this person works, as a stable key for the effect below.
+  const doorIdsKey = doorServices.map((svc) => svc.id).join(",");
+
+  // Download the lists of ALL doors when the page opens online: a member scanned
+  // while another door is selected is still recognised (and checked in at theirs).
   useEffect(() => {
-    if (!activeServiceId || !token || (typeof navigator !== "undefined" && !navigator.onLine)) {
+    if (!doorIdsKey || !token || (typeof navigator !== "undefined" && !navigator.onLine)) {
       return;
     }
-
-    let cancelled = false;
-    refreshActiveMembers(activeServiceId, token).catch(() => {
+    refreshAllDoors(doorIdsKey.split(",").map(Number), token).catch(() => {
       // Offline / network errors stay silent here so existing local cache still works.
     });
-
-    return () => {
-      cancelled = true;
-      void cancelled;
-    };
-  }, [activeServiceId, token]);
+  }, [doorIdsKey, token]);
 
   const filteredMembers = useMemo(() => {
     const cleaned = searchQuery.trim().toLowerCase();
@@ -210,7 +201,7 @@ export default function CheckInPage() {
     setIsRefreshingCache(true);
 
     try {
-      const result = await refreshActiveMembers(activeServiceId, token);
+      const result = await refreshAllDoors(doorServices.map((svc) => svc.id), token);
       if (result) {
         addToast({
           title: t("checkin.cacheCount", { count: result.count }),
@@ -254,8 +245,8 @@ export default function CheckInPage() {
     }
   }
 
-  async function processCheckin(memberRecord, scannedToken = "") {
-    if (!activeServiceId) return;
+  async function processCheckin(memberRecord, scannedToken = "", serviceId = activeServiceId) {
+    if (!serviceId) return;
 
     const info = evaluateLocalCheckin(memberRecord);
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
@@ -273,7 +264,7 @@ export default function CheckInPage() {
     });
 
     await enqueueCheckin({
-      serviceId: activeServiceId,
+      serviceId,
       memberRecord,
       qrToken: scannedToken,
       verdictInfo: info,
@@ -286,19 +277,29 @@ export default function CheckInPage() {
     }
   }
 
+  // Find a scanned pass on this phone: first on the selected door, then on the
+  // other doors this person works (a member's room may not be the one selected).
+  async function findScannedMember(qrToken) {
+    const rows = await db.activeMembers.where("qr_token").equals(qrToken).toArray();
+    return pickScannedRow(rows, activeServiceId, doorServices.map((svc) => svc.id));
+  }
+
   async function handleQrScan(qrToken) {
     if (!activeServiceId) return;
-    const match =
-      (Array.isArray(cachedMembers)
-        ? cachedMembers.find((item) => item.qr_token === qrToken)
-        : null) ||
-      (await db.activeMembers
-        .where("qr_token")
-        .equals(qrToken)
-        .and((item) => item.service_id === activeServiceId)
-        .first());
-
-    await processCheckin(match || null, qrToken);
+    let match = await findScannedMember(qrToken);
+    // Not on this phone yet (e.g. registered a minute ago): refresh once if online.
+    if (!match && (typeof navigator === "undefined" || navigator.onLine)) {
+      await refreshAllDoors(doorServices.map((svc) => svc.id), token).catch(() => {});
+      match = await findScannedMember(qrToken);
+    }
+    const serviceId = match?.service_id || activeServiceId;
+    if (serviceId !== activeServiceId) {
+      // Check the member in at their own room and show it on screen.
+      setSelectedServiceId(String(serviceId));
+      const door = doorServices.find((svc) => svc.id === serviceId);
+      if (door) addToast({ title: t("checkin.doorSwitched", { name: door.name }), variant: "info" });
+    }
+    await processCheckin(match || null, qrToken, serviceId);
   }
 
   const verdictBanner = getVerdictBannerMeta(lastVerdict);

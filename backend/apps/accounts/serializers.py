@@ -91,6 +91,19 @@ class StaffSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    # Rank in the gym: nobody sees the phone number of someone above them
+    # (decided with the client, Dec 2026). The owner sees everyone's.
+    RANK = {User.Role.OWNER: 3, User.Role.MAIN_MANAGER: 2, User.Role.SERVICE_MANAGER: 1, User.Role.COACH: 1}
+
+    def to_representation(self, user):
+        data = super().to_representation(user)
+        request = self.context.get("request")
+        viewer = getattr(request, "user", None)
+        if viewer is not None and viewer.pk != user.pk:
+            if self.RANK.get(user.role, 0) > self.RANK.get(viewer.role, 0):
+                data["phone"] = None
+        return data
+
     @extend_schema_field(bool)
     def get_is_locked(self, user):
         return user.is_locked()

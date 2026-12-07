@@ -184,3 +184,25 @@ def test_staff_permissions_filters_and_cross_gym_isolation(
     assert client_for(owner).get(f"{STAFF}/{foreign_sm.id}").status_code == 404
     res_owner = client_for(owner).get(f"{STAFF}?gym={other_gym.id}")
     assert {u["id"] for u in res_owner.json()["results"]} == {other_sm.id, other_mm.id}
+
+
+def test_nobody_sees_the_phone_number_of_a_superior(make_user, owner, main_manager, client_for):
+    """Decided with the client (Dec 2026): a superior's number is never sent to someone below."""
+    from apps.accounts.serializers import StaffSerializer
+    from rest_framework.test import APIRequestFactory
+
+    cashier = make_user(User.Role.SERVICE_MANAGER, phone="690000044", gyms=list(main_manager.gyms.all()))
+    request = APIRequestFactory().get("/")
+    request.user = main_manager
+    assert StaffSerializer(owner, context={"request": request}).data["phone"] is None
+    assert StaffSerializer(cashier, context={"request": request}).data["phone"] == cashier.phone
+    request.user = cashier
+    assert StaffSerializer(main_manager, context={"request": request}).data["phone"] is None
+    # The owner sees every number, and everyone sees their own.
+    request.user = owner
+    assert StaffSerializer(main_manager, context={"request": request}).data["phone"] == main_manager.phone
+    request.user = main_manager
+    assert StaffSerializer(main_manager, context={"request": request}).data["phone"] == main_manager.phone
+    # And in the real list, the main manager never gets the owner's number.
+    listed = client_for(main_manager).get("/api/v1/staff").json()["results"]
+    assert owner.phone not in {row["phone"] for row in listed}

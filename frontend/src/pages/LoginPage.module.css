@@ -133,3 +133,17 @@
   justify-content: flex-end;
   padding: var(--space-3) var(--space-4) 0;
 }
+
+/* The monogram and the name at the top of the login card. */
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+  color: var(--text);
+}

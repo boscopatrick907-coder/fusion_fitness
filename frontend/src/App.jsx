@@ -4,7 +4,6 @@ import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 
 import { logoutApi } from "./api/auth.js";
-import styles from "./App.module.css";
 import {
   PublicOnlyRoute,
   RequireAuth,
@@ -17,6 +16,8 @@ import {
 } from "./auth/roles.js";
 import { useSessionStore } from "./auth/sessionStore.js";
 import AccountMenu from "./components/AccountMenu.jsx";
+import BrandedLoader from "./components/BrandedLoader.jsx";
+import InstallPrompt from "./components/InstallPrompt.jsx";
 import { AppShell, useToastStore } from "./components/index.js";
 import { t } from "./i18n/index.js";
 import { db } from "./offline/db.js";
@@ -39,12 +40,7 @@ const ServicesPage = lazy(() => import("./pages/ServicesPage.jsx"));
 const StaffPage = lazy(() => import("./pages/StaffPage.jsx"));
 
 function RouteFallback() {
-  return (
-    <div className={styles.routeFallback} role="status" aria-live="polite">
-      <div className={styles.spinner} aria-hidden="true" />
-      <span>{t("common.loadingPage")}</span>
-    </div>
-  );
+  return <BrandedLoader />;
 }
 
 function RoleHomeRedirect() {
@@ -154,6 +150,8 @@ function ProtectedLayout() {
 export default function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
+    {/* Offered on every screen until the app is installed on this phone. */}
+    <InstallPrompt />
     <Routes>
       <Route
         path="/login"

@@ -166,6 +166,9 @@ function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = fals
   const isEdit = Boolean(plan);
 
   const [name, setName] = useState(plan?.name || "");
+  // A plan is either a period subscription (30 days…) or a single session at the door.
+  const [kind, setKind] = useState(plan?.kind || "period");
+  const isSession = kind === "session";
   const [durationDays, setDurationDays] = useState(
     plan?.duration_days !== undefined ? String(plan.duration_days) : "30"
   );
@@ -191,7 +194,7 @@ function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = fals
     if (!priceOnly && !name.trim()) {
       nextErrors.name = t("catalog.planNameRequired");
     }
-    if (!priceOnly && (!Number.isInteger(numericDuration) || numericDuration < 1)) {
+    if (!priceOnly && !isSession && (!Number.isInteger(numericDuration) || numericDuration < 1)) {
       nextErrors.duration_days = t("catalog.planDurationRequired");
     }
     if (!Number.isInteger(numericPrice) || numericPrice < 1) {
@@ -227,7 +230,9 @@ function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = fals
         await createMutation.mutateAsync({
           service: serviceId,
           name: name.trim(),
-          duration_days: numericDuration,
+          kind,
+          // A session is today only: the server sets 1 day.
+          ...(isSession ? {} : { duration_days: numericDuration }),
           price: numericPrice,
         });
         onSuccess?.(t("catalog.planCreatedToast"));
@@ -279,6 +284,25 @@ function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = fals
 
         {!priceOnly ? (
           <>
+            {!isEdit ? (
+              <div className={styles.kindSwitch} role="group" aria-label={t("catalog.planKindLabel")}>
+                {["period", "session"].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={kind === value}
+                    className={`${styles.kindOption} ${kind === value ? styles.kindOptionOn : ""}`.trim()}
+                    onClick={() => {
+                      setKind(value);
+                      if (value === "session" && !name.trim()) setName(t("catalog.sessionDefaultName"));
+                    }}
+                  >
+                    {t(value === "session" ? "catalog.kindSession" : "catalog.kindPeriod")}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
             <Input
               label={t("catalog.planNameLabel")}
               placeholder={t("catalog.planNamePlaceholder")}
@@ -293,22 +317,24 @@ function PlanFormModal({ open, onClose, serviceId, plan = null, priceOnly = fals
               }}
             />
 
-            <Input
-              label={t("catalog.planDurationLabel")}
-              type="number"
-              inputMode="numeric"
-              min="1"
-              step="1"
-              required
-              value={durationDays}
-              error={fieldErrors.duration_days}
-              onChange={(event) => {
-                setDurationDays(event.target.value);
-                if (fieldErrors.duration_days) {
-                  setFieldErrors((prev) => ({ ...prev, duration_days: undefined }));
-                }
-              }}
-            />
+            {!isSession ? (
+              <Input
+                label={t("catalog.planDurationLabel")}
+                type="number"
+                inputMode="numeric"
+                min="1"
+                step="1"
+                required
+                value={durationDays}
+                error={fieldErrors.duration_days}
+                onChange={(event) => {
+                  setDurationDays(event.target.value);
+                  if (fieldErrors.duration_days) {
+                    setFieldErrors((prev) => ({ ...prev, duration_days: undefined }));
+                  }
+                }}
+              />
+            ) : null}
           </>
         ) : null}
 

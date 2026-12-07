@@ -71,7 +71,7 @@ describe("apiRequest slow wake-up and timeout handling", () => {
     });
     expect(useServerStatusStore.getState().isWaking).toBe(true);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Starting the server, this can take up to a minute…"
+      "Connecting…"
     );
 
     await act(async () => {

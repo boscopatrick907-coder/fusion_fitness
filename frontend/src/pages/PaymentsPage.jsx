@@ -38,9 +38,12 @@ import {
 } from "../components/index.js";
 import { t } from "../i18n/index.js";
 import {
+  dayHeading,
   formatDateDouala,
   formatDateTimeDouala,
   formatFCFA,
+  formatTimeDouala,
+  groupByDoualaDay,
 } from "../utils/format.js";
 import styles from "./PaymentsPage.module.css";
 
@@ -570,6 +573,8 @@ export default function PaymentsPage() {
       ? paymentsQuery.data.count
       : payments.length;
 
+  const dayLabels = { today: t("dashboard.periods.today"), yesterday: t("dashboard.periods.yesterday") };
+
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -726,7 +731,18 @@ export default function PaymentsPage() {
         />
       ) : (
         <div className={styles.list}>
-          {payments.map((payment) => {
+          {/* Newest first, one heading per day with its count and total. */}
+          {groupByDoualaDay(payments).map((group) => (
+          <section key={group.day} className={styles.dayGroup} aria-label={dayHeading(group.day, new Date(), dayLabels)}>
+            <header className={styles.dayHeader}>
+              <h2 className={styles.dayTitle}>{dayHeading(group.day, new Date(), dayLabels)}</h2>
+              <span className={styles.dayMeta}>
+                {t(group.items.length === 1 ? "payments.dayCountOne" : "payments.dayCount", { count: group.items.length })}
+                {" · "}
+                <strong>{formatFCFA(group.total)}</strong>
+              </span>
+            </header>
+          {group.items.map((payment) => {
             const isCancelled = payment.status === "cancelled";
 
             return (
@@ -756,7 +772,7 @@ export default function PaymentsPage() {
                         ? ` · ${formatDateDouala(payment.event_date)}`
                         : ""}
                       {" · "}
-                      {formatDateTimeDouala(payment.created_at)}
+                      {formatTimeDouala(payment.created_at)}
                     </p>
                   </div>
 
@@ -808,6 +824,8 @@ export default function PaymentsPage() {
               </Card>
             );
           })}
+          </section>
+          ))}
         </div>
       )}
 

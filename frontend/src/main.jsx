@@ -16,10 +16,17 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import { registerSW } from "virtual:pwa-register";
 
+import { wakeServerApi } from "./api/auth.js";
+import { initInstallPrompt } from "./pwa/install.js";
 import { initTheme } from "./theme/theme.js";
 import { reportError } from "./utils/errorReporting.js";
 
 initTheme();
+initInstallPrompt();
+
+// Wake the server as soon as the app opens (it sleeps when nobody uses it), so
+// it is ready by the time the person has typed their phone number and PIN.
+wakeServerApi();
 
 // A new version on the server: the phone downloads it in the background and
 // the page reloads once to show it (otherwise the old copy stays until the app
