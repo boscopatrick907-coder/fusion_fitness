@@ -361,3 +361,41 @@
     background-position: -200% 0;
   }
 }
+
+/* One section per day: a fine ink rule, the day, its count and total. */
+.dayGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dayGroup + .dayGroup {
+  margin-top: var(--space-4);
+}
+
+.dayHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ink);
+}
+
+.dayTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.dayMeta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayMeta strong {
+  color: var(--text);
+  font-weight: 600;
+}

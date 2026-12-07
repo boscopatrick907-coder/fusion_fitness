@@ -255,3 +255,39 @@ export function getTodayIsoDouala(referenceDate = new Date()) {
   const dd = String(parts.day).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
 }
+
+/**
+ * Group a newest-first list by its day in Yaoundé time: [{ day, items, total }].
+ * `total` counts valid payments only (a cancelled one stays visible, not counted).
+ */
+export function groupByDoualaDay(items, dateKey = "created_at") {
+  const groups = [];
+  for (const item of items) {
+    const day = getTodayIsoDouala(new Date(item[dateKey]));
+    let group = groups[groups.length - 1];
+    if (!group || group.day !== day) {
+      group = { day, items: [], total: 0 };
+      groups.push(group);
+    }
+    group.items.push(item);
+    if (item.status !== "cancelled") group.total += Number(item.amount) || 0;
+  }
+  return groups;
+}
+
+/** "Aujourd'hui", "Hier", or "samedi 5 déc." for a YYYY-MM-DD day in Yaoundé. */
+export function dayHeading(isoDay, referenceDate = new Date(), labels = {}) {
+  const today = getTodayIsoDouala(referenceDate);
+  const yesterday = getTodayIsoDouala(new Date(referenceDate.getTime() - 86400000));
+  if (isoDay === today) return labels.today || "Today";
+  if (isoDay === yesterday) return labels.yesterday || "Yesterday";
+  const [y, m, d] = isoDay.split("-").map(Number);
+  const text = new Intl.DateTimeFormat(getIntlLocale(), {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    ...(y !== Number(today.slice(0, 4)) ? { year: "numeric" } : {}),
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

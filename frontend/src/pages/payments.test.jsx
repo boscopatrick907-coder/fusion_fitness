@@ -257,8 +257,10 @@ describe("Subscriptions, Quick Subscribe Wizard & Payments Log", () => {
     await user.click(within(dialog).getByRole("button", { name: /record payment/i }));
 
     expect(await screen.findByText("Rental payment recorded")).toBeInTheDocument();
-    expect(await screen.findByText("Église Bethel")).toBeInTheDocument();
-    expect(screen.getByText("50 000 FCFA")).toBeInTheDocument();
+    const rentalName = await screen.findByText("Église Bethel");
+    // The amount is on the payment's own card (the day heading also shows a total).
+    const rentalCard = rentalName.closest("[data-testid^='payment-card-']");
+    expect(within(rentalCard).getByText("50 000 FCFA")).toBeInTheDocument();
     expect(screen.getByText(/event hall · 20 dec 2026/i)).toBeInTheDocument();
 
     const rentalPost = fetchSpy.mock.calls.find(
