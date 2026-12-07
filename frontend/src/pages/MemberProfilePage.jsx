@@ -24,6 +24,7 @@ import {
 import { canWriteMembers, canWriteSubscriptions, isCoach } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import MemberFormModal from "../components/MemberFormModal.jsx";
+import SharePassButton from "../components/SharePassButton.jsx";
 import {
   Button,
   Card,
@@ -514,6 +515,8 @@ export default function MemberProfilePage() {
                 </div>
 
                 <p className={styles.qrHint}>{t("members.qrHint")}</p>
+
+                <SharePassButton member={member} gymName={user?.gyms?.[0]?.name || ""} />
 
                 {canWrite ? (
                   <Button
