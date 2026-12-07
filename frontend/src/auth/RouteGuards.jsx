@@ -5,7 +5,8 @@ import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { fetchMeApi } from "../api/auth.js";
 import { ApiError } from "../api/client.js";
-import { Button, Card, EmptyState } from "../components/index.js";
+import BrandedLoader from "../components/BrandedLoader.jsx";
+import { Button, EmptyState } from "../components/index.js";
 import { t, translateErrorCode } from "../i18n/index.js";
 import styles from "./RouteGuards.module.css";
 import {
@@ -17,19 +18,7 @@ import {
 import { useSessionStore } from "./sessionStore.js";
 
 function SessionLoading() {
-  return (
-    <div className={styles.loadingViewport}>
-      <Card
-        className={styles.loadingCard}
-        padding="lg"
-        role="status"
-        aria-live="polite"
-      >
-        <div className={styles.spinner} aria-hidden="true" />
-        <p className={styles.loadingText}>{t("auth.verifyingSession")}</p>
-      </Card>
-    </div>
-  );
+  return <BrandedLoader label={t("auth.verifyingSession")} />;
 }
 
 /**
