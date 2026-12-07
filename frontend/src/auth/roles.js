@@ -102,12 +102,13 @@ export function canManageCatalog(user) {
  */
 /**
  * Roles this user may create: the owner creates main managers; the main manager
- * creates service managers and coaches.
+ * creates service managers. (Coach accounts were set aside with the client in
+ * Dec 2026: the server still supports them, the screens no longer offer them.)
  */
 export function getCreatableStaffRoles(user) {
   if (!user) return [];
   if (user.role === ROLES.OWNER) return [ROLES.MAIN_MANAGER];
-  if (user.role === ROLES.MAIN_MANAGER) return [ROLES.SERVICE_MANAGER, ROLES.COACH];
+  if (user.role === ROLES.MAIN_MANAGER) return [ROLES.SERVICE_MANAGER];
   return [];
 }
 

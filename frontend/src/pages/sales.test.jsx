@@ -57,7 +57,7 @@ describe("DailySalesPage", () => {
     renderApp("/sales");
 
     expect(
-      await screen.findByRole("heading", { name: "Cafeteria" }, { timeout: 4000 })
+      await screen.findByText(/^Cafeteria ·/, {}, { timeout: 4000 })
     ).toBeInTheDocument();
     expect(screen.getAllByText("40 000 FCFA").length).toBeGreaterThanOrEqual(1);
 
@@ -92,7 +92,7 @@ describe("DailySalesPage", () => {
     // Pre-close entry as sales_manager first, then inspect as main_manager
     signInAs("sales_manager");
     renderApp("/sales");
-    await screen.findByRole("heading", { name: "Cafeteria" });
+    await screen.findByText(/^Cafeteria ·/);
     await user.click(screen.getByRole("button", { name: /close day/i }));
     const closeDialog = screen.getByRole("dialog", {
       name: /close day & lock till\?/i,
@@ -138,9 +138,10 @@ describe("DailySalesPage", () => {
     expect(
       await screen.findByText("Closed daily sale corrected")
     ).toBeInTheDocument();
+    // Shown in the hero footer and in the day's history row.
     expect(
-      await screen.findByText(/balanced \(0 fcfa\)/i)
-    ).toBeInTheDocument();
+      (await screen.findAllByText(/balanced \(0 fcfa\)/i)).length
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("renders read-only daily sales totals for owner", async () => {
