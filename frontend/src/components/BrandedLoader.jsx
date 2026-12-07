@@ -1,5 +1,6 @@
 import { useServerStatusStore } from "../api/serverStatusStore.js";
 import { t } from "../i18n/index.js";
+import BrandMark from "./BrandMark.jsx";
 import styles from "./BrandedLoader.module.css";
 
 /**
@@ -12,6 +13,7 @@ export default function BrandedLoader({ label }) {
   return (
     <div className={styles.viewport} role="status" aria-live="polite">
       <div className={styles.inner}>
+        <BrandMark size={64} tile />
         <p className={styles.brand}>Fusion Fitness</p>
         <div className={styles.track} aria-hidden="true">
           <span className={styles.bar} />

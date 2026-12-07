@@ -19,8 +19,18 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/** Draws the member's pass as an image: the gym, the name, the QR code. */
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null); // the pass still works without the monogram
+    img.src = src;
+  });
+}
+
+/** Draws the member's pass as an image: the monogram, the gym, the name, the QR code. */
 export async function drawPass({ qrCanvas, memberName, gymName }) {
+  const monogram = await loadImage("/brand/monogram.svg");
   if (document.fonts?.load) {
     await Promise.all([
       document.fonts.load('80px "Instrument Serif"'),
@@ -43,13 +53,16 @@ export async function drawPass({ qrCanvas, memberName, gymName }) {
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
+  // The monogram, then the club's name and the gym.
+  const textX = monogram ? 238 : 96;
+  if (monogram) ctx.drawImage(monogram, 84, 84, 140, 140);
   ctx.fillStyle = "#FFFFFF";
   ctx.textBaseline = "alphabetic";
   ctx.font = '72px "Instrument Serif", Georgia, serif';
-  ctx.fillText("Fusion Fitness", 96, 170);
+  ctx.fillText("Fusion Fitness", textX, 170);
   ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.font = '500 34px "Geist Variable", system-ui, sans-serif';
-  ctx.fillText(gymName || "", 96, 224);
+  ctx.fillText(gymName || "", textX, 224);
 
   // The member's name, shrunk to fit on one line.
   ctx.fillStyle = "#FFFFFF";

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { AlertCircle, Dumbbell, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -17,6 +17,7 @@ import {
 } from "../components/index.js";
 import { t, translateErrorCode } from "../i18n/index.js";
 import { formatDateTimeDouala } from "../utils/format.js";
+import BrandMark from "../components/BrandMark.jsx";
 import LanguageSwitch from "../components/LanguageSwitch.jsx";
 import ThemeSwitch from "../components/ThemeSwitch.jsx";
 import styles from "./LoginPage.module.css";
@@ -146,10 +147,10 @@ export default function LoginPage() {
       <main className={styles.main}>
         <Card padding="lg" className={styles.card}>
           <header className={styles.header}>
-            <span className={styles.brandBadge}>
-              <Dumbbell size={14} strokeWidth={2.4} aria-hidden="true" />
-              {t("common.appName")}
-            </span>
+            <div className={styles.brandRow}>
+              <BrandMark size={52} tile title={t("common.appName")} />
+              <span className={styles.brandName}>{t("common.appName")}</span>
+            </div>
             <h1 className={styles.title}>{t("auth.loginTitle")}</h1>
             <p className={styles.subtitle}>{t("auth.loginSubtitle")}</p>
           </header>
