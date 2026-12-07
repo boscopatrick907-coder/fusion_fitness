@@ -104,7 +104,7 @@ class StaffListCreateView(generics.ListCreateAPIView):
             gyms=serializer.validated_data["gyms"],
             services=serializer.validated_data.get("services", []),
         )
-        return Response(StaffSerializer(user).data, status=status.HTTP_201_CREATED)
+        return Response(StaffSerializer(user, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
 class StaffDetailView(generics.RetrieveUpdateAPIView):
@@ -121,4 +121,4 @@ class StaffDetailView(generics.RetrieveUpdateAPIView):
         serializer = StaffUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         target = update_staff(actor=request.user, target=target, data=serializer.validated_data)
-        return Response(StaffSerializer(target).data)
+        return Response(StaffSerializer(target, context={"request": request}).data)

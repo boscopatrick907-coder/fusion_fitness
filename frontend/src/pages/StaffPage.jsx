@@ -628,10 +628,13 @@ export default function StaffPage() {
 
                   <div className={styles.identityInfo}>
                     <h2 className={styles.name}>{member.name}</h2>
-                    <a href={`tel:${member.phone}`} className={styles.phoneLink}>
-                      <Phone size={14} aria-hidden="true" />
-                      <span>{member.phone}</span>
-                    </a>
+                    {/* A superior's number is never sent by the server: show nothing. */}
+                    {member.phone ? (
+                      <a href={`tel:${member.phone}`} className={styles.phoneLink}>
+                        <Phone size={14} aria-hidden="true" />
+                        <span>{member.phone}</span>
+                      </a>
+                    ) : null}
                     <div className={styles.badgesRow}>
                       <span className={styles.roleBadge}>
                         {getRoleLabel(member.role)}
