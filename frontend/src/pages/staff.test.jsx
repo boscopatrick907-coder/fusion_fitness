@@ -157,29 +157,18 @@ describe("Staff management page", () => {
     ).toBeInTheDocument();
   });
 
-  it("lets the main manager add a coach, offering only disciplines with members", async () => {
+  it("no longer offers the coach type when adding staff", async () => {
     const user = userEvent.setup();
     signInAs("main_manager");
     renderApp("/staff");
     await user.click(await screen.findByRole("button", { name: /add staff/i }));
     const dialog = screen.getByRole("dialog", { name: /add service manager/i });
     expect(within(dialog).getByText("Cafeteria")).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole("button", { name: "Coach" }));
-    const coachDialog = screen.getByRole("dialog", { name: /add coach/i });
-    expect(within(coachDialog).getByText(/never money/i)).toBeInTheDocument();
-    expect(within(coachDialog).getByText("Weight Room")).toBeInTheDocument();
-    expect(within(coachDialog).queryByText("Cafeteria")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Coach" })).not.toBeInTheDocument();
   });
 
-  it("lets the main manager turn a service manager into a coach", async () => {
+  it("does not offer turning a service manager into a coach", async () => {
     const user = userEvent.setup();
-    let sent = null;
-    server.events.on("request:start", async ({ request }) => {
-      if (request.method === "PATCH" && request.url.includes("/api/v1/staff/")) {
-        sent = await request.clone().json();
-      }
-    });
     signInAs("main_manager");
     renderApp("/staff");
 
@@ -187,15 +176,7 @@ describe("Staff management page", () => {
     await user.click(within(card).getByRole("button", { name: /^edit$/i }));
     const dialog = screen.getByRole("dialog", { name: /edit staff member/i });
     expect(within(dialog).getByText(/front desk and payments/i)).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole("button", { name: "Coach" }));
-    expect(within(dialog).getByText(/sign in again/i)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: /save/i }));
-
-    expect(await screen.findByText(/staff member updated|updated/i)).toBeInTheDocument();
-    expect(sent.role).toBe("coach");
-    expect(within(screen.getByTestId("staff-card-4")).getByText("Coach")).toBeInTheDocument();
-    server.events.removeAllListeners();
+    expect(within(dialog).queryByRole("button", { name: "Coach" })).not.toBeInTheDocument();
   });
 
   it("blocks service_manager from accessing /staff", async () => {

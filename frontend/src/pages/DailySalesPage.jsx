@@ -1,4 +1,4 @@
-import { AlertCircle, Lock, Pencil } from "lucide-react";
+import { AlertCircle, Banknote, Lock, Pencil, Smartphone } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { useServices } from "../api/catalog.js";
@@ -13,17 +13,15 @@ import { canEditClosedDailySale, canEnterDailySales } from "../auth/roles.js";
 import { useSessionStore } from "../auth/sessionStore.js";
 import {
   Button,
-  Card,
   EmptyState,
   DayStepper,
   Input,
   Modal,
-  Select,
-  StatusChip,
   useToastStore,
 } from "../components/index.js";
 import { t, translateErrorCode } from "../i18n/index.js";
 import {
+  formatAmount,
   formatDateDouala,
   formatFCFA,
   getTodayIsoDouala,
@@ -424,64 +422,95 @@ function DailySaleEditor({
     }
   }
 
-  return (
-    <Card padding="md" className={styles.entryCard}>
-      <div className={styles.entryHeader}>
-        <div>
-          <h2 className={styles.entryTitle}>{service.name}</h2>
-          <p className={styles.entryDate}>{formatDateDouala(selectedDate)}</p>
-        </div>
+  // What the hero shows: the saved amounts once closed, the typed ones while open.
+  const shown = isClosed || !canEnter
+    ? { cash: entry?.amount_cash || 0, momo: entry?.amount_momo || 0, orange: entry?.amount_orange || 0 }
+    : { cash: numCash, momo: numMomo, orange: numOrange };
+  const shownTotal = shown.cash + shown.momo + shown.orange;
+  const methods = [
+    { key: "cash", label: t("sales.methodCash"), value: shown.cash, icon: <Banknote size={18} aria-hidden="true" /> },
+    { key: "momo", label: "MTN MoMo", value: shown.momo, icon: <Smartphone size={18} aria-hidden="true" /> },
+    { key: "orange", label: "Orange Money", value: shown.orange, icon: <Smartphone size={18} aria-hidden="true" /> },
+  ];
+  const statusText = isClosed ? t("sales.statusClosed") : entry ? t("sales.statusOpen") : t("sales.statusEmpty");
 
-        {entry ? (
-          <StatusChip status={entry.status === "closed" ? "closed" : "open"} />
+  // One amount field per payment method: a large row with its icon.
+  const amountRow = (key, label, icon, value, setValue, errorKey) => (
+    <label className={styles.methodInput} key={key}>
+      <span className={`${styles.methodIcon} ${styles[`icon_${key}`]}`}>{icon}</span>
+      <span className={styles.methodName}>{label}</span>
+      <input
+        className={styles.amountField}
+        type="number"
+        inputMode="numeric"
+        min="0"
+        step="1"
+        placeholder="0"
+        aria-label={label}
+        aria-invalid={fieldErrors[errorKey] ? "true" : undefined}
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+          if (fieldErrors[errorKey]) setFieldErrors((prev) => ({ ...prev, [errorKey]: undefined }));
+        }}
+      />
+      <span className={styles.amountUnit}>FCFA</span>
+      {fieldErrors[errorKey] ? <span className={styles.fieldError}>{fieldErrors[errorKey]}</span> : null}
+    </label>
+  );
+
+  return (
+    <>
+      {/* The day's takings: the total in the serif on the app's glow. */}
+      <section className={styles.hero} aria-label={t("sales.totalLabel")}>
+        <div className={styles.heroTop}>
+          <p className={styles.heroLabel}>
+            {service.name} · {formatDateDouala(selectedDate)}
+          </p>
+          <span className={`${styles.heroStatus} ${isClosed ? styles.heroStatusClosed : ""}`.trim()}>
+            {isClosed ? <Lock size={13} aria-hidden="true" /> : null}
+            {statusText}
+          </span>
+        </div>
+        <p className={styles.heroAmount}>
+          {formatAmount(shownTotal)}
+          <span className={styles.heroUnit}> FCFA</span>
+        </p>
+        <ul className={styles.split}>
+          {methods.map((m) => (
+            <li key={m.key} className={styles.splitRow}>
+              <div className={styles.splitLine}>
+                <span>{m.label}</span>
+                <span className={styles.splitAmount}>{formatFCFA(m.value)}</span>
+              </div>
+              <div className={styles.splitTrack}>
+                <div
+                  className={`${styles.splitFill} ${styles[`fill_${m.key}`]}`}
+                  style={{ width: `${shownTotal ? Math.round((m.value / shownTotal) * 100) : 0}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+        {isClosed ? (
+          <div className={styles.heroFooter}>
+            <div>
+              <span className={styles.heroFootLabel}>{t("sales.countedShort")}</span>
+              <span className={styles.heroFootValue}>{formatFCFA(entry.counted_cash)}</span>
+            </div>
+            <div>
+              <span className={styles.heroFootLabel}>{t("sales.differenceLabel")}</span>
+              <span className={`${styles.heroFootValue} ${Number(entry.difference) === 0 ? "" : styles.heroWarn}`.trim()}>
+                {formatDifference(Number(entry.difference || 0))}
+              </span>
+            </div>
+          </div>
         ) : null}
-      </div>
+      </section>
 
       {isClosed ? (
-        <div className={styles.closedGrid}>
-          <div className={styles.closedLine}>
-            <span>{t("sales.cashLabel")}</span>
-            <span className={styles.closedAmount}>
-              {formatFCFA(entry.amount_cash)}
-            </span>
-          </div>
-          <div className={styles.closedLine}>
-            <span>{t("sales.momoLabel")}</span>
-            <span className={styles.closedAmount}>
-              {formatFCFA(entry.amount_momo)}
-            </span>
-          </div>
-          <div className={styles.closedLine}>
-            <span>{t("sales.orangeLabel")}</span>
-            <span className={styles.closedAmount}>
-              {formatFCFA(entry.amount_orange)}
-            </span>
-          </div>
-          <div className={styles.closedLine}>
-            <span>{t("sales.countedCashLabel")}</span>
-            <span className={styles.closedAmount}>
-              {formatFCFA(entry.counted_cash)}
-            </span>
-          </div>
-
-          <div className={styles.summaryRow}>
-            <span className={styles.summaryLabel}>{t("sales.totalLabel")}</span>
-            <span className={styles.summaryTotal}>
-              {formatFCFA(entry.total)}
-            </span>
-          </div>
-
-          <div
-            className={
-              entry.difference === 0 ? styles.diffBalanced : styles.diffMismatch
-            }
-          >
-            {t("sales.differenceLabel")}:{" "}
-            {formatDifference(Number(entry.difference || 0))}
-          </div>
-
+        <section className={styles.section}>
           <p className={styles.mutedNote}>{t("sales.lockedNotice")}</p>
-
           {canEditClosed ? (
             <Button
               variant="secondary"
@@ -493,115 +522,32 @@ function DailySaleEditor({
               {t("sales.editClosedAction")}
             </Button>
           ) : null}
-        </div>
+        </section>
       ) : !canEnter ? (
-        entry ? (
-          <div className={styles.closedGrid}>
-            <div className={styles.closedLine}>
-              <span>{t("sales.cashLabel")}</span>
-              <span className={styles.closedAmount}>
-                {formatFCFA(entry.amount_cash)}
-              </span>
-            </div>
-            <div className={styles.closedLine}>
-              <span>{t("sales.momoLabel")}</span>
-              <span className={styles.closedAmount}>
-                {formatFCFA(entry.amount_momo)}
-              </span>
-            </div>
-            <div className={styles.closedLine}>
-              <span>{t("sales.orangeLabel")}</span>
-              <span className={styles.closedAmount}>
-                {formatFCFA(entry.amount_orange)}
-              </span>
-            </div>
-            <div className={styles.summaryRow}>
-              <span className={styles.summaryLabel}>{t("sales.totalLabel")}</span>
-              <span className={styles.summaryTotal}>
-                {formatFCFA(entry.total)}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <p className={styles.mutedNote}>{t("sales.noEntryForDate")}</p>
-        )
+        entry ? null : <p className={styles.mutedNote}>{t("sales.noEntryForDate")}</p>
       ) : (
-        <form onSubmit={handleSaveOpen} noValidate className={styles.form}>
+        <form onSubmit={handleSaveOpen} noValidate className={styles.section}>
+          <h2 className={styles.sectionTitle}>{t("sales.enterTitle")}</h2>
           {bannerError ? (
             <div className={styles.alert} role="alert">
               <AlertCircle size={18} aria-hidden="true" />
               <span>{bannerError}</span>
             </div>
           ) : null}
-
-          <Input
-            label={t("sales.cashLabel")}
-            type="number"
-            inputMode="numeric"
-            min="0"
-            step="1"
-            value={cash}
-            error={fieldErrors.amount_cash}
-            onChange={(event) => {
-              setCash(event.target.value);
-              if (fieldErrors.amount_cash) {
-                setFieldErrors((prev) => ({ ...prev, amount_cash: undefined }));
-              }
-            }}
-          />
-
-          <Input
-            label={t("sales.momoLabel")}
-            type="number"
-            inputMode="numeric"
-            min="0"
-            step="1"
-            value={momo}
-            error={fieldErrors.amount_momo}
-            onChange={(event) => {
-              setMomo(event.target.value);
-              if (fieldErrors.amount_momo) {
-                setFieldErrors((prev) => ({ ...prev, amount_momo: undefined }));
-              }
-            }}
-          />
-
-          <Input
-            label={t("sales.orangeLabel")}
-            type="number"
-            inputMode="numeric"
-            min="0"
-            step="1"
-            value={orange}
-            error={fieldErrors.amount_orange}
-            onChange={(event) => {
-              setOrange(event.target.value);
-              if (fieldErrors.amount_orange) {
-                setFieldErrors((prev) => ({ ...prev, amount_orange: undefined }));
-              }
-            }}
-          />
-
-          <div className={styles.summaryRow}>
-            <span className={styles.summaryLabel}>{t("sales.totalLabel")}</span>
-            <span className={styles.summaryTotal}>{formatFCFA(liveTotal)}</span>
+          <div className={styles.methodList}>
+            {amountRow("cash", t("sales.methodCash"), <Banknote size={18} aria-hidden="true" />, cash, setCash, "amount_cash")}
+            {amountRow("momo", "MTN MoMo", <Smartphone size={18} aria-hidden="true" />, momo, setMomo, "amount_momo")}
+            {amountRow("orange", "Orange Money", <Smartphone size={18} aria-hidden="true" />, orange, setOrange, "amount_orange")}
           </div>
-
           <div className={styles.actionsRow}>
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              fullWidth
-              loading={isPending}
-            >
+            {/* Save during the day (ink); close once at the end (the screen's raspberry action). */}
+            <Button type="submit" variant={entry ? "secondary" : "ink"} size="lg" fullWidth loading={isPending}>
               {entry ? t("sales.updateOpenAction") : t("sales.saveOpenAction")}
             </Button>
-
             {entry ? (
               <Button
-                variant="secondary"
-                size="md"
+                variant="primary"
+                size="lg"
                 fullWidth
                 icon={<Lock size={16} aria-hidden="true" />}
                 onClick={onOpenCloseModal}
@@ -610,9 +556,10 @@ function DailySaleEditor({
               </Button>
             ) : null}
           </div>
+          <p className={styles.mutedNote}>{t("sales.howItWorks")}</p>
         </form>
       )}
-    </Card>
+    </>
   );
 }
 
@@ -657,7 +604,11 @@ export default function DailySalesPage() {
 
   const entriesForDate = extractList(entryQuery.data);
   const currentEntry = entriesForDate[0] || null;
-  const recentEntries = extractList(historyQuery.data).slice(0, 5);
+  const recentEntries = extractList(historyQuery.data).slice(0, 7);
+  // The last 7 days as bars (oldest left), and their total.
+  const week = [...recentEntries].reverse();
+  const weekMax = Math.max(1, ...week.map((e) => Number(e.total) || 0));
+  const weekTotal = week.reduce((sum, e) => sum + (Number(e.total) || 0), 0);
 
   return (
     <div className={styles.page}>
@@ -674,15 +625,21 @@ export default function DailySalesPage() {
       ) : (
         <>
           <div className={styles.controlsGrid}>
-            <Select
-              label={t("sales.serviceLabel")}
-              value={String(activeService?.id || "")}
-              options={dailyServices.map((svc) => ({
-                value: String(svc.id),
-                label: svc.name,
-              }))}
-              onChange={(event) => setSelectedServiceId(event.target.value)}
-            />
+            {dailyServices.length > 1 ? (
+              <div className={styles.serviceTabs} role="group" aria-label={t("sales.serviceLabel")}>
+                {dailyServices.map((svc) => (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    aria-pressed={svc.id === activeService?.id}
+                    className={`${styles.serviceTab} ${svc.id === activeService?.id ? styles.serviceTabOn : ""}`.trim()}
+                    onClick={() => setSelectedServiceId(String(svc.id))}
+                  >
+                    {svc.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             <DayStepper
               label={t("sales.dateLabel")}
@@ -727,27 +684,42 @@ export default function DailySalesPage() {
           ) : null}
 
           {recentEntries.length > 0 ? (
-            <Card padding="md" className={styles.entryCard}>
-              <h2 className={styles.sectionTitle}>
-                {t("sales.recentHistoryTitle")}
-              </h2>
+            <section className={styles.section} aria-label={t("sales.recentHistoryTitle")}>
+              <div className={styles.sectionHead}>
+                <h2 className={styles.sectionTitle}>{t("sales.recentHistoryTitle")}</h2>
+                <span className={styles.sectionMeta}>{formatFCFA(weekTotal)}</span>
+              </div>
+              <div className={styles.weekBars} aria-hidden="true">
+                {week.map((e) => (
+                  <div key={e.id} className={styles.weekCol}>
+                    <div
+                      className={`${styles.weekBar} ${e.date === selectedDate ? styles.weekBarOn : ""}`.trim()}
+                      style={{ height: `${Math.max(4, Math.round(((Number(e.total) || 0) / weekMax) * 100))}%` }}
+                    />
+                    <span className={styles.weekLabel}>{e.date.slice(8, 10)}</span>
+                  </div>
+                ))}
+              </div>
               <ul className={styles.historyList}>
                 {recentEntries.map((item) => (
-                  <li key={item.id} className={styles.historyItem}>
-                    <div>
-                      <strong>{formatDateDouala(item.date)}</strong>
-                      <p className={styles.entryDate}>
-                        {formatFCFA(item.total)}
-                      </p>
-                    </div>
-                    <StatusChip
-                      size="sm"
-                      status={item.status === "closed" ? "closed" : "open"}
-                    />
+                  <li key={item.id}>
+                    <button type="button" className={styles.historyItem} onClick={() => setSelectedDate(item.date)}>
+                      <div className={styles.historyMain}>
+                        <span className={styles.historyDate}>{formatDateDouala(item.date)}</span>
+                        <span className={styles.historyMeta}>
+                          {item.status === "closed"
+                            ? Number(item.difference || 0) === 0
+                              ? `${t("sales.statusClosed")} · ${t("sales.balancedShort")}`
+                              : `${t("sales.statusClosed")} · ${t("sales.differenceShort")} ${formatDifference(Number(item.difference))}`
+                            : t("sales.statusOpen")}
+                        </span>
+                      </div>
+                      <span className={styles.historyAmount}>{formatFCFA(item.total)}</span>
+                    </button>
                   </li>
                 ))}
               </ul>
-            </Card>
+            </section>
           ) : null}
 
           {currentEntry && isCloseModalOpen ? (

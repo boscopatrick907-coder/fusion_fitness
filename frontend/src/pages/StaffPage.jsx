@@ -82,8 +82,13 @@ function StaffFormModal({
   // A main manager adds either a service manager or a coach, and can switch an
   // existing account between the two (e.g. a coach created with the wrong type).
   const [chosenRole, setChosenRole] = useState(isEdit ? target.role : creatableRole);
+  // An existing coach account can still be turned into a service manager.
+  const roleChoices =
+    isEdit && target.role === ROLES.COACH && creatableRoles.includes(ROLES.SERVICE_MANAGER)
+      ? [ROLES.SERVICE_MANAGER, ROLES.COACH]
+      : creatableRoles;
   const canSwitchRole =
-    creatableRoles.length > 1 && (!isEdit || creatableRoles.includes(target.role));
+    roleChoices.length > 1 && (!isEdit || roleChoices.includes(target.role));
   const roleForForm = canSwitchRole ? chosenRole : isEdit ? target.role : chosenRole;
   const roleChanged = isEdit && roleForForm !== target.role;
   const isCoachForm = roleForForm === ROLES.COACH;
@@ -207,7 +212,7 @@ function StaffFormModal({
       <form id={formId} onSubmit={handleSubmit} noValidate className={styles.form}>
         {canSwitchRole ? (
           <div className={styles.roleSwitch} role="group" aria-label={t("staff.roleLabel")}>
-            {creatableRoles.map((role) => (
+            {roleChoices.map((role) => (
               <button
                 key={role}
                 type="button"
@@ -546,7 +551,10 @@ export default function StaffPage() {
               value: ROLES.SERVICE_MANAGER,
               label: t("staff.roleServiceManager"),
             },
-            { value: ROLES.COACH, label: t("staff.roleCoach") },
+            // Coach accounts are no longer created; the filter shows only if one exists.
+            ...(staffList.some((m) => m.role === ROLES.COACH) || roleFilter === ROLES.COACH
+              ? [{ value: ROLES.COACH, label: t("staff.roleCoach") }]
+              : []),
           ]}
           onChange={(event) => setRoleFilter(event.target.value)}
         />
