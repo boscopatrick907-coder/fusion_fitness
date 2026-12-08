@@ -30,6 +30,7 @@ import LoginPage from "./pages/LoginPage.jsx";
 
 const DailySalesPage = lazy(() => import("./pages/DailySalesPage.jsx"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
+const FollowUpsPage = lazy(() => import("./pages/FollowUpsPage.jsx"));
 const DesignSystemPage = lazy(() => import("./pages/DesignSystemPage.jsx"));
 const MemberProfilePage = lazy(() => import("./pages/MemberProfilePage.jsx"));
 const MembersPage = lazy(() => import("./pages/MembersPage.jsx"));
@@ -304,6 +305,18 @@ export default function App() {
           element={
             <RequireRole allowedRoles={[ROLES.OWNER, ROLES.MAIN_MANAGER]}>
               <MorePage />
+            </RequireRole>
+          }
+        />
+
+        <Route
+          path="/relances"
+          element={
+            <RequireRole
+              allowedRoles={[ROLES.OWNER, ROLES.MAIN_MANAGER, ROLES.SERVICE_MANAGER]}
+              allowSalesOnly={false}
+            >
+              <FollowUpsPage />
             </RequireRole>
           }
         />

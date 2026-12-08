@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  MessageCircle,
   Dumbbell,
   Home,
   MoreHorizontal,
@@ -88,6 +89,18 @@ export function canWriteMembers(user) {
     return !isDailySalesOnlyManager(user);
   }
   return false;
+}
+
+/** "Relances" list: owner (read-only), main manager, and front-desk service managers. */
+export function canSeeFollowUps(user) {
+  if (!user) return false;
+  if (user.role === ROLES.OWNER || user.role === ROLES.MAIN_MANAGER) return true;
+  return user.role === ROLES.SERVICE_MANAGER && !isDailySalesOnlyManager(user);
+}
+
+/** Who sends the WhatsApp messages: the same people who sell subscriptions. */
+export function canSendFollowUps(user) {
+  return canSeeFollowUps(user) && user.role !== ROLES.OWNER;
 }
 
 /**
@@ -291,6 +304,7 @@ export function getMoreItemsForUser(user) {
   if (user?.role === ROLES.OWNER) {
     // Read-only views: the owner follows; the team on site does the entries.
     return [
+      { to: "/relances", label: t("nav.followUps"), description: t("more.followUpsHint"), icon: createNavIcon(MessageCircle) },
       { to: "/sales", label: t("nav.sales"), description: t("more.salesHint"), icon: createNavIcon(ShoppingBag) },
       { to: "/services", label: t("nav.services"), description: t("more.servicesHint"), icon: createNavIcon(Dumbbell) },
       { to: "/staff", label: t("nav.staff"), description: t("more.staffHint"), icon: createNavIcon(UserCog) },
@@ -298,6 +312,7 @@ export function getMoreItemsForUser(user) {
   }
   if (!user || user.role !== ROLES.MAIN_MANAGER) return [];
   return [
+    { to: "/relances", label: t("nav.followUps"), description: t("more.followUpsHint"), icon: createNavIcon(MessageCircle) },
     {
       to: "/sales",
       label: t("nav.sales"),

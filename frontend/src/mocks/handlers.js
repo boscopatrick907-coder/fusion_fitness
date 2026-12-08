@@ -537,6 +537,37 @@ export function resetMockSales() {
   nextDailySaleId = 2;
 }
 
+
+// --- Follow-ups ("Relances") ----------------------------------------------------
+function makeFollowUpRows() {
+  return {
+    ending: [
+      { subscription: 901, member: 1, member_name: "Paul Mbarga", member_phone: "+237690000011", service: 1, service_name: "Weight Room", plan: 1, plan_name: "Monthly Pass", end_date: "2026-12-10", days_left: 3, last_follow_up_at: null, last_follow_up_by: null, last_follow_up_channel: null },
+      { subscription: 902, member: 2, member_name: "Awa Ngono", member_phone: "+237690000012", service: 1, service_name: "Weight Room", plan: 1, plan_name: "Monthly Pass", end_date: "2026-12-08", days_left: 1, last_follow_up_at: "2026-12-06T09:00:00Z", last_follow_up_by: "Abdou", last_follow_up_channel: "whatsapp" },
+    ],
+    ended: [
+      { subscription: 903, member: 3, member_name: "Eric Fouda", member_phone: "+237690000013", service: 1, service_name: "Weight Room", plan: 1, plan_name: "Monthly Pass", end_date: "2026-12-01", days_left: -6, last_follow_up_at: null, last_follow_up_by: null, last_follow_up_channel: null },
+    ],
+    lapsed: [],
+  };
+}
+let mockFollowUpRows = makeFollowUpRows();
+let mockFollowUpTemplates = { gym: 1, gym_name: "Borne 15", ending: "", ended: "" };
+export const mockFollowUpLog = [];
+
+export function resetMockFollowUps() {
+  mockFollowUpRows = makeFollowUpRows();
+  mockFollowUpTemplates = { gym: 1, gym_name: "Borne 15", ending: "", ended: "" };
+  mockFollowUpLog.length = 0;
+}
+
+function followUpReader(user) {
+  return ["owner", "main_manager", "service_manager"].includes(user.role);
+}
+
+const forbiddenFollowUp = () =>
+  HttpResponse.json({ code: "permission_denied", message: "Permission denied.", details: {} }, { status: 403 });
+
 export const handlers = [
   http.get("/api/v1/health/live", () =>
     HttpResponse.json({ status: "ok" }, { status: 200 })
@@ -1342,6 +1373,59 @@ export const handlers = [
 
     mockStaff[index] = updated;
     return HttpResponse.json(updated, { status: 200 });
+  }),
+
+  http.get("/api/v1/follow-ups/counts", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+    if (!followUpReader(auth.user)) return forbiddenFollowUp();
+    const body = {};
+    for (const [group, rows] of Object.entries(mockFollowUpRows)) {
+      body[group] = { total: rows.length, to_contact: rows.filter((r) => !r.last_follow_up_at).length };
+    }
+    return HttpResponse.json(body);
+  }),
+
+  http.get("/api/v1/follow-ups/templates", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+    if (!followUpReader(auth.user)) return forbiddenFollowUp();
+    return HttpResponse.json(mockFollowUpTemplates);
+  }),
+
+  http.patch("/api/v1/follow-ups/templates", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+    if (auth.user.role !== "main_manager") return forbiddenFollowUp();
+    const body = await request.json();
+    mockFollowUpTemplates = { ...mockFollowUpTemplates, ...body };
+    return HttpResponse.json(mockFollowUpTemplates);
+  }),
+
+  http.get("/api/v1/follow-ups", ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+    if (!followUpReader(auth.user)) return forbiddenFollowUp();
+    const group = new URL(request.url).searchParams.get("group") || "ending";
+    const rows = mockFollowUpRows[group] || [];
+    return HttpResponse.json({ count: rows.length, next: null, previous: null, results: rows });
+  }),
+
+  http.post("/api/v1/follow-ups", async ({ request }) => {
+    const auth = getAuthenticatedUser(request);
+    if (auth.error) return auth.error;
+    if (!["main_manager", "service_manager"].includes(auth.user.role)) return forbiddenFollowUp();
+    const body = await request.json();
+    mockFollowUpLog.push(body);
+    for (const rows of Object.values(mockFollowUpRows)) {
+      const row = rows.find((r) => r.subscription === body.subscription);
+      if (row) {
+        row.last_follow_up_at = "2026-12-07T10:00:00Z";
+        row.last_follow_up_by = auth.user.name;
+        row.last_follow_up_channel = body.channel;
+      }
+    }
+    return HttpResponse.json({ id: mockFollowUpLog.length, subscription: body.subscription, channel: body.channel }, { status: 201 });
   }),
 
   http.get("/api/v1/subscriptions", ({ request }) => {

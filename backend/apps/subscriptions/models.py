@@ -89,3 +89,35 @@ class Subscription(NoDeleteMixin, TimeStampedModel):
 def period_end(start, plan):
     """A plan of N days starting on `start` ends N days later (same rule as renewals)."""
     return start + timedelta(days=plan.duration_days)
+
+
+class FollowUp(NoDeleteMixin, TimeStampedModel):
+    """
+    One "relance": a staff member contacted a member about a subscription that
+    ends soon or has ended (today: a WhatsApp message sent by hand from the
+    staff phone). Append-only: it is never edited or deleted, so the team can
+    see who was contacted, when, and by whom.
+    """
+
+    class Channel(models.TextChoices):
+        WHATSAPP = "whatsapp", _("WhatsApp")
+        CALL = "call", _("Phone call")
+
+    gym = models.ForeignKey("organizations.Gym", on_delete=models.PROTECT, related_name="follow_ups")
+    member = models.ForeignKey("members.Member", on_delete=models.PROTECT, related_name="follow_ups")
+    subscription = models.ForeignKey(Subscription, on_delete=models.PROTECT, related_name="follow_ups")
+    channel = models.CharField(max_length=20, choices=Channel.choices, default=Channel.WHATSAPP)
+    # The end date the member was contacted about. A renewal moves the
+    # subscription's end date, so an old follow-up no longer counts for the new one.
+    end_date = models.DateField()
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="follow_ups_sent")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["subscription", "end_date"])]
+        constraints = [
+            models.CheckConstraint(condition=Q(channel__in=["whatsapp", "call"]), name="follow_up_channel_valid"),
+        ]
+
+    def __str__(self):
+        return f"Follow-up {self.member} ({self.channel}) {self.created_at:%Y-%m-%d}"

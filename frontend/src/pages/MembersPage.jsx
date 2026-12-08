@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useMembers } from "../api/members.js";
-import { canWriteMembers, canWriteSubscriptions } from "../auth/roles.js";
+import { canSeeFollowUps, canWriteMembers, canWriteSubscriptions } from "../auth/roles.js";
+import FollowUpsShortcut from "../components/FollowUpsShortcut.jsx";
 import { useSessionStore } from "../auth/sessionStore.js";
 import MemberFormModal from "../components/MemberFormModal.jsx";
 import {
@@ -114,6 +115,8 @@ export default function MembersPage() {
           </Button>
         ) : null}
       </header>
+
+      {canSeeFollowUps(user) ? <FollowUpsShortcut /> : null}
 
       <div className={styles.searchWrap}>
         <Input

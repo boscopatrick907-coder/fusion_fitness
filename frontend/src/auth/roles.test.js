@@ -101,11 +101,12 @@ describe("roles helpers", () => {
     ]);
     // Nothing the main manager manages is unreachable: the rest is under "More".
     expect(getMoreItemsForUser(mockUsers.main_manager).map((item) => item.to)).toEqual([
+      "/relances",
       "/sales",
       "/services",
       "/staff",
     ]);
-    expect(getMoreItemsForUser(mockUsers.owner).map((item) => item.to)).toEqual(["/sales", "/services", "/staff"]);
+    expect(getMoreItemsForUser(mockUsers.owner).map((item) => item.to)).toEqual(["/relances", "/sales", "/services", "/staff"]);
 
     // A coach has the door and their members, never a money screen.
     const coachNav = getNavItemsForUser({ id: 9, role: "coach", services: [{ id: 3, type: "subscription" }] });
