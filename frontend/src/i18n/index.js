@@ -106,3 +106,8 @@ export function translateErrorCode(code, fallbackMessage, vars = {}) {
 
   return t("errors.request_failed");
 }
+
+/** t() with a singular form: key "One" variant when count is 1 (e.g. "1 jour" / "3 jours"). */
+export function tc(key, count, vars = {}) {
+  return count === 1 ? t(`${key}One`, { count, ...vars }) : t(key, { count, ...vars });
+}

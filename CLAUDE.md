@@ -118,6 +118,7 @@ All tables have `id`, `created_at`, `updated_at`. All gym data carries `gym_id`.
 - `GET /reports/dashboard` (revenue today/month per service, expiring this week, check-ins today)
 - `GET /reports/revenue?from=&to=` (any period up to 3 years: totals by method, previous-period comparison, chart by day/week/month, by service, registrations, counts)
 - `GET/POST /staff`, `PATCH /staff/{id}`
+- `GET /follow-ups?group=ending|ended|lapsed`, `POST /follow-ups`, `GET /follow-ups/counts`, `GET/PATCH /follow-ups/templates` ("Relances", see section 15)
 - `GET /health`
 Use pagination, consistent error format `{code, message, details}`, and OpenAPI docs.
 
@@ -163,7 +164,7 @@ Use pagination, consistent error format `{code, message, details}`, and OpenAPI 
 Acceptance targets: register and pay a member in under 1 minute; check-in under 5 seconds even offline; the owner sees today's revenue per service without asking anyone; every critical rule has a passing test.
 
 ## 15. Out of scope for version 1
-Member-facing app and rotating QR, reminders by SMS or WhatsApp, real mobile-money integration (payments are recorded manually), frozen subscriptions and refunds UI, discounts, item-level cafeteria sales and stock, multi-gym "All locations" dashboard, public website. Keep the data model ready for them.
+Member-facing app and rotating QR, **automatic** reminders by SMS or WhatsApp (v1 has "Relances" instead, Dec 2026: the list of members whose subscription ends within 7 days or ended, a button that opens WhatsApp with the gym's message ready, a person presses send, and the app records who contacted whom; messages written by the main manager), real mobile-money integration (payments are recorded manually), frozen subscriptions and refunds UI, discounts, item-level cafeteria sales and stock, multi-gym "All locations" dashboard, public website. Keep the data model ready for them.
 
 ## 16. Open decisions (ask me before assuming)
 - ~~Plan prices~~ for Musculation, Gym/Fitness and the combo: decided (section 6). **Still open:** judo, karate and boxing prices and coaches.

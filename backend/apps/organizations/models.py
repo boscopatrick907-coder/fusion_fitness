@@ -22,6 +22,11 @@ class Gym(TimeStampedModel):
     name = models.CharField(max_length=150)
     city = models.CharField(max_length=100, blank=True)
     active = models.BooleanField(default=True)  # soft deactivation, never delete
+    # WhatsApp follow-up messages written by the main manager ("Relances").
+    # Empty = the app's default wording. Placeholders: {prenom} {nom} {service}
+    # {formule} {date} {salle}.
+    followup_message_ending = models.TextField(blank=True, default="")
+    followup_message_ended = models.TextField(blank=True, default="")
 
     class Meta:
         constraints = [

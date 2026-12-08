@@ -38,7 +38,7 @@ from apps.members.models import Member
 from apps.organizations.models import Gym
 from apps.payments.models import Payment
 from apps.sales.models import DailySale
-from apps.subscriptions.models import Subscription
+from apps.subscriptions.models import FollowUp, Subscription
 
 MARKER_MODEL = "ops.CleanStart"
 ARCHIVE_SCHEMA = "clean_start_archive"
@@ -104,7 +104,11 @@ class Command(BaseCommand):
         checkins = list(CheckIn.objects.filter(gym=gym).values_list("pk", flat=True))
         payments = list(Payment.objects.filter(gym=gym).values_list("pk", flat=True))
         sales = list(DailySale.objects.filter(gym=gym).values_list("pk", flat=True))
-        records = {Member: members, Subscription: subs, CheckIn: checkins, Payment: payments, DailySale: sales}
+        follow_ups = list(FollowUp.objects.filter(gym=gym).values_list("pk", flat=True))
+        records = {
+            Member: members, Subscription: subs, CheckIn: checkins, Payment: payments, DailySale: sales,
+            FollowUp: follow_ups,
+        }
         # Audit entries about exactly those records (by model label and id).
         audit_ids = []
         for model, ids in records.items():
@@ -113,6 +117,7 @@ class Command(BaseCommand):
                     model=model._meta.label, object_id__in=[str(i) for i in ids]
                 ).values_list("pk", flat=True)
         return {
+            "follow-ups": (FollowUp, follow_ups),
             "check-ins": (CheckIn, checkins),
             "payments": (Payment, payments),
             "subscriptions": (Subscription, subs),

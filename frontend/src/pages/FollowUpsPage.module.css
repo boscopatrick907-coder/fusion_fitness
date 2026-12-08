@@ -1,0 +1,177 @@
+.page { display: grid; gap: var(--space-4, 16px); }
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.75rem;
+  color: var(--text);
+}
+
+.description { margin: 4px 0 0; color: var(--text-subtle); }
+
+/* Segmented switch: the three groups. */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background-color: var(--surface-tinted);
+}
+
+.tab {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-subtle);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.tabOn {
+  background-color: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(20, 20, 20, 0.12);
+}
+
+.tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.tabCount {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.groupHint { margin: -4px 0 0; color: var(--text-subtle); font-size: var(--text-sm); }
+
+/* Rows split by hairlines, opening with a fine ink rule. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--text);
+}
+
+/* Who and when on top, the buttons underneath at full width: big tap targets
+   and names that keep one line on a 390px phone. */
+.row {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.rowMain { min-width: 0; display: grid; gap: 2px; }
+
+.name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.meta { color: var(--text); font-size: var(--text-sm); }
+.when { color: var(--text-subtle); font-size: var(--text-sm); }
+
+.badge {
+  justify-self: start;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badgeTodo { background-color: var(--status-expiring-soft); color: var(--status-expiring-ink); }
+.badgeDone { background-color: var(--status-active-soft); color: var(--status-active-ink); }
+
+.actions { display: grid; grid-template-columns: 1fr 48px; gap: 8px; }
+
+.call {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.call:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.muted { color: var(--text-subtle); margin: 0; }
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text);
+}
+
+.pager { display: flex; justify-content: space-between; gap: var(--space-3); }
+
+/* Message editor */
+.templateField { display: grid; gap: 6px; margin-bottom: var(--space-4); }
+.templateLabel { font-weight: 600; color: var(--text); }
+
+.textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.textarea:focus-visible { outline: none; border-color: var(--ink); box-shadow: var(--focus-ring); }
+
+.preview {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--surface-tinted);
+  color: var(--text);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+
+.previewLabel { font-weight: 600; color: var(--text-subtle); }
+
+.modalFooter { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
